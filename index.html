@@ -3,23 +3,25 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Futbol Simülatörü v6.0 — Karar Destek Sistemi</title>
+<title>Futbol Simülatörü v6.0 — Taktik Karar Destek Kokpiti</title>
 <style>
   :root {
-    --bg: #080c14;
-    --surface: #0f1522;
-    --surface-2: #151e30;
-    --surface-3: #1c2840;
-    --border: rgba(148, 163, 184, 0.14);
-    --border-strong: rgba(148, 163, 184, 0.26);
+    --bg: #060911;
+    --bg-glow: #0d1629;
+    --surface: rgba(15, 22, 36, 0.88);
+    --surface-solid: #0f1624;
+    --surface-2: #162034;
+    --surface-3: #1e2c46;
+    --border: rgba(148, 163, 184, 0.13);
+    --border-hi: rgba(148, 163, 184, 0.28);
     --text: #f8fafc;
     --text-2: #cbd5e1;
-    --muted: #7c8ea8;
+    --muted: #7c8fa8;
     --home: #22d3ee;
-    --home-dark: #0284c7;
+    --home-2: #0284c7;
     --home-soft: rgba(34, 211, 238, 0.14);
     --away: #fb7185;
-    --away-dark: #e11d48;
+    --away-2: #e11d48;
     --away-soft: rgba(251, 113, 133, 0.14);
     --draw: #64748b;
     --emerald: #10b981;
@@ -31,10 +33,11 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    height: 100vh;
-    width: 100vw;
-    overflow: hidden;
-    background: radial-gradient(circle at 20% 0%, #101b31 0%, var(--bg) 55%);
+    height: 100vh; width: 100vw; overflow: hidden;
+    background:
+      radial-gradient(ellipse 65% 45% at 18% -5%, rgba(34,211,238,0.10), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 85% 0%, rgba(251,113,133,0.08), transparent 60%),
+      linear-gradient(180deg, var(--bg-glow) 0%, var(--bg) 100%);
     color: var(--text);
     font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     font-size: 12.5px;
@@ -42,198 +45,259 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* ===== TOP BAR (48px fixed) ===== */
+  /* ===== HEADER (46px) ===== */
   header {
-    height: 48px;
-    padding: 0 16px;
-    background: rgba(8, 12, 20, 0.92);
+    height: 46px; padding: 0 16px;
+    background: rgba(6, 9, 17, 0.85);
+    backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
   .brand { display: flex; align-items: center; gap: 9px; }
-  .logo-dot {
+  .logo-badge {
     width: 26px; height: 26px; border-radius: 8px;
     background: linear-gradient(135deg, var(--home), var(--emerald));
-    display: grid; place-items: center; font-size: 14px; color: #05131e; font-weight: 900;
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+    display: grid; place-items: center; font-size: 13px; color: #04131d; font-weight: 900;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.30);
   }
-  .brand h1 { font-size: 14.5px; font-weight: 800; letter-spacing: -0.2px; }
-  .brand .ver { font-size: 10.5px; font-weight: 700; color: var(--emerald); background: var(--emerald-soft); padding: 2px 7px; border-radius: 99px; border: 1px solid rgba(16,185,129,0.28); }
+  .brand h1 { font-size: 14px; font-weight: 800; letter-spacing: -0.2px; }
+  .ver-tag {
+    font-size: 10px; font-weight: 800; color: var(--emerald);
+    background: var(--emerald-soft); border: 1px solid rgba(16,185,129,0.3);
+    padding: 2px 7px; border-radius: 99px;
+  }
 
   .nav-pills {
-    display: flex; gap: 4px; background: var(--surface); padding: 3px;
+    display: flex; gap: 3px; background: rgba(15,22,36,0.9); padding: 3px;
     border-radius: 10px; border: 1px solid var(--border);
   }
   .nav-btn {
     border: none; background: transparent; color: var(--muted);
-    padding: 6px 13px; border-radius: 7px; font-size: 12px; font-weight: 700;
-    cursor: pointer; transition: all 0.14s;
+    padding: 5px 13px; border-radius: 7px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; transition: all 0.18s ease;
   }
   .nav-btn:hover { color: var(--text); }
-  .nav-btn.active { background: var(--surface-3); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
-
-  .hdr-right { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
-  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
-
-  /* ===== MAIN WORKSPACE (exact remaining viewport height, ZERO page scroll) ===== */
-  main {
-    height: calc(100vh - 48px);
-    width: 100%;
-    padding: 10px 12px;
-    overflow: hidden;
+  .nav-btn.active {
+    background: linear-gradient(180deg, #223250, #19253d);
+    color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.4);
   }
-  .view { display: none; height: 100%; width: 100%; }
-  .view.active { display: flex; flex-direction: column; }
 
-  /* ===== VIEW 1: 3-COLUMN DECISION COCKPIT ===== */
+  .hdr-status { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted); }
+  .pulse-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+    box-shadow: 0 0 0 0 rgba(16,185,129,0.7);
+    animation: pulseRing 2.2s infinite;
+  }
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.7); }
+    70% { box-shadow: 0 0 0 7px rgba(16,185,129,0); }
+    100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+  }
+
+  /* ===== WORKSPACE (ZERO SCROLL) ===== */
+  main { height: calc(100vh - 46px); width: 100%; padding: 9px 12px; overflow: hidden; }
+  .view { display: none; height: 100%; width: 100%; animation: fadeIn 0.22s ease; }
+  .view.active { display: flex; flex-direction: column; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== 3-COLUMN COCKPIT ===== */
   .cockpit {
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr) 338px;
-    gap: 10px;
-    height: 100%;
-    min-height: 0;
+    grid-template-columns: 236px minmax(0, 1fr) 326px;
+    gap: 10px; height: 100%; min-height: 0;
   }
 
   .card {
     background: var(--surface);
+    backdrop-filter: blur(10px);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
+    border-radius: 13px;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.28);
   }
   .card-hd {
-    padding: 8px 11px;
+    padding: 7px 11px;
     border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     flex-shrink: 0;
   }
-  .card-title { font-size: 11.5px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+  .card-title {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+    text-transform: uppercase; color: var(--text-2);
+    display: flex; align-items: center; gap: 6px;
+  }
 
-  /* Custom thin scrollbar for internal lists only */
   .scroll-y { overflow-y: auto; min-height: 0; }
   .scroll-y::-webkit-scrollbar { width: 4px; }
-  .scroll-y::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 99px; }
+  .scroll-y::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 99px; }
 
-  /* --- LEFT COLUMN: MATCH LIST --- */
+  /* --- LEFT SIDEBAR: MATCH LIST --- */
   .filter-strip {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-    padding: 7px 8px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    padding: 6px 7px; border-bottom: 1px solid var(--border); flex-shrink: 0;
   }
   .fbtn {
     background: var(--surface-2); border: 1px solid transparent; color: var(--muted);
-    padding: 5px 4px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;
-    text-align: center; transition: 0.12s;
+    padding: 4px 3px; border-radius: 6px; font-size: 10px; font-weight: 700;
+    cursor: pointer; transition: 0.15s;
   }
   .fbtn:hover { color: var(--text); }
-  .fbtn.active { background: var(--home-soft); color: var(--home); border-color: rgba(34,211,238,0.35); }
+  .fbtn.active { background: var(--home-soft); color: var(--home); border-color: rgba(34,211,238,0.4); }
 
   .match-list { padding: 6px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
   .mitem {
-    padding: 7px 8px; border-radius: 8px; background: rgba(255,255,255,0.02);
-    border: 1px solid transparent; cursor: pointer; transition: all 0.12s;
+    padding: 7px 8px; border-radius: 9px; background: rgba(255,255,255,0.02);
+    border: 1px solid transparent; cursor: pointer; transition: all 0.16s ease;
   }
-  .mitem:hover { background: var(--surface-2); border-color: var(--border); }
+  .mitem:hover { background: var(--surface-2); border-color: var(--border); transform: translateX(2px); }
   .mitem.active {
-    background: linear-gradient(90deg, rgba(34,211,238,0.12), rgba(15,21,34,0.95));
-    border-color: rgba(34,211,238,0.5);
+    background: linear-gradient(95deg, rgba(34,211,238,0.14), rgba(16,185,129,0.06) 65%, rgba(15,22,36,0.9));
+    border-color: rgba(34,211,238,0.52);
+    box-shadow: 0 0 14px rgba(34,211,238,0.10);
   }
-  .mitem-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
-  .mitem-pick { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: var(--emerald-soft); color: var(--emerald); }
+  .mitem-top { display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: var(--muted); margin-bottom: 3px; }
+  .mitem-pick { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: var(--emerald-soft); color: var(--emerald); }
   .mitem-teams { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 5px; gap: 4px; }
   .mitem-teams span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mbar { height: 4px; border-radius: 99px; overflow: hidden; display: flex; background: #070a10; }
+  .mbar { height: 4px; border-radius: 99px; overflow: hidden; display: flex; background: #060911; }
   .mnums { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin-top: 3px; }
 
-  /* --- CENTER COLUMN: HERO + 2D PITCH + 10-MIN TIMELINE --- */
+  /* --- CENTER COLUMN --- */
   .center-col {
     display: grid;
-    grid-template-rows: auto minmax(0, 1.38fr) minmax(0, 0.88fr);
-    gap: 10px;
-    min-height: 0;
+    grid-template-rows: auto minmax(0, 1.50fr) minmax(0, 0.85fr);
+    gap: 9px; min-height: 0;
   }
 
-  /* Compact Hero Decision Strip */
+  /* 1) Hero Strip */
   .hero-card {
-    background: linear-gradient(135deg, rgba(34,211,238,0.08) 0%, var(--surface) 45%, rgba(251,113,133,0.08) 100%);
+    background: linear-gradient(125deg, rgba(34,211,238,0.09) 0%, rgba(15,22,36,0.92) 48%, rgba(251,113,133,0.09) 100%);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 9px 13px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+    border-radius: 13px; padding: 8px 13px;
+    display: flex; flex-direction: column; gap: 6px;
   }
   .hero-row1 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
-  .t-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .t-side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .t-side.away { align-items: flex-end; text-align: right; }
   .t-name-line { display: flex; align-items: center; gap: 7px; }
-  .t-name { font-size: 16px; font-weight: 900; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-name { font-size: 16px; font-weight: 900; letter-spacing: -0.25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t-side.home .t-name { color: var(--home); }
   .t-side.away .t-name { color: var(--away); }
   .ftag {
-    font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
-    background: var(--surface-3); color: var(--text); border: 1px solid var(--border-strong);
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+    background: var(--surface-3); color: var(--text); border: 1px solid var(--border-hi);
   }
-  .t-meta { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); }
-  .fd {
-    width: 15px; height: 15px; border-radius: 4px; display: inline-grid; place-items: center;
-    font-size: 9.5px; font-weight: 800;
-  }
+  .t-meta { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+  .fd { width: 15px; height: 15px; border-radius: 4px; display: inline-grid; place-items: center; font-size: 9px; font-weight: 800; }
   .fd-G { background: rgba(16,185,129,0.22); color: #34d399; }
   .fd-B { background: rgba(148,163,184,0.2); color: #cbd5e1; }
   .fd-M { background: rgba(244,63,94,0.22); color: #fb7185; }
 
-  .hero-center { text-align: center; }
-  .xg-big { font-size: 19px; font-weight: 900; line-height: 1.1; }
+  .hero-mid { text-align: center; }
+  .xg-big { font-size: 19px; font-weight: 900; line-height: 1.1; transition: all 0.25s; }
   .xg-sub { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
 
-  .hero-row2 { display: flex; align-items: center; gap: 10px; }
+  .hero-row2 { display: flex; align-items: center; gap: 8px; }
   .prob-bar {
-    flex: 1; height: 24px; border-radius: 7px; overflow: hidden; display: flex;
-    border: 1px solid var(--border-strong); font-size: 11px; font-weight: 800;
+    flex: 1; height: 22px; border-radius: 7px; overflow: hidden; display: flex;
+    border: 1px solid var(--border-hi); font-size: 10.5px; font-weight: 800;
   }
-  .pseg { display: flex; align-items: center; justify-content: center; transition: width 0.25s ease; white-space: nowrap; overflow: hidden; }
+  .pseg { display: flex; align-items: center; justify-content: center; transition: width 0.45s cubic-bezier(0.22,1,0.36,1); white-space: nowrap; overflow: hidden; }
   .pseg-1 { background: linear-gradient(90deg, #0284c7, #22d3ee); color: #041522; }
   .pseg-x { background: #334155; color: #f1f5f9; }
   .pseg-2 { background: linear-gradient(90deg, #fb7185, #e11d48); color: #fff1f2; }
 
-  .seg-switch { display: flex; gap: 2px; background: var(--bg); padding: 2px; border-radius: 7px; border: 1px solid var(--border); flex-shrink: 0; }
+  .seg-switch { display: flex; gap: 2px; background: rgba(6,9,17,0.85); padding: 2px; border-radius: 7px; border: 1px solid var(--border); flex-shrink: 0; }
   .sbtn {
     border: none; background: transparent; color: var(--muted); padding: 3px 8px;
-    border-radius: 5px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer; transition: 0.14s;
   }
+  .sbtn:hover { color: var(--text); }
   .sbtn.active { background: var(--surface-3); color: var(--text); }
 
-  /* 2D Pitch Card */
-  .pitch-body {
-    flex: 1; min-height: 0; padding: 8px 10px 6px;
-    display: flex; flex-direction: column; gap: 6px;
+  /* 2) FULL-BLEED TACTICAL PITCH MODULE (NO DEAD SIDE VOIDS!) */
+  .pitch-deck {
+    flex: 1; min-height: 0; padding: 7px 9px 6px;
+    display: grid;
+    grid-template-columns: 142px minmax(0, 1fr) 142px;
+    gap: 8px; align-items: stretch;
   }
+  .wing-panel {
+    background: rgba(8, 13, 24, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 9px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    min-height: 0; overflow: hidden;
+  }
+  .wing-panel.home { border-top: 2px solid var(--home); }
+  .wing-panel.away { border-top: 2px solid var(--away); }
+  .wing-hd { font-size: 10.5px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  .wing-stat { display: flex; flex-direction: column; gap: 2px; }
+  .wing-stat .wl { font-size: 9.5px; color: var(--muted); }
+  .wing-stat .wv { font-size: 12px; font-weight: 800; }
+  .wing-mini-bar { height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 2px; }
+  .wing-mini-fill { height: 100%; border-radius: 99px; transition: width 0.45s ease; }
+
   .pitch-stage {
-    flex: 1; min-height: 0; width: 100%;
+    position: relative; width: 100%; height: 100%; min-height: 0;
+    border-radius: 10px; overflow: hidden;
+    background: radial-gradient(ellipse at center, #114431 0%, #09261b 100%);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.45);
     display: flex; align-items: center; justify-content: center;
-    background: #08231a; border-radius: 9px; border: 1px solid rgba(16,185,129,0.22);
-    overflow: hidden; position: relative;
   }
-  .pitch-svg { max-width: 100%; max-height: 100%; width: auto; height: 100%; display: block; }
-  .pnode { cursor: pointer; }
-  .pnode:hover .pdot { stroke-width: 3px; filter: brightness(1.2); }
+  .pitch-svg { width: 100%; height: 100%; display: block; }
+
+  /* SMOOTH ANIMATED PLAYER MOVEMENT ON PITCH! */
+  .pnode {
+    cursor: pointer;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  }
+  .pnode:hover .pdot { stroke-width: 3px; filter: brightness(1.25); }
+  .anim-line { transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+  .flow-arrow {
+    stroke-dasharray: 10 8;
+    animation: dashFlow 1.1s linear infinite;
+  }
+  @keyframes dashFlow { to { stroke-dashoffset: -36; } }
+  .danger-zone { animation: zonePulse 1.6s ease-in-out infinite alternate; }
+  @keyframes zonePulse { from { opacity: 0.14; } to { opacity: 0.34; } }
+
+  /* Floating Phase HUD Pill inside Pitch Top Center */
+  .phase-hud {
+    position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
+    background: rgba(6, 9, 17, 0.86); backdrop-filter: blur(8px);
+    border: 1px solid rgba(34,211,238,0.35); border-radius: 99px;
+    padding: 3px 12px; font-size: 10.5px; font-weight: 800; color: var(--text);
+    display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 4;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4); white-space: nowrap;
+  }
+  .phase-hud .ph-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); }
+
   .player-bar {
-    height: 28px; flex-shrink: 0;
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px;
+    height: 25px; flex-shrink: 0; margin: 0 9px 6px;
+    background: rgba(10, 15, 28, 0.8); border: 1px solid var(--border); border-radius: 7px;
     padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; color: var(--text-2); overflow: hidden; white-space: nowrap;
+    font-size: 10.5px; color: var(--text-2); overflow: hidden; white-space: nowrap;
   }
 
-  /* Bottom Center: 10-Min Simulation / Trajectory / Single-Match Play */
-  .tenmin-body { flex: 1; min-height: 0; padding: 8px 10px; display: flex; flex-direction: column; }
+  /* 3) INTERACTIVE 10-MINUTE TIMELINE (DETERMINISTIC FLOW CONTROLLER) */
+  .tm-ctrl { display: flex; align-items: center; gap: 6px; }
+  .play-btn {
+    border: none; border-radius: 7px; padding: 4px 11px; font-size: 10.5px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    background: linear-gradient(90deg, var(--emerald), #059669); color: #031d13;
+    box-shadow: 0 0 14px rgba(16,185,129,0.28); transition: all 0.15s;
+  }
+  .play-btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .play-btn.playing { background: linear-gradient(90deg, var(--amber), #d97706); color: #1c1002; }
+  .reset-btn {
+    border: 1px solid var(--border-hi); background: var(--surface-2); color: var(--text-2);
+    border-radius: 7px; padding: 4px 9px; font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .reset-btn:hover { color: var(--text); border-color: var(--home); }
+
+  .tenmin-body { flex: 1; min-height: 0; padding: 7px 9px 7px; display: flex; flex-direction: column; }
   .tm-pane { display: none; flex: 1; min-height: 0; }
   .tm-pane.active { display: flex; flex-direction: column; }
 
@@ -244,110 +308,93 @@
   }
   .tm-col {
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-    background: rgba(255,255,255,0.018); border: 1px solid rgba(148,163,184,0.08);
-    border-radius: 7px; padding: 5px 2px 4px; gap: 2px;
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(148,163,184,0.09);
+    border-radius: 8px; padding: 4px 2px 4px; gap: 2px;
+    cursor: pointer; transition: all 0.2s ease; position: relative;
   }
-  .tm-col:hover { border-color: rgba(34,211,238,0.35); background: rgba(34,211,238,0.05); }
+  .tm-col:hover { border-color: rgba(34,211,238,0.42); background: rgba(34,211,238,0.06); transform: translateY(-2px); }
+  .tm-col.selected {
+    border-color: var(--emerald);
+    background: linear-gradient(180deg, rgba(16,185,129,0.16), rgba(34,211,238,0.05));
+    box-shadow: 0 0 14px rgba(16,185,129,0.22);
+    transform: translateY(-2px);
+  }
   .tm-pair {
     flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center;
-    gap: 3px; padding-top: 12px; min-height: 50px;
+    gap: 5px; padding-top: 16px; min-height: 48px;
   }
-  .tbar { width: 12px; border-radius: 3px 3px 0 0; position: relative; transition: height 0.25s; }
-  .tbar.h { background: linear-gradient(180deg, var(--home), var(--home-dark)); }
-  .tbar.a { background: linear-gradient(180deg, var(--away), var(--away-dark)); }
+  .tbar {
+    width: 11px; border-radius: 4px 4px 0 0; position: relative;
+    transition: height 0.4s cubic-bezier(0.22,1,0.36,1);
+  }
+  .tbar.h { background: linear-gradient(180deg, var(--home), var(--home-2)); }
+  .tbar.a { background: linear-gradient(180deg, var(--away), var(--away-2)); }
   .tbar span {
     position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
-    font-size: 8.5px; font-weight: 800; color: var(--text-2);
+    font-size: 8.5px; font-weight: 800; white-space: nowrap;
   }
+  .tbar.h span { color: #7dd3fc; }
+  .tbar.a span { color: #fda4af; }
   .tm-lbl { font-size: 10px; font-weight: 800; color: var(--text); }
   .tm-sub { font-size: 9px; color: var(--emerald); font-weight: 700; }
   .tm-xg { font-size: 8.5px; color: var(--muted); }
 
-  /* Single Match Simulator Compact */
-  .play-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 5px 10px; background: var(--surface-2); border-radius: 8px; border: 1px solid var(--border);
-    margin-bottom: 6px; flex-shrink: 0;
-  }
-  .play-score { font-size: 17px; font-weight: 900; letter-spacing: 1.5px; }
-  .ev-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
-  .ev-row {
-    display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px;
-    background: var(--surface-2); border-left: 3px solid var(--draw); font-size: 11px;
-  }
-  .ev-row.gh { border-left-color: var(--home); background: var(--home-soft); }
-  .ev-row.ga { border-left-color: var(--away); background: var(--away-soft); }
-  .ev-row.rd { border-left-color: var(--red); background: rgba(244,63,94,0.16); }
-
-  /* --- RIGHT COLUMN: DECISION SUPPORT SYSTEM --- */
-  .right-col {
-    display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow: hidden;
-  }
+  /* --- RIGHT COLUMN: DECISION SUPPORT --- */
+  .right-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
   .verdict-card {
-    background: linear-gradient(145deg, rgba(16,185,129,0.12), var(--surface) 60%);
-    border: 1px solid rgba(16,185,129,0.32);
-    border-radius: 12px;
-    padding: 10px 12px;
-    flex-shrink: 0;
+    background: linear-gradient(145deg, rgba(16,185,129,0.14), rgba(15,22,36,0.92) 65%);
+    border: 1px solid rgba(16,185,129,0.36);
+    border-radius: 13px; padding: 9px 11px; flex-shrink: 0;
   }
-  .verdict-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .verdict-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
   .verdict-badge {
-    font-size: 12px; font-weight: 900; padding: 3px 9px; border-radius: 6px;
+    font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 6px;
     background: var(--emerald); color: #031f14;
+    box-shadow: 0 0 12px rgba(16,185,129,0.30);
   }
-  .verdict-txt { font-size: 11.5px; color: var(--text-2); line-height: 1.42; }
+  .verdict-txt { font-size: 11px; color: var(--text-2); line-height: 1.42; }
   .inj-pill {
-    margin-top: 6px; padding: 5px 8px; border-radius: 6px;
+    margin-top: 6px; padding: 4px 8px; border-radius: 6px;
     background: var(--amber-soft); border: 1px solid rgba(245,158,11,0.28);
-    color: #fde68a; font-size: 10.5px; line-height: 1.35;
+    color: #fde68a; font-size: 10px; line-height: 1.35;
   }
 
   .kpi-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0; }
   .kpi-box {
     background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;
+    padding: 7px 10px; display: flex; flex-direction: column; gap: 1px;
   }
-  .kpi-box .k-v { font-size: 16px; font-weight: 900; }
-  .kpi-box .k-l { font-size: 10px; color: var(--muted); }
+  .kpi-box .k-v { font-size: 15.5px; font-weight: 900; }
+  .kpi-box .k-l { font-size: 9.5px; color: var(--muted); }
 
-  .score-pills { display: flex; gap: 5px; flex-wrap: wrap; padding: 8px 10px; }
+  .score-pills { display: flex; gap: 5px; padding: 7px 9px; }
   .spill {
-    flex: 1; min-width: 60px; text-align: center; padding: 5px 4px; border-radius: 7px;
+    flex: 1; text-align: center; padding: 5px 4px; border-radius: 7px;
     background: var(--surface-2); border: 1px solid var(--border); font-size: 11px; font-weight: 800;
   }
-  .spill.top { background: var(--home-soft); border-color: rgba(34,211,238,0.45); color: var(--home); }
-  .spill small { display: block; font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .spill.top { background: var(--home-soft); border-color: rgba(34,211,238,0.48); color: var(--home); }
+  .spill small { display: block; font-size: 9px; color: var(--muted); font-weight: 600; }
 
-  /* Tug-of-war stat comparison */
   .stats-pad { padding: 8px 11px; display: flex; flex-direction: column; gap: 7px; flex: 1; min-height: 0; }
   .tug-row { display: flex; flex-direction: column; gap: 3px; }
-  .tug-nums { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
-  .tug-nums .lbl { color: var(--muted); font-weight: 600; font-size: 10.5px; }
+  .tug-nums { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; }
+  .tug-nums .lbl { color: var(--muted); font-weight: 600; font-size: 10px; }
   .tug-bar { height: 6px; border-radius: 99px; overflow: hidden; display: flex; background: var(--bg); gap: 2px; }
-  .tug-h { background: var(--home); border-radius: 99px 0 0 99px; }
-  .tug-a { background: var(--away); border-radius: 0 99px 99px 0; }
+  .tug-h { background: linear-gradient(90deg, var(--home-2), var(--home)); border-radius: 99px 0 0 99px; transition: width 0.45s ease; }
+  .tug-a { background: linear-gradient(90deg, var(--away), var(--away-2)); border-radius: 0 99px 99px 0; transition: width 0.45s ease; }
 
   .cor-item { display: flex; flex-direction: column; gap: 3px; }
   .cor-hd { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; }
 
-  /* Buttons & Inputs */
-  .btn {
-    border: none; border-radius: 7px; padding: 5px 10px; font-size: 11px; font-weight: 800;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-    background: var(--emerald); color: #031c12; transition: 0.12s;
-  }
-  .btn:hover { filter: brightness(1.1); }
-  .btn.ghost { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+  /* Inputs & Secondary Views */
   input, select {
-    width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text);
     padding: 6px 9px; border-radius: 7px; font-size: 12px;
   }
   label { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
-
-  /* Tables for Secondary Views (fitting inside 100vh with internal scroll) */
   table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
   th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-  th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; position: sticky; top: 0; background: var(--surface); z-index: 2; }
+  th { color: var(--muted); font-size: 10px; text-transform: uppercase; position: sticky; top: 0; background: var(--surface-solid); z-index: 2; }
   tr.click-row:hover { background: rgba(34,211,238,0.08); cursor: pointer; }
   .pos { color: var(--emerald); font-weight: 800; }
   .neg { color: var(--red); font-weight: 800; }
@@ -355,16 +402,16 @@
   .mp-1 { background: var(--emerald-soft); color: #34d399; }
   .mp-2 { background: var(--amber-soft); color: #fbbf24; }
   .mp-3 { background: rgba(244,63,94,0.18); color: #fb7185; }
-
   .sec-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 100%; min-height: 0; }
   .sec-stack { display: grid; grid-template-rows: 1.05fr 0.95fr; gap: 10px; height: 100%; min-height: 0; }
 
-  @media (max-width: 1180px) {
+  @media (max-width: 1200px) {
     html, body { overflow: auto; height: auto; }
     main { height: auto; overflow: visible; }
     .cockpit { grid-template-columns: 1fr; height: auto; }
-    .center-col { grid-template-rows: auto 420px 260px; }
-    .match-list { max-height: 220px; }
+    .pitch-deck { grid-template-columns: 1fr; }
+    .wing-panel { flex-direction: row; flex-wrap: wrap; }
+    .pitch-stage { height: 360px; }
   }
 </style>
 </head>
@@ -372,26 +419,24 @@
 
 <header>
   <div class="brand">
-    <div class="logo-dot">⚽</div>
+    <div class="logo-badge">⚽</div>
     <h1>Futbol Simülatörü</h1>
-    <span class="ver">v6.0 Karar Destek</span>
+    <span class="ver-tag">v6.0 Karar Destek</span>
   </div>
-
   <div class="nav-pills">
     <button class="nav-btn active" onclick="switchView('cockpit', this)">Maç & Taktik Ekranı</button>
     <button class="nav-btn" onclick="switchView('live', this)">Canlı Güncelle</button>
     <button class="nav-btn" onclick="switchView('sportoto', this)">Spor Toto 24. Hafta</button>
     <button class="nav-btn" onclick="switchView('lab', this)">İddaa Kıyas & Lab</button>
   </div>
-
-  <div class="hdr-right">
-    <span class="live-dot"></span>
-    <span>Seviye A+B Diziliş · 4.000 MC · 2026-27</span>
+  <div class="hdr-status">
+    <span class="pulse-dot"></span>
+    <span>4.000 Monte Carlo · Deterministik Taktik Akış</span>
   </div>
 </header>
 
 <main>
-  <!-- ==================== VIEW 1: ZERO-SCROLL DECISION COCKPIT ==================== -->
+  <!-- ==================== VIEW 1: ZERO-SCROLL ANIMATED DECISION COCKPIT ==================== -->
   <section id="view-cockpit" class="view active">
     <div class="cockpit">
 
@@ -399,7 +444,7 @@
       <aside class="card">
         <div class="card-hd">
           <span class="card-title">Maçlar</span>
-          <span id="match-cnt" style="font-size:10.5px;color:var(--muted)">15 maç</span>
+          <span id="match-cnt" style="font-size:10px;color:var(--muted)">15 maç</span>
         </div>
         <div class="filter-strip">
           <button class="fbtn active" onclick="filterMatches('sportoto', this)">Toto</button>
@@ -410,10 +455,10 @@
         <div id="match-list" class="match-list scroll-y">Yükleniyor...</div>
       </aside>
 
-      <!-- CENTER COLUMN: HERO + 2D PITCH + 10-MIN SIMULATION -->
+      <!-- CENTER COLUMN -->
       <div class="center-col">
 
-        <!-- 1) COMPACT HERO SCOREBOARD & 1X2 BAR -->
+        <!-- 1) HERO SCOREBOARD -->
         <div class="hero-card">
           <div id="hero-row1" class="hero-row1"></div>
           <div class="hero-row2">
@@ -426,97 +471,84 @@
           </div>
         </div>
 
-        <!-- 2) 2D TACTICAL PITCH (FORMATIONS & SIMULATED AVG POSITIONS) -->
+        <!-- 2) FULL-BLEED ANIMATED 2D PITCH + WING TELEMETRY (ZERO DEAD VOIDS) -->
         <div class="card">
           <div class="card-hd">
-            <span class="card-title">🏟️ Ortalama Diziliş & Simüle Geçmiş Konumlar</span>
-            <div class="seg-switch">
-              <button class="sbtn active" onclick="setPitchMode('both', this)">İkisi</button>
-              <button class="sbtn" onclick="setPitchMode('home', this)">Ev</button>
-              <button class="sbtn" onclick="setPitchMode('away', this)">Dep</button>
+            <span class="card-title">🏟️ Dinamik Taktik Saha — Diziliş, Ortalama Konum & Baskı Akışı</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div class="seg-switch">
+                <button class="sbtn active" onclick="setPitchMode('both', this)">İkisi</button>
+                <button class="sbtn" onclick="setPitchMode('home', this)">Ev</button>
+                <button class="sbtn" onclick="setPitchMode('away', this)">Dep</button>
+              </div>
             </div>
           </div>
-          <div class="pitch-body">
+
+          <div class="pitch-deck">
+            <div id="wing-home" class="wing-panel home"></div>
             <div class="pitch-stage">
+              <div id="phase-hud" class="phase-hud">
+                <span class="ph-dot"></span>
+                <span>90' Maç Ortalaması · Aşağıdan dilim seçin veya Oynat'a basın</span>
+              </div>
               <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1050 680" preserveAspectRatio="xMidYMid meet"></svg>
             </div>
-            <div id="player-bar" class="player-bar">
-              <span style="color:var(--muted)">Oyuncu detayları ve ortalama (x, y) konumu için sahadaki herhangi bir oyuncunun üzerine gelin.</span>
-              <span id="form-dist-mini" style="color:var(--muted);font-size:10.5px"></span>
-            </div>
+            <div id="wing-away" class="wing-panel away"></div>
+          </div>
+
+          <div id="player-bar" class="player-bar">
+            <span style="color:var(--muted)">Oyuncu istatistikleri ve ortalama (x, y) konumu için sahadaki oyuncunun üzerine gelin.</span>
+            <span id="form-dist-mini" style="color:var(--muted);font-size:10px"></span>
           </div>
         </div>
 
-        <!-- 3) 10-MINUTE SIMULATION / TRAJECTORY / PLAY MATCH -->
+        <!-- 3) DETERMINISTIC 10-MINUTE FLOW CONTROLLER & CHART -->
         <div class="card">
           <div class="card-hd">
-            <span class="card-title">⏱️ 10'ar Dakikalık Maç Simülasyonu</span>
-            <div style="display:flex;align-items:center;gap:6px">
+            <span class="card-title">⏱️ 10'ar Dakikalık Beklenen Maç Akışı <span style="font-weight:600;color:var(--muted);text-transform:none">(Dilime tıkla → saha anlık güncellenir)</span></span>
+            <div class="tm-ctrl">
+              <button id="flow-play-btn" class="play-btn" onclick="toggleFlowPlayback()">▶ Akışı Oynat</button>
+              <button class="reset-btn" onclick="selectInterval(null)">↺ 90' Ort.</button>
               <div class="seg-switch">
                 <button class="sbtn active" onclick="setBottomTab('bars', this)">10 Dk Gol %</button>
                 <button class="sbtn" onclick="setBottomTab('traj', this)">0'→90' Olasılık</button>
-                <button class="sbtn" onclick="setBottomTab('play', this)">▶ 1 Maç Oynat</button>
               </div>
             </div>
           </div>
+
           <div class="tenmin-body">
-            <!-- Sub-pane A: 10-min dual bars -->
             <div id="pane-bars" class="tm-pane active">
               <div id="tenmin-bars" class="tm-bars-grid"></div>
             </div>
-            <!-- Sub-pane B: 0' -> 90+' Trajectory -->
             <div id="pane-traj" class="tm-pane">
-              <svg id="traj-svg" viewBox="0 0 860 170" preserveAspectRatio="none" style="width:100%;height:100%;display:block"></svg>
-            </div>
-            <!-- Sub-pane C: Play Single Match -->
-            <div id="pane-play" class="tm-pane">
-              <div class="play-top">
-                <span id="ps-h" style="font-weight:800;color:var(--home)">Ev</span>
-                <div style="text-align:center">
-                  <span id="ps-score" class="play-score">0 - 0</span>
-                  <span id="ps-clock" style="margin-left:8px;font-size:10.5px;color:var(--muted)">Hazır</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px">
-                  <span id="ps-a" style="font-weight:800;color:var(--away)">Dep</span>
-                  <button class="btn" onclick="playAnimatedMatch()">▶ Oynat</button>
-                  <button class="btn ghost" onclick="playInstantMatch()">⚡</button>
-                </div>
-              </div>
-              <div id="ps-feed" class="ev-list scroll-y">
-                <div style="color:var(--muted);text-align:center;padding:18px;font-size:11px">Gerçek muhtemel 11'le 10'ar dakikalık simülasyon için <b>▶ Oynat</b>'a basın.</div>
-              </div>
+              <svg id="traj-svg" viewBox="0 0 860 165" preserveAspectRatio="none" style="width:100%;height:100%;display:block"></svg>
             </div>
           </div>
         </div>
 
       </div>
 
-      <!-- RIGHT COLUMN: DECISION SUPPORT & CLEAR STATS -->
+      <!-- RIGHT COLUMN: DECISION SUPPORT -->
       <div class="right-col">
-
-        <!-- 1) DECISION SUMMARY CARD -->
         <div class="verdict-card">
           <div class="verdict-top">
-            <span style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--emerald)">Karar Destek Özeti</span>
+            <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--emerald)">Karar Destek Özeti</span>
             <span id="verdict-badge" class="verdict-badge">—</span>
           </div>
           <div id="verdict-txt" class="verdict-txt">Yükleniyor...</div>
           <div id="verdict-inj" class="inj-pill" style="display:none"></div>
         </div>
 
-        <!-- 2) 4 NET KPIs -->
         <div id="kpi-2x2" class="kpi-2x2"></div>
 
-        <!-- 3) MOST LIKELY SCORES -->
         <div class="card" style="flex-shrink:0">
           <div class="card-hd">
             <span class="card-title">🎯 En Olası 4 Maç Skoru</span>
-            <span id="prob-diff-lbl" style="font-size:10px;color:var(--muted)"></span>
+            <span id="prob-diff-lbl" style="font-size:9.5px;color:var(--muted)"></span>
           </div>
           <div id="score-pills" class="score-pills"></div>
         </div>
 
-        <!-- 4) CORRIDOR BATTLES + NET TEAM COMPARISON -->
         <div class="card" style="flex:1">
           <div class="card-hd">
             <span class="card-title">⚔️ Koridor & Taktik Kıyas</span>
@@ -528,18 +560,18 @@
           <div id="right-stats-pane" class="stats-pad scroll-y"></div>
           <div id="right-corridors-pane" class="stats-pad scroll-y" style="display:none"></div>
         </div>
-
       </div>
+
     </div>
   </section>
 
-  <!-- ==================== VIEW 2: LIVE IN-PLAY (NO SCROLL) ==================== -->
+  <!-- ==================== VIEW 2: LIVE IN-PLAY ==================== -->
   <section id="view-live" class="view">
     <div class="sec-grid2">
       <div class="card">
         <div class="card-hd">
           <span class="card-title">⏱️ Canlı Maç İçi Durum Güncelleme</span>
-          <span style="font-size:10.5px;color:var(--muted)">Seçili maçtan otomatik dolar (0' başlangıç)</span>
+          <span style="font-size:10.5px;color:var(--muted)">Seçili maçtan 0' başlangıçla otomatik dolar</span>
         </div>
         <div style="padding:12px;display:flex;flex-direction:column;gap:10px;flex:1">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -563,7 +595,7 @@
               <div><label>Üst 2.5</label><input id="oo25" type="number" step="0.05" placeholder="1.85" /></div>
             </div>
           </div>
-          <button class="btn" style="justify-content:center;padding:9px;margin-top:auto" onclick="runLiveSim()">⚡ Canlı Olasılıkları Hesapla</button>
+          <button class="play-btn" style="justify-content:center;padding:9px;margin-top:auto" onclick="runLiveSim()">⚡ Canlı Olasılıkları Hesapla</button>
         </div>
       </div>
 
@@ -579,7 +611,7 @@
     </div>
   </section>
 
-  <!-- ==================== VIEW 3: SPOR TOTO WEEK 24 (NO SCROLL) ==================== -->
+  <!-- ==================== VIEW 3: SPOR TOTO ==================== -->
   <section id="view-sportoto" class="view">
     <div class="card" style="height:100%">
       <div class="card-hd">
@@ -605,16 +637,14 @@
       <div id="toto-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 11px;border-bottom:1px solid var(--border);flex-shrink:0"></div>
       <div class="scroll-y" style="flex:1">
         <table id="toto-table">
-          <thead>
-            <tr><th>#</th><th>Maç</th><th>v6.0 (1/0/2)</th><th>İddaa (1/0/2)</th><th>Üst 2.5</th><th>En Olası Skor</th><th>Kupon</th><th>Kadro / Sakatlık</th></tr>
-          </thead>
+          <thead><tr><th>#</th><th>Maç</th><th>v6.0 (1/0/2)</th><th>İddaa (1/0/2)</th><th>Üst 2.5</th><th>En Olası Skor</th><th>Kupon</th><th>Kadro / Sakatlık</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <!-- ==================== VIEW 4: IDDAA AUDIT & LAB (NO SCROLL) ==================== -->
+  <!-- ==================== VIEW 4: LAB ==================== -->
   <section id="view-lab" class="view">
     <div class="sec-stack">
       <div class="card">
@@ -644,8 +674,9 @@ let CURRENT_FILTER = 'sportoto';
 let CURRENT_DETAIL = null;
 let PROB_VIEW = 'hybrid';
 let PITCH_MODE = 'both';
+let ACTIVE_INTERVAL = null; // null = 90' full-match average, 0..9 = specific 10-min phase
+let FLOW_TIMER = null;
 let OV = {};
-let PLAY_TIMER = null;
 
 function switchView(name, btn) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -658,9 +689,7 @@ function switchView(name, btn) {
 function setBottomTab(tab, btn) {
   btn.parentElement.querySelectorAll('.sbtn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['bars', 'traj', 'play'].forEach(t => {
-    document.getElementById('pane-' + t).classList.toggle('active', t === tab);
-  });
+  ['bars', 'traj'].forEach(t => document.getElementById('pane-' + t).classList.toggle('active', t === tab));
 }
 
 function setRightTab(tab, btn) {
@@ -671,7 +700,7 @@ function setRightTab(tab, btn) {
 }
 
 function quickDecisionTag(m) {
-  const p1 = m.Hyb1, px = m.HybX, p2 = m.Hyb2;
+  const p1 = m.Hyb1, p2 = m.Hyb2;
   if (p1 >= 52) return 'MS 1';
   if (p2 >= 52) return 'MS 2';
   if (p1 >= p2 + 9) return '1 veya 1-X';
@@ -709,10 +738,9 @@ function renderMatchList() {
   const activeId = CURRENT_DETAIL ? CURRENT_DETAIL.match.id : (list[0] ? list[0].id : null);
   document.getElementById('match-list').innerHTML = list.map(m => {
     const tag = m.is_sportoto ? `#${m.sportoto_no} ${m.league === 'eng.1' ? 'PL' : 'BEL'}` : m.league.toUpperCase();
-    const pick = quickDecisionTag(m);
     return `
       <div class="mitem ${m.id === activeId ? 'active' : ''}" onclick="selectMatch('${m.id}')">
-        <div class="mitem-top"><span>${tag}</span><span class="mitem-pick">${pick}</span></div>
+        <div class="mitem-top"><span>${tag}</span><span class="mitem-pick">${quickDecisionTag(m)}</span></div>
         <div class="mitem-teams">
           <span style="color:var(--home)">${m.home}</span>
           <span style="color:var(--away);text-align:right">${m.away}</span>
@@ -728,15 +756,16 @@ function renderMatchList() {
 }
 
 async function selectMatch(matchId) {
-  if (PLAY_TIMER) { clearInterval(PLAY_TIMER); PLAY_TIMER = null; }
+  stopFlowPlayback();
+  ACTIVE_INTERVAL = null;
   CURRENT_DETAIL = await fetch('/api/match/' + encodeURIComponent(matchId)).then(r => r.json());
   renderMatchList();
   renderHero();
-  renderPitch();
+  buildPitchSVG();
+  renderWings();
   render10MinBars();
   renderTrajectory();
   renderDecisionPanel();
-  resetPlayBox();
   syncLiveInputsFromDetail();
 }
 
@@ -751,29 +780,25 @@ function setPitchMode(mode, btn) {
   PITCH_MODE = mode;
   btn.parentElement.querySelectorAll('.sbtn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  renderPitch();
+  buildPitchSVG();
+  if (ACTIVE_INTERVAL !== null) updatePitchForInterval(ACTIVE_INTERVAL);
 }
 
+/* ===== HERO & PROBABILITIES (DYNAMIC WITH ACTIVE 10-MIN PHASE) ===== */
 function renderHero() {
   const { match: m, home_tactics: ht, away_tactics: at } = CURRENT_DETAIL;
   const fdots = arr => arr.map(c => `<span class="fd fd-${c}">${c}</span>`).join('');
   document.getElementById('hero-row1').innerHTML = `
     <div class="t-side home">
-      <div class="t-name-line">
-        <span class="t-name">${m.home}</span>
-        <span class="ftag">${ht.primary_formation}</span>
-      </div>
+      <div class="t-name-line"><span class="t-name">${m.home}</span><span class="ftag">${ht.primary_formation}</span></div>
       <div class="t-meta">${fdots(ht.recent_form)} <span style="margin-left:3px">${ht.style_tr}</span></div>
     </div>
-    <div class="hero-center">
-      <div class="xg-sub">Beklenen Gol (xG)</div>
-      <div class="xg-big"><span style="color:var(--home)">${m.H_xG.toFixed(2)}</span> <span style="color:var(--muted);font-size:13px">–</span> <span style="color:var(--away)">${m.A_xG.toFixed(2)}</span></div>
+    <div class="hero-mid">
+      <div id="xg-lbl" class="xg-sub">90' Beklenen Gol (xG)</div>
+      <div id="xg-val" class="xg-big"><span style="color:var(--home)">${m.H_xG.toFixed(2)}</span> <span style="color:var(--muted);font-size:13px">–</span> <span style="color:var(--away)">${m.A_xG.toFixed(2)}</span></div>
     </div>
     <div class="t-side away">
-      <div class="t-name-line">
-        <span class="ftag">${at.primary_formation}</span>
-        <span class="t-name">${m.away}</span>
-      </div>
+      <div class="t-name-line"><span class="ftag">${at.primary_formation}</span><span class="t-name">${m.away}</span></div>
       <div class="t-meta"><span style="margin-right:3px">${at.style_tr}</span> ${fdots(at.recent_form)}</div>
     </div>
   `;
@@ -783,89 +808,302 @@ function renderHero() {
 function renderProbBar() {
   const m = CURRENT_DETAIL.match;
   let p1 = m.Hyb1, px = m.HybX, p2 = m.Hyb2;
-  if (PROB_VIEW === 'v6') { p1 = m.P1; px = m.PX; p2 = m.P2; }
-  else if (PROB_VIEW === 'market' && m.Mkt1 != null) { p1 = m.Mkt1; px = m.MktX; p2 = m.Mkt2; }
-
+  if (ACTIVE_INTERVAL !== null) {
+    const iv = CURRENT_DETAIL.sim_10min.intervals[ACTIVE_INTERVAL];
+    p1 = iv.p1_at_end; px = iv.px_at_end; p2 = iv.p2_at_end;
+    document.getElementById('xg-lbl').textContent = `${iv.label} Kümülatif xG`;
+    document.getElementById('xg-val').innerHTML = `<span style="color:var(--home)">${iv.cum_xg_h.toFixed(2)}</span> <span style="color:var(--muted);font-size:13px">–</span> <span style="color:var(--away)">${iv.cum_xg_a.toFixed(2)}</span>`;
+  } else {
+    document.getElementById('xg-lbl').textContent = `90' Beklenen Gol (xG)`;
+    document.getElementById('xg-val').innerHTML = `<span style="color:var(--home)">${m.H_xG.toFixed(2)}</span> <span style="color:var(--muted);font-size:13px">–</span> <span style="color:var(--away)">${m.A_xG.toFixed(2)}</span>`;
+    if (PROB_VIEW === 'v6') { p1 = m.P1; px = m.PX; p2 = m.P2; }
+    else if (PROB_VIEW === 'market' && m.Mkt1 != null) { p1 = m.Mkt1; px = m.MktX; p2 = m.Mkt2; }
+  }
   document.getElementById('prob-bar').innerHTML = `
-    <div class="pseg pseg-1" style="width:${p1}%">${p1 >= 15 ? `1 · %${p1}` : `%${p1}`}</div>
-    <div class="pseg pseg-x" style="width:${px}%">${px >= 15 ? `0 · %${px}` : `%${px}`}</div>
-    <div class="pseg pseg-2" style="width:${p2}%">${p2 >= 15 ? `2 · %${p2}` : `%${p2}`}</div>
+    <div class="pseg pseg-1" style="width:${p1}%">${p1 >= 14 ? `1 · %${p1}` : `%${p1}`}</div>
+    <div class="pseg pseg-x" style="width:${px}%">${px >= 14 ? `0 · %${px}` : `%${px}`}</div>
+    <div class="pseg pseg-2" style="width:${p2}%">${p2 >= 14 ? `2 · %${p2}` : `%${p2}`}</div>
   `;
 }
 
-function renderPitch() {
-  const { home_tactics: ht, away_tactics: at, match: m } = CURRENT_DETAIL;
+/* ===== WING TELEMETRY PANELS FLANKING THE PITCH ===== */
+function renderWings() {
+  const { home_tactics: ht, away_tactics: at } = CURRENT_DETAIL;
+  const iv = ACTIVE_INTERVAL !== null ? CURRENT_DETAIL.sim_10min.intervals[ACTIVE_INTERVAL] : null;
+  const hGoalTxt = iv ? `%${iv.home_goal_pct}` : `${CURRENT_DETAIL.match.H_xG.toFixed(2)} xG`;
+  const aGoalTxt = iv ? `%${iv.away_goal_pct}` : `${CURRENT_DETAIL.match.A_xG.toFixed(2)} xG`;
+  const hLbl = iv ? `${iv.label} Gol Şansı` : `Maç Beklenen Gol`;
+  const aLbl = iv ? `${iv.label} Gol Şansı` : `Maç Beklenen Gol`;
+
+  const wingHtml = (t, side, col, gLbl, gTxt, pctBar) => {
+    const fTop = t.formations_dist.slice(0, 2).map(x => `${x.formation} (%${x.pct})`).join('<br>');
+    const bestCor = Object.entries(t.corridors).sort((a,b) => b[1]-a[1])[0];
+    const corTr = { LEFT: 'Sol Kanat', CENTER: 'Merkez', RIGHT: 'Sağ Kanat' }[bestCor[0]];
+    return `
+      <div class="wing-hd"><span style="color:${col}">${side==='home'?'EV TAKTİK':'DEP TAKTİK'}</span><span class="ftag">${t.primary_formation}</span></div>
+      <div class="wing-stat">
+        <span class="wl">${gLbl}</span>
+        <span class="wv" style="color:${col}">${gTxt}</span>
+        <div class="wing-mini-bar"><div class="wing-mini-fill" style="width:${Math.min(100, pctBar)}%;background:${col}"></div></div>
+      </div>
+      <div class="wing-stat"><span class="wl">Savunma Hattı (S03)</span><span class="wv">${t.shape.def_line_m} m</span></div>
+      <div class="wing-stat"><span class="wl">Top Hakimiyeti / Pas</span><span class="wv">%${t.stats.possession_pct} · %${t.stats.pass_pct}</span></div>
+      <div class="wing-stat"><span class="wl">En Güçlü Koridor</span><span class="wv" style="color:var(--emerald)">${corTr} (${bestCor[1]})</span></div>
+      <div class="wing-stat"><span class="wl">Son 12 Maç Diziliş</span><span style="font-size:9.5px;color:var(--text-2);line-height:1.3">${fTop}</span></div>
+    `;
+  };
+
+  document.getElementById('wing-home').innerHTML = wingHtml(ht, 'home', 'var(--home)', hLbl, hGoalTxt, iv ? iv.home_goal_pct * 3.5 : ht.stats.possession_pct);
+  document.getElementById('wing-away').innerHTML = wingHtml(at, 'away', 'var(--away)', aLbl, aGoalTxt, iv ? iv.away_goal_pct * 3.5 : at.stats.possession_pct);
+}
+
+/* ===== ANIMATED 2D PITCH (STABLE DOM NODES SO PLAYERS GLIDE SMOOTHLY!) ===== */
+function buildPitchSVG() {
+  const { home_tactics: ht, away_tactics: at, match: m, corridor_battles: cb } = CURRENT_DETAIL;
   const svg = document.getElementById('pitch-svg');
 
-  let s = '';
-  for (let i = 0; i < 10; i++) {
-    s += `<rect x="${i*105}" y="0" width="105" height="680" fill="${i%2===0 ? '#0b2f22' : '#0e3a2a'}"/>`;
-  }
-  // Corridor dividers
-  s += `<line x1="20" y1="227" x2="1030" y2="227" stroke="rgba(236,253,245,0.09)" stroke-dasharray="7 7" stroke-width="1.5"/>`;
-  s += `<line x1="20" y1="453" x2="1030" y2="453" stroke="rgba(236,253,245,0.09)" stroke-dasharray="7 7" stroke-width="1.5"/>`;
+  let s = `<defs>
+    <radialGradient id="homeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="awayGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arrH" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrA" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+  </defs>`;
 
-  // Crisp field lines
-  const lc = 'rgba(236,253,245,0.44)';
+  // Turf stripes
+  for (let i = 0; i < 10; i++) {
+    s += `<rect x="${i*105}" y="0" width="105" height="680" fill="${i%2===0 ? '#0b3324' : '#0f3f2d'}"/>`;
+  }
+  // Dynamic Pressure / Danger Zones (controlled per 10-min interval!)
+  s += `<g id="dynamic-overlays">
+    <ellipse id="ov-box-away" class="danger-zone" cx="920" cy="340" rx="115" ry="185" fill="url(#homeGlow)" opacity="0"/>
+    <ellipse id="ov-box-home" class="danger-zone" cx="130" cy="340" rx="115" ry="185" fill="url(#awayGlow)" opacity="0"/>
+    <rect id="ov-corridor" x="20" y="20" width="1010" height="206" fill="rgba(34,211,238,0.08)" opacity="0" class="anim-line"/>
+    <path id="ov-flow-h" class="flow-arrow" d="M 380 125 Q 640 110 885 265" fill="none" stroke="#22d3ee" stroke-width="3.5" marker-end="url(#arrH)" opacity="0"/>
+    <path id="ov-flow-a" class="flow-arrow" d="M 670 555 Q 410 570 165 415" fill="none" stroke="#fb7185" stroke-width="3.5" marker-end="url(#arrA)" opacity="0"/>
+  </g>`;
+
+  // Subtle corridor guides
+  s += `<line x1="20" y1="227" x2="1030" y2="227" stroke="rgba(236,253,245,0.10)" stroke-dasharray="7 7" stroke-width="1.4"/>`;
+  s += `<line x1="20" y1="453" x2="1030" y2="453" stroke="rgba(236,253,245,0.10)" stroke-dasharray="7 7" stroke-width="1.4"/>`;
+
+  // Crisp field markings
+  const lc = 'rgba(236,253,245,0.46)';
   s += `<rect x="20" y="20" width="1010" height="640" fill="none" stroke="${lc}" stroke-width="2.4"/>`;
   s += `<line x1="525" y1="20" x2="525" y2="660" stroke="${lc}" stroke-width="2"/>`;
   s += `<circle cx="525" cy="340" r="88" fill="none" stroke="${lc}" stroke-width="2"/>`;
-  s += `<circle cx="525" cy="340" r="4" fill="${lc}"/>`;
+  s += `<circle cx="525" cy="340" r="4.5" fill="${lc}"/>`;
   s += `<rect x="20" y="138" width="165" height="404" fill="none" stroke="${lc}" stroke-width="2"/>`;
   s += `<rect x="20" y="248" width="54" height="184" fill="none" stroke="${lc}" stroke-width="1.8"/>`;
   s += `<rect x="865" y="138" width="165" height="404" fill="none" stroke="${lc}" stroke-width="2"/>`;
   s += `<rect x="976" y="248" width="54" height="184" fill="none" stroke="${lc}" stroke-width="1.8"/>`;
 
-  // Defensive lines + attack arrows
+  // Animated Defensive Lines
   if (PITCH_MODE !== 'away') {
     const hx = ht.shape.def_line_m * 10;
-    s += `<line x1="${hx}" y1="28" x2="${hx}" y2="652" stroke="rgba(34,211,238,0.45)" stroke-width="2" stroke-dasharray="6 5"/>`;
-    s += `<text x="34" y="46" fill="#67e8f9" font-size="15" font-weight="800">${m.home} (${ht.primary_formation}) ➔</text>`;
-    s += `<text x="${hx+6}" y="642" fill="#67e8f9" font-size="12" font-weight="700">Savunma ${ht.shape.def_line_m}m</text>`;
+    s += `<line id="def-line-h" class="anim-line" x1="${hx}" y1="24" x2="${hx}" y2="656" stroke="rgba(34,211,238,0.52)" stroke-width="2" stroke-dasharray="6 5"/>`;
+    s += `<text x="34" y="46" fill="#67e8f9" font-size="15" font-weight="800">${m.home} ➔</text>`;
   }
   if (PITCH_MODE !== 'home') {
     const ax = (105 - at.shape.def_line_m) * 10;
-    s += `<line x1="${ax}" y1="28" x2="${ax}" y2="652" stroke="rgba(251,113,133,0.45)" stroke-width="2" stroke-dasharray="6 5"/>`;
-    s += `<text x="1016" y="46" text-anchor="end" fill="#fda4af" font-size="15" font-weight="800">⬅ ${m.away} (${at.primary_formation})</text>`;
-    s += `<text x="${ax-6}" y="642" text-anchor="end" fill="#fda4af" font-size="12" font-weight="700">Savunma ${at.shape.def_line_m}m</text>`;
+    s += `<line id="def-line-a" class="anim-line" x1="${ax}" y1="24" x2="${ax}" y2="656" stroke="rgba(251,113,133,0.52)" stroke-width="2" stroke-dasharray="6 5"/>`;
+    s += `<text x="1016" y="46" text-anchor="end" fill="#fda4af" font-size="15" font-weight="800">⬅ ${m.away}</text>`;
   }
 
-  const drawXI = (teamObj, side) => {
+  // Player nodes positioned with CSS transform so updates glide smoothly!
+  const addTeamNodes = (teamObj, side) => {
     const isH = side === 'home';
     const fill = isH ? '#0284c7' : '#e11d48';
     const gkFill = isH ? '#0369a1' : '#9f1239';
     const stroke = isH ? '#a5f3fc' : '#fecdd3';
-    const halo = isH ? 'rgba(34,211,238,0.16)' : 'rgba(251,113,133,0.16)';
+    const halo = isH ? 'rgba(34,211,238,0.18)' : 'rgba(251,113,133,0.18)';
 
-    const pts = teamObj.xi.map(p => ({ x: (isH ? p.x_m : p.x_m_away) * 10, y: (isH ? p.y_m : p.y_m_away) * 10, p }));
-    for (let i = 1; i < pts.length; i++) {
-      for (let j = i + 1; j < pts.length; j++) {
-        if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 220) {
-          s += `<line x1="${pts[i].x}" y1="${pts[i].y}" x2="${pts[j].x}" y2="${pts[j].y}" stroke="${isH ? 'rgba(34,211,238,0.18)' : 'rgba(251,113,133,0.18)'}" stroke-width="1.6"/>`;
-        }
-      }
-    }
-    pts.forEach((pt, idx) => {
-      const p = pt.p;
+    teamObj.xi.forEach((p, idx) => {
+      const px = (isH ? p.x_m : p.x_m_away) * 10;
+      const py = (isH ? p.y_m : p.y_m_away) * 10;
       const nm = p.name.length > 13 ? p.name.slice(0, 12) + '.' : p.name;
       s += `
-        <g class="pnode" onmouseenter="showPlayer('${side}', ${idx})" onclick="showPlayer('${side}', ${idx})">
-          <circle cx="${pt.x}" cy="${pt.y}" r="23" fill="${halo}"/>
-          <circle class="pdot" cx="${pt.x}" cy="${pt.y}" r="17" fill="${p.slot_line==='GK' ? gkFill : fill}" stroke="${stroke}" stroke-width="2.2"/>
-          <text x="${pt.x}" y="${pt.y+5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">${p.jersey || p.slot_role}</text>
-          <rect x="${pt.x-44}" y="${pt.y+19}" width="88" height="17" rx="4" fill="rgba(8,12,20,0.84)"/>
-          <text x="${pt.x}" y="${pt.y+31}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${nm}</text>
+        <g id="pl-${side}-${idx}" class="pnode" style="transform:translate(${px}px,${py}px)" onmouseenter="showPlayer('${side}', ${idx})" onclick="showPlayer('${side}', ${idx})">
+          <circle cx="0" cy="0" r="24" fill="${halo}"/>
+          <circle class="pdot" cx="0" cy="0" r="17.5" fill="${p.slot_line==='GK' ? gkFill : fill}" stroke="${stroke}" stroke-width="2.2"/>
+          <text x="0" y="5" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">${p.jersey || p.slot_role}</text>
+          <rect x="-46" y="20" width="92" height="17" rx="4" fill="rgba(6,9,17,0.86)"/>
+          <text x="0" y="32" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${nm}</text>
         </g>`;
     });
   };
 
-  if (PITCH_MODE !== 'away') drawXI(ht, 'home');
-  if (PITCH_MODE !== 'home') drawXI(at, 'away');
+  if (PITCH_MODE !== 'away') addTeamNodes(ht, 'home');
+  if (PITCH_MODE !== 'home') addTeamNodes(at, 'away');
+
   svg.innerHTML = s;
+
+  // Highlight strongest pre-match corridor softly even at 90' average
+  highlightStaticCorridor(cb);
+  document.getElementById('phase-hud').innerHTML = `<span class="ph-dot"></span><span>90' Ortalama Konumlar · Akışı görmek için <b>▶ Akışı Oynat</b> veya dilim seçin</span>`;
 
   const hF = ht.formations_dist.slice(0, 2).map(x => `${x.formation} %${x.pct}`).join(', ');
   const aF = at.formations_dist.slice(0, 2).map(x => `${x.formation} %${x.pct}`).join(', ');
   document.getElementById('form-dist-mini').textContent = `Diziliş: Ev (${hF}) · Dep (${aF})`;
+}
+
+function highlightStaticCorridor(cb) {
+  const best = cb.reduce((a, b) => Math.abs(b.delta) > Math.abs(a.delta) ? b : a, cb[0]);
+  const idx = cb.indexOf(best); // 0=top, 1=mid, 2=bot
+  const rect = document.getElementById('ov-corridor');
+  if (!rect) return;
+  const ys = [20, 227, 453];
+  rect.setAttribute('y', ys[idx]);
+  rect.setAttribute('fill', best.delta >= 0 ? 'rgba(34,211,238,0.06)' : 'rgba(251,113,133,0.06)');
+  rect.setAttribute('opacity', '1');
+}
+
+/* ===== DETERMINISTIC 10-MIN TACTICAL FLOW ENGINE ON THE PITCH ===== */
+function selectInterval(idx) {
+  ACTIVE_INTERVAL = idx;
+  document.querySelectorAll('.tm-col').forEach((el, i) => el.classList.toggle('selected', i === idx));
+  renderProbBar();
+  renderWings();
+  if (idx === null) {
+    resetPitchToAverage();
+  } else {
+    updatePitchForInterval(idx);
+  }
+}
+
+function resetPitchToAverage() {
+  const { home_tactics: ht, away_tactics: at } = CURRENT_DETAIL;
+  if (PITCH_MODE !== 'away') {
+    ht.xi.forEach((p, i) => {
+      const el = document.getElementById(`pl-home-${i}`);
+      if (el) el.style.transform = `translate(${p.x_m * 10}px,${p.y_m * 10}px)`;
+    });
+    const dlh = document.getElementById('def-line-h');
+    if (dlh) { dlh.setAttribute('x1', ht.shape.def_line_m * 10); dlh.setAttribute('x2', ht.shape.def_line_m * 10); }
+  }
+  if (PITCH_MODE !== 'home') {
+    at.xi.forEach((p, i) => {
+      const el = document.getElementById(`pl-away-${i}`);
+      if (el) el.style.transform = `translate(${p.x_m_away * 10}px,${p.y_m_away * 10}px)`;
+    });
+    const dla = document.getElementById('def-line-a');
+    if (dla) { const x = (105 - at.shape.def_line_m) * 10; dla.setAttribute('x1', x); dla.setAttribute('x2', x); }
+  }
+  ['ov-box-away','ov-box-home','ov-flow-h','ov-flow-a'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.setAttribute('opacity', '0');
+  });
+  document.getElementById('phase-hud').innerHTML = `<span class="ph-dot"></span><span>90' Ortalama Konumlar · Akışı görmek için <b>▶ Akışı Oynat</b> veya dilim seçin</span>`;
+}
+
+function updatePitchForInterval(idx) {
+  const { home_tactics: ht, away_tactics: at, match: m, corridor_battles: cb } = CURRENT_DETAIL;
+  const iv = CURRENT_DETAIL.sim_10min.intervals[idx];
+
+  // Deterministic tactical shift based on exact 10-min Monte Carlo dominance + game-clock fatigue stretch!
+  // Positive momentum = Home pushing higher; Negative = Away pushing higher
+  const dom = (iv.home_goal_pct - iv.away_goal_pct) / Math.max(iv.home_goal_pct + iv.away_goal_pct, 1.0); // -1..+1
+  const lateStretch = idx >= 7 ? (idx - 6) * 2.2 : (idx === 4 ? 1.5 : 0); // meters: lines stretch late in half/match
+  const intensity = Math.min(1.4, (iv.any_goal_pct / 22.0));
+
+  const homeBlockShift = dom * 9.5 + (idx === 0 ? 2.5 : 0); // meters
+  const awayBlockShift = -dom * 9.5; // meters (in away's attacking direction, i.e. toward left!)
+
+  if (PITCH_MODE !== 'away') {
+    let hDefSum = 0, hDefCnt = 0;
+    ht.xi.forEach((p, i) => {
+      let nx = p.x_m;
+      if (p.slot_line === 'GK') nx = Math.max(6, Math.min(15, p.x_m + homeBlockShift * 0.25));
+      else if (p.slot_line === 'DEF') { nx = Math.max(18, Math.min(54, p.x_m + homeBlockShift - lateStretch * 0.45)); hDefSum += nx; hDefCnt++; }
+      else if (p.slot_line === 'MID') nx = Math.max(28, Math.min(76, p.x_m + homeBlockShift * 1.15));
+      else nx = Math.max(54, Math.min(94, p.x_m + homeBlockShift * 1.1 + lateStretch * 0.95));
+      // Subtle width opening during high-intensity phases
+      const ny = Math.max(6, Math.min(62, 34 + (p.y_m - 34) * (0.96 + 0.06 * intensity)));
+      const el = document.getElementById(`pl-home-${i}`);
+      if (el) el.style.transform = `translate(${(nx * 10).toFixed(1)}px,${(ny * 10).toFixed(1)}px)`;
+    });
+    const dlh = document.getElementById('def-line-h');
+    if (dlh && hDefCnt) { const hx = (hDefSum / hDefCnt) * 10; dlh.setAttribute('x1', hx); dlh.setAttribute('x2', hx); }
+  }
+
+  if (PITCH_MODE !== 'home') {
+    let aDefSum = 0, aDefCnt = 0;
+    at.xi.forEach((p, i) => {
+      let nxOwn = p.x_m;
+      if (p.slot_line === 'GK') nxOwn = Math.max(6, Math.min(15, p.x_m + awayBlockShift * 0.25));
+      else if (p.slot_line === 'DEF') { nxOwn = Math.max(18, Math.min(54, p.x_m + awayBlockShift - lateStretch * 0.45)); aDefSum += nxOwn; aDefCnt++; }
+      else if (p.slot_line === 'MID') nxOwn = Math.max(28, Math.min(76, p.x_m + awayBlockShift * 1.15));
+      else nxOwn = Math.max(54, Math.min(94, p.x_m + awayBlockShift * 1.1 + lateStretch * 0.95));
+      const nxMirr = 105 - nxOwn;
+      const nyMirr = 68 - Math.max(6, Math.min(62, 34 + (p.y_m - 34) * (0.96 + 0.06 * intensity)));
+      const el = document.getElementById(`pl-away-${i}`);
+      if (el) el.style.transform = `translate(${(nxMirr * 10).toFixed(1)}px,${(nyMirr * 10).toFixed(1)}px)`;
+    });
+    const dla = document.getElementById('def-line-a');
+    if (dla && aDefCnt) { const ax = (105 - aDefSum / aDefCnt) * 10; dla.setAttribute('x1', ax); dla.setAttribute('x2', ax); }
+  }
+
+  // Penalty box glow + Animated Attack Vector along the winning corridor
+  const bestCorIdx = cb.indexOf(cb.reduce((a, b) => Math.abs(b.delta) > Math.abs(a.delta) ? b : a, cb[0]));
+  const corY = [125, 340, 555][bestCorIdx];
+  const boxA = document.getElementById('ov-box-away');
+  const boxH = document.getElementById('ov-box-home');
+  const flowH = document.getElementById('ov-flow-h');
+  const flowA = document.getElementById('ov-flow-a');
+
+  if (boxA) boxA.setAttribute('opacity', Math.min(0.95, iv.home_goal_pct / 22.0).toFixed(2));
+  if (boxH) boxH.setAttribute('opacity', Math.min(0.95, iv.away_goal_pct / 22.0).toFixed(2));
+
+  if (flowH && flowA) {
+    if (iv.home_goal_pct >= iv.away_goal_pct) {
+      flowH.setAttribute('d', `M 390 ${corY} Q 650 ${corY} 885 310`);
+      flowH.setAttribute('opacity', '0.88');
+      flowA.setAttribute('opacity', iv.away_goal_pct >= 12 ? '0.35' : '0');
+    } else {
+      flowA.setAttribute('d', `M 660 ${corY} Q 400 ${corY} 165 370`);
+      flowA.setAttribute('opacity', '0.88');
+      flowH.setAttribute('opacity', iv.home_goal_pct >= 12 ? '0.35' : '0');
+    }
+  }
+
+  const domTeam = iv.home_goal_pct >= iv.away_goal_pct
+    ? `<span style="color:var(--home)">${m.home} Baskın (%${iv.home_goal_pct})</span>`
+    : `<span style="color:var(--away)">${m.away} Baskın (%${iv.away_goal_pct})</span>`;
+  document.getElementById('phase-hud').innerHTML = `
+    <span class="ph-dot"></span>
+    <span><b>${iv.label}</b> · ${domTeam} · Toplam Gol Şansı: <b style="color:var(--emerald)">%${iv.any_goal_pct}</b> · xG ${iv.cum_xg_h}–${iv.cum_xg_a}</span>
+  `;
+}
+
+function toggleFlowPlayback() {
+  if (FLOW_TIMER) { stopFlowPlayback(); return; }
+  const btn = document.getElementById('flow-play-btn');
+  btn.classList.add('playing');
+  btn.textContent = '⏸ Duraklat';
+  let step = ACTIVE_INTERVAL === null ? 0 : (ACTIVE_INTERVAL + 1) % 10;
+  selectInterval(step);
+  FLOW_TIMER = setInterval(() => {
+    step++;
+    if (step >= 10) {
+      stopFlowPlayback();
+      return;
+    }
+    selectInterval(step);
+  }, 1150);
+}
+
+function stopFlowPlayback() {
+  if (FLOW_TIMER) { clearInterval(FLOW_TIMER); FLOW_TIMER = null; }
+  const btn = document.getElementById('flow-play-btn');
+  if (btn) { btn.classList.remove('playing'); btn.textContent = '▶ Akışı Oynat'; }
 }
 
 function showPlayer(side, idx) {
@@ -874,21 +1112,22 @@ function showPlayer(side, idx) {
   const col = side === 'home' ? 'var(--home)' : 'var(--away)';
   document.getElementById('player-bar').innerHTML = `
     <span><b style="color:${col}">#${p.jersey || '-'} ${p.full_name || p.name}</b> <span style="color:var(--muted)">(${p.slot_role})</span></span>
-    <span>Konum: <b>${p.x_m}m × ${p.y_m}m</b> · Son 10: <b>${p.starts} İlk 11</b> · <b>${p.goals}G ${p.assists}A</b> · <b>${p.shots_pm} Şut/M</b></span>
+    <span>Ort. Konum: <b>${p.x_m}m × ${p.y_m}m</b> · Son 10: <b>${p.starts} İlk 11</b> · <b>${p.goals}G ${p.assists}A</b> · <b>${p.shots_pm} Şut/M</b></span>
   `;
 }
 
+/* ===== 10-MINUTE BARS (CLEAN SPACING, NO OVERLAP, CLICKABLE) ===== */
 function render10MinBars() {
   const ivs = CURRENT_DETAIL.sim_10min.intervals;
   const maxV = Math.max(24, ...ivs.map(x => Math.max(x.home_goal_pct, x.away_goal_pct)));
-  document.getElementById('tenmin-bars').innerHTML = ivs.map(x => {
-    const hp = Math.max(10, Math.round(100 * x.home_goal_pct / maxV));
-    const ap = Math.max(10, Math.round(100 * x.away_goal_pct / maxV));
+  document.getElementById('tenmin-bars').innerHTML = ivs.map((x, idx) => {
+    const hp = Math.max(12, Math.round(100 * x.home_goal_pct / maxV));
+    const ap = Math.max(12, Math.round(100 * x.away_goal_pct / maxV));
     return `
-      <div class="tm-col" title="${x.label} · Ev Gol: %${x.home_goal_pct}, Dep Gol: %${x.away_goal_pct}, Toplam Gol: %${x.any_goal_pct} · Geçmiş 2 Sezon: Ev ${x.hist_h_scored}g / Dep ${x.hist_a_scored}g">
+      <div class="tm-col ${ACTIVE_INTERVAL===idx?'selected':''}" onclick="stopFlowPlayback();selectInterval(${idx})" title="${x.label} · Ev Gol: %${x.home_goal_pct}, Dep Gol: %${x.away_goal_pct} · Geçmiş 2 Sezon: Ev ${x.hist_h_scored}g / Dep ${x.hist_a_scored}g">
         <div class="tm-pair">
-          <div class="tbar h" style="height:${hp}%"><span>${x.home_goal_pct}</span></div>
-          <div class="tbar a" style="height:${ap}%"><span>${x.away_goal_pct}</span></div>
+          <div class="tbar h" style="height:${hp}%"><span>${Math.round(x.home_goal_pct)}</span></div>
+          <div class="tbar a" style="height:${ap}%"><span>${Math.round(x.away_goal_pct)}</span></div>
         </div>
         <div class="tm-lbl">${x.label}</div>
         <div class="tm-sub">Gol %${x.any_goal_pct}</div>
@@ -901,7 +1140,7 @@ function renderTrajectory() {
   const ivs = CURRENT_DETAIL.sim_10min.intervals;
   const m = CURRENT_DETAIL.match;
   const pts = [{ lbl: "0'", p1: 0, px: 100, p2: 0 }, ...ivs.map(x => ({ lbl: x.label.split('-')[1], p1: x.p1_at_end, px: x.px_at_end, p2: x.p2_at_end }))];
-  const W = 860, H = 170, pL = 36, pR = 18, pT = 22, pB = 24;
+  const W = 860, H = 165, pL = 36, pR = 18, pT = 22, pB = 22;
   const xAt = i => pL + (W - pL - pR) * (i / (pts.length - 1));
   const yAt = v => H - pB - (H - pT - pB) * (v / 100);
   const poly = k => pts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p[k]).toFixed(1)}`).join(' ');
@@ -910,9 +1149,9 @@ function renderTrajectory() {
   [0, 50, 100].forEach(v => {
     const y = yAt(v);
     s += `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="rgba(148,163,184,0.14)"/>`;
-    s += `<text x="${pL-5}" y="${y+3}" text-anchor="end" fill="#7c8ea8" font-size="10">%${v}</text>`;
+    s += `<text x="${pL-5}" y="${y+3}" text-anchor="end" fill="#7c8fa8" font-size="10">%${v}</text>`;
   });
-  pts.forEach((p, i) => { s += `<text x="${xAt(i)}" y="${H-6}" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">${p.lbl}</text>`; });
+  pts.forEach((p, i) => { s += `<text x="${xAt(i)}" y="${H-5}" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">${p.lbl}</text>`; });
   s += `<polyline fill="none" stroke="#22d3ee" stroke-width="2.6" points="${poly('p1')}"/>`;
   s += `<polyline fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4" points="${poly('px')}"/>`;
   s += `<polyline fill="none" stroke="#fb7185" stroke-width="2.6" points="${poly('p2')}"/>`;
@@ -923,12 +1162,12 @@ function renderTrajectory() {
   document.getElementById('traj-svg').innerHTML = s;
 }
 
+/* ===== RIGHT COLUMN: DECISION PANEL ===== */
 function renderDecisionPanel() {
   const { match: m, home_tactics: ht, away_tactics: at, corridor_battles: cb, summary_tr, sim_10min } = CURRENT_DETAIL;
   const mc = sim_10min.mc_summary;
-  const pick = quickDecisionTag(m);
 
-  document.getElementById('verdict-badge').textContent = `ÖNERİ: ${pick}`;
+  document.getElementById('verdict-badge').textContent = `ÖNERİ: ${quickDecisionTag(m)}`;
   document.getElementById('verdict-txt').textContent = summary_tr;
   const inj = document.getElementById('verdict-inj');
   if (m.injury_notes && m.injury_notes.length > 3) {
@@ -945,12 +1184,11 @@ function renderDecisionPanel() {
     <div class="kpi-box"><div class="k-v" style="color:var(--text)">%${mc.fh_goal_pct}</div><div class="k-l">İlk Yarı Gol Olasılığı</div></div>
   `;
 
-  document.getElementById('prob-diff-lbl').textContent = m.Mkt1 != null ? `v6: ${m.P1}/${m.PX}/${m.P2} · Mkt: ${m.Mkt1}/${m.MktX}/${m.Mkt2}` : `v6.0 Model`;
+  document.getElementById('prob-diff-lbl').textContent = m.Mkt1 != null ? `v6: ${m.P1}/${m.PX}/${m.P2} · İddaa: ${m.Mkt1}/${m.MktX}/${m.Mkt2}` : `v6.0 Model`;
   document.getElementById('score-pills').innerHTML = sim_10min.top_scores.slice(0, 4).map((s, i) =>
     `<div class="spill ${i===0?'top':''}">${s.score}<small>%${s.prob_pct}</small></div>`
   ).join('');
 
-  // Clean 5-metric tug-of-war stats
   const rows = [
     ['Topa Sahip Olma', `${ht.stats.possession_pct}%`, `${at.stats.possession_pct}%`, ht.stats.possession_pct, at.stats.possession_pct],
     ['Maç Başı npxG', ht.stats.npxg_for, at.stats.npxg_for, ht.stats.npxg_for, at.stats.npxg_for],
@@ -982,47 +1220,6 @@ function renderDecisionPanel() {
         <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>Ev: ${b.home_rating}</span><span>Dep: ${b.away_rating}</span></div>
       </div>`;
   }).join('');
-}
-
-/* ===== SINGLE MATCH PLAY ===== */
-function resetPlayBox() {
-  const m = CURRENT_DETAIL.match;
-  document.getElementById('ps-h').textContent = m.home;
-  document.getElementById('ps-a').textContent = m.away;
-  document.getElementById('ps-score').textContent = '0 - 0';
-  document.getElementById('ps-clock').textContent = 'Hazır';
-  document.getElementById('ps-feed').innerHTML = `<div style="color:var(--muted);text-align:center;padding:18px;font-size:11px">Gerçek muhtemel 11'le 10'ar dakikalık simülasyon için <b>▶ Oynat</b>'a basın.</div>`;
-}
-function evRowHtml(ev) {
-  const cls = ev.type === 'goal' ? (ev.team === 'home' ? 'gh' : 'ga') : (ev.type === 'red' ? 'rd' : '');
-  const ico = ev.type === 'goal' ? '⚽' : (ev.type === 'red' ? '🟥' : '🎯');
-  return `<div class="ev-row ${cls}"><b style="color:var(--amber);min-width:38px">${ev.minute}</b><span>${ico} ${ev.text}</span><b style="margin-left:auto">${ev.score}</b></div>`;
-}
-async function playAnimatedMatch() {
-  if (PLAY_TIMER) { clearInterval(PLAY_TIMER); PLAY_TIMER = null; }
-  const res = await fetch('/api/play_match', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ match_id: CURRENT_DETAIL.match.id }) }).then(r => r.json());
-  const feed = document.getElementById('ps-feed');
-  feed.innerHTML = '';
-  let i = 0;
-  PLAY_TIMER = setInterval(() => {
-    if (i >= res.blocks.length) {
-      clearInterval(PLAY_TIMER); PLAY_TIMER = null;
-      document.getElementById('ps-clock').textContent = `MS · xG ${res.xg_h}–${res.xg_a}`;
-      return;
-    }
-    const b = res.blocks[i++];
-    document.getElementById('ps-score').textContent = `${b.score_h} - ${b.score_a}`;
-    document.getElementById('ps-clock').textContent = `${b.label} · xG ${b.xg_h}–${b.xg_a}`;
-    if (b.events.length) b.events.forEach(ev => feed.insertAdjacentHTML('afterbegin', evRowHtml(ev)));
-    else feed.insertAdjacentHTML('afterbegin', `<div class="ev-row"><b style="color:var(--muted);min-width:38px">${b.label}</b><span style="color:var(--muted)">Dengeli oyun, gol yok</span><span style="margin-left:auto;color:var(--muted)">${b.score_h}-${b.score_a}</span></div>`);
-  }, 380);
-}
-async function playInstantMatch() {
-  if (PLAY_TIMER) { clearInterval(PLAY_TIMER); PLAY_TIMER = null; }
-  const res = await fetch('/api/play_match', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ match_id: CURRENT_DETAIL.match.id }) }).then(r => r.json());
-  document.getElementById('ps-score').textContent = res.final_score;
-  document.getElementById('ps-clock').textContent = `MS · xG ${res.xg_h}–${res.xg_a}`;
-  document.getElementById('ps-feed').innerHTML = res.events.length ? res.events.slice().reverse().map(evRowHtml).join('') : `<div style="color:var(--muted);text-align:center;padding:16px">0-0 golsüz sonuç simüle edildi.</div>`;
 }
 
 /* ===== LIVE IN-PLAY ===== */
