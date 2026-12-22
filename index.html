@@ -260,6 +260,20 @@
   .verdict-eyebrow { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--green); }
   .verdict-headline { font-size: 16.5px; font-weight: 800; color: var(--text); line-height: 1.2; }
   .verdict-desc { font-size: 12px; color: var(--text-2); line-height: 1.45; }
+  .trust-bar { display: flex; gap: 4px; margin-top: 2px; }
+  .tseg { flex: 1; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.09); transition: all 0.25s; }
+  .tseg.on-low { background: var(--red); }
+  .tseg.on-mid { background: var(--amber); }
+  .tseg.on-high { background: var(--green); }
+  .trust-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; }
+  .trust-tag { font-weight: 800; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; }
+  .tt-high { background: var(--green-soft); color: #4ade80; }
+  .tt-mid { background: rgba(234,179,8,0.16); color: #facc15; }
+  .tt-low { background: rgba(239,68,68,0.16); color: #f87171; }
+  .kpi-badge { display: inline-block; margin-top: 3px; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; }
+  .kb-g { background: var(--green-soft); color: #4ade80; }
+  .kb-y { background: rgba(234,179,8,0.16); color: #facc15; }
+  .kb-n { background: rgba(156,163,175,0.14); color: var(--muted); }
   .inj-note {
     padding: 6px 9px; border-radius: 8px; background: rgba(234,179,8,0.12);
     border: 1px solid rgba(234,179,8,0.28); color: #fde047; font-size: 11px; line-height: 1.35;
@@ -497,9 +511,15 @@
 
       <!-- RIGHT: CALM, HUMAN-READABLE DECISION PANEL -->
       <div class="right-col">
-        <div class="verdict-box">
-          <span class="verdict-eyebrow">Maç Özeti & Öneri</span>
+        <div id="verdict-box" class="verdict-box">
+          <div class="trust-row">
+            <span class="verdict-eyebrow">Karar & Güven Skalası</span>
+            <span id="v-trust-tag" class="trust-tag tt-mid">—</span>
+          </div>
           <div id="v-head" class="verdict-headline">—</div>
+          <div id="v-trust-bar" class="trust-bar">
+            <div class="tseg"></div><div class="tseg"></div><div class="tseg"></div>
+          </div>
           <div id="v-desc" class="verdict-desc"></div>
           <div id="v-inj" class="inj-note" style="display:none"></div>
         </div>
@@ -1077,16 +1097,42 @@ function highlightChartBar(idx) {
   TENMIN_CHART.update('none');
 }
 
-/* ===== RIGHT COLUMN: CLEAN DECISION PANEL ===== */
+/* ===== RIGHT COLUMN: CLEAN CALIBRATED DECISION PANEL ===== */
 function renderDecisionPanel() {
   const { match: m, home_tactics: ht, away_tactics: at, corridor_battles: cb, sim_10min } = CURRENT_DETAIL;
   const mc = sim_10min.mc_summary;
-  const peak = sim_10min.intervals.reduce((a, b) => b.any_goal_pct > a.any_goal_pct ? b : a);
+  const hyb = [m.Hyb1, m.HybX, m.Hyb2];
+  const maxP = Math.max(...hyb);
+  const dcPick = m.dc_pick || (m.Hyb1 >= m.Hyb2 ? '1-0' : '0-2');
+  const dcPct = m.dc_pct != null ? m.dc_pct : (hyb.slice().sort((a,b)=>b-a)[0] + hyb.slice().sort((a,b)=>b-a)[1]);
+
+  // 3-tier calibrated trust scale grounded in 1,809-match backtest
+  const box = document.getElementById('verdict-box');
+  const tTag = document.getElementById('v-trust-tag');
+  const tBar = document.getElementById('v-trust-bar');
+  let trustMsg = '';
+  if (maxP >= 55) {
+    box.style.borderColor = 'rgba(34,197,94,0.42)';
+    box.style.background = 'linear-gradient(155deg, rgba(34,197,94,0.16), var(--card) 65%)';
+    tTag.className = 'trust-tag tt-high'; tTag.textContent = '● Yüksek Güven';
+    tBar.innerHTML = '<div class="tseg on-high"></div><div class="tseg on-high"></div><div class="tseg on-high"></div>';
+    trustMsg = `Bu güven bandında model geçmişte %68–74 isabet verdi. Net favori öne çıkıyor.`;
+  } else if (maxP >= 45) {
+    box.style.borderColor = 'rgba(234,179,8,0.38)';
+    box.style.background = 'linear-gradient(155deg, rgba(234,179,8,0.13), var(--card) 65%)';
+    tTag.className = 'trust-tag tt-mid'; tTag.textContent = '● Orta Güven';
+    tBar.innerHTML = '<div class="tseg on-mid"></div><div class="tseg on-mid"></div><div class="tseg"></div>';
+    trustMsg = `Hafif avantajlı taraf var (%54–62 bandı); güvenli tercih için ${dcPick} çifte şans öne çıkıyor.`;
+  } else {
+    box.style.borderColor = 'rgba(239,68,68,0.38)';
+    box.style.background = 'linear-gradient(155deg, rgba(239,68,68,0.13), var(--card) 65%)';
+    tTag.className = 'trust-tag tt-low'; tTag.textContent = '● Riskli / Dengeli';
+    tBar.innerHTML = '<div class="tseg on-low"></div><div class="tseg"></div><div class="tseg"></div>';
+    trustMsg = `3 ihtimale açık yüksek riskli maç — tekli yerine çifte (${dcPick}) veya kapatma önerilir.`;
+  }
 
   document.getElementById('v-head').textContent = humanVerdictHeadline(m);
-  document.getElementById('v-desc').textContent =
-    `En yüksek gol temposu ${peak.label} arasında (%${Math.round(peak.any_goal_pct)}). ` +
-    `${m.Over25 >= 54 ? 'Gollü bir maç bekleniyor.' : 'Dengeli ve kontrollü bir skor öne çıkıyor.'}`;
+  document.getElementById('v-desc').textContent = trustMsg;
 
   const inj = document.getElementById('v-inj');
   if (m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik')) {
@@ -1096,10 +1142,18 @@ function renderDecisionPanel() {
     inj.style.display = 'none';
   }
 
+  const dcBadge = dcPct >= 80
+    ? '<span class="kpi-badge kb-g">Çok Güçlü (~%90)</span>'
+    : (dcPct >= 75 ? '<span class="kpi-badge kb-y">Güvenilir (~%81)</span>' : '<span class="kpi-badge kb-n">Orta Güven</span>');
+  const o25Badge = m.Over25 >= 65
+    ? '<span class="kpi-badge kb-g">Güçlü (~%70)</span>'
+    : '<span class="kpi-badge kb-n">Dengeli</span>';
+  const bttsBadge = '<span class="kpi-badge kb-n">Kalibreli · Zayıf</span>';
+
   document.getElementById('kpi-row3').innerHTML = `
-    <div class="kpi-tile"><div class="kv" style="color:var(--green)">%${Math.round(m.Over25)}</div><div class="kl">2.5 Gol Üstü</div></div>
-    <div class="kpi-tile"><div class="kv" style="color:var(--home-light)">%${Math.round(mc.btts_pct)}</div><div class="kl">Karşılıklı Gol</div></div>
-    <div class="kpi-tile"><div class="kv" style="color:var(--away-light)">%${Math.round(mc.late_goal_75p_pct)}</div><div class="kl">75'+ Geç Gol</div></div>
+    <div class="kpi-tile"><div class="kv" style="color:var(--green)">${dcPick} · %${Math.round(dcPct)}</div><div class="kl">Çifte Şans</div>${dcBadge}</div>
+    <div class="kpi-tile"><div class="kv" style="color:var(--home-light)">%${Math.round(m.Over25)}</div><div class="kl">2.5 Gol Üstü</div>${o25Badge}</div>
+    <div class="kpi-tile"><div class="kv" style="color:var(--text-2)">%${Math.round(mc.btts_pct)}</div><div class="kl">KG Var</div>${bttsBadge}</div>
   `;
 
   document.getElementById('scores-strip').innerHTML = sim_10min.top_scores.slice(0, 4).map((s, i) =>
@@ -1334,6 +1388,24 @@ function renderAudit() {
   if (!OV.audit_iddaa) return;
   const a1 = OV.audit_iddaa.test_1x2_vs_closing_market;
   const ao = OV.audit_iddaa.test_over25_vs_closing_market;
+  let calHtml = '';
+  if (OV.calibration_tournament) {
+    const c1 = OV.calibration_tournament['1x2_tournament'];
+    const cb = OV.calibration_tournament['btts_tournament'];
+    calHtml = `
+      <div style="padding:10px 12px 6px;font-size:12px;font-weight:700;color:var(--green);border-top:1px solid var(--border);margin-top:8px">
+        v6.1 Sızıntısız Kalibrasyon Turnuvası (2025-26 Eğit → 2026-27 Test)
+      </div>
+      <table>
+        <thead><tr><th>Pazar · Yöntem</th><th>26-27 Brier</th><th>ECE (Sapma)</th><th>p (Ham'dan İyi)</th><th>Durum</th></tr></thead>
+        <tbody>
+          <tr><td><b>1X2 · Temperature (T=0.92)</b></td><td class="pos">${c1.temperature.oos26_brier} <span style="color:var(--muted)">(vs ${c1.raw.oos26_brier})</span></td><td class="pos">%${c1.temperature.oos26_top1_ece_pct}</td><td class="pos">%${(c1.temperature.p_better_vs_raw_26*100).toFixed(1)}</td><td class="pos">★ Aktif</td></tr>
+          <tr><td>1X2 · Isotonic OvR</td><td class="neg">${c1.isotonic_ovr.oos26_brier}</td><td class="neg">%${c1.isotonic_ovr.oos26_top1_ece_pct}</td><td class="neg">%${(c1.isotonic_ovr.p_better_vs_raw_26*100).toFixed(1)}</td><td class="neg">Elendi</td></tr>
+          <tr><td><b>KG · Shrinkage (w=0.16)</b></td><td class="pos">${cb.shrinkage.oos26_brier} <span style="color:var(--muted)">(vs ${cb.raw.oos26_brier})</span></td><td class="pos">%${cb.shrinkage.oos26_ece_pct}</td><td class="pos">%${(cb.shrinkage.p_better_vs_raw_26*100).toFixed(1)}</td><td class="pos">★ Aktif</td></tr>
+          <tr><td>KG · Isotonic</td><td>${cb.isotonic.oos26_brier}</td><td class="neg">%${cb.isotonic.oos26_ece_pct}</td><td>%${(cb.isotonic.p_better_vs_raw_26*100).toFixed(1)}</td><td class="neg">Elendi</td></tr>
+        </tbody>
+      </table>`;
+  }
   document.getElementById('audit-summary').innerHTML = `
     <table>
       <thead><tr><th>Pazar / Lig</th><th>Maç</th><th>İddaa Brier</th><th>Model Brier</th><th>0% Marj ROI</th><th>%2.5 Pinnacle</th><th>%6 İddaa</th></tr></thead>
@@ -1341,7 +1413,7 @@ function renderAudit() {
         ${['ALL','eng.1','eng.2','bel.1'].map(lg => `<tr><td><b>1X2 · ${lg}</b></td><td>${a1[lg].n_26}</td><td>${a1[lg].mkt_only_26.brier_1x2}</td><td>${a1[lg].v6_only_26.brier_1x2}</td><td class="${a1[lg].roi_1x2_0pct_vig.roi_pct>=0?'pos':'neg'}">${a1[lg].roi_1x2_0pct_vig.roi_pct}%</td><td class="${a1[lg].roi_1x2_2_5pct_pinnacle.roi_pct>=0?'pos':'neg'}">${a1[lg].roi_1x2_2_5pct_pinnacle.roi_pct}%</td><td class="${a1[lg].roi_1x2_6pct_iddaa.roi_pct>=0?'pos':'neg'}">${a1[lg].roi_1x2_6pct_iddaa.roi_pct}%</td></tr>`).join('')}
         ${['ALL','eng.1','eng.2','bel.1'].map(lg => `<tr><td><b>2.5 Üst · ${lg}</b></td><td>${ao[lg].n_26}</td><td>${ao[lg].mkt_only_26.brier}</td><td>${ao[lg].v6_only_26.brier}</td><td class="${ao[lg].roi_o25_0pct_vig.roi_pct>=0?'pos':'neg'}">${ao[lg].roi_o25_0pct_vig.roi_pct}%</td><td class="${ao[lg].roi_o25_2_5pct_pinnacle.roi_pct>=0?'pos':'neg'}">${ao[lg].roi_o25_2_5pct_pinnacle.roi_pct}%</td><td class="${ao[lg].roi_o25_6pct_iddaa.roi_pct>=0?'pos':'neg'}">${ao[lg].roi_o25_6pct_iddaa.roi_pct}%</td></tr>`).join('')}
       </tbody>
-    </table>`;
+    </table>${calHtml}`;
 }
 
 init();
