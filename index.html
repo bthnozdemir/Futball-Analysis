@@ -305,6 +305,26 @@
   .mp-1 { background: var(--green-soft); color: #4ade80; }
   .mp-2 { background: rgba(234,179,8,0.16); color: #facc15; }
   .mp-3 { background: rgba(239,68,68,0.16); color: #f87171; }
+  .prio-pill { display:inline-block; padding:3px 9px; border-radius:99px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .pr-hi { background:rgba(239,68,68,0.16); color:#f87171; border:1px solid rgba(239,68,68,0.35); }
+  .pr-mid { background:rgba(234,179,8,0.15); color:#facc15; border:1px solid rgba(234,179,8,0.35); }
+  .pr-low { background:rgba(34,197,94,0.15); color:#4ade80; border:1px solid rgba(34,197,94,0.35); }
+  .preset-bar { display:flex; gap:6px; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid var(--border); align-items:center; flex-shrink:0; }
+  .pchip { border:1px solid var(--border-hi); background:var(--card-2); color:var(--text-2); padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; transition:0.15s; }
+  .pchip:hover { border-color:var(--home); color:var(--text); }
+  .pchip.best { border-color:rgba(34,197,94,0.5); color:#4ade80; background:rgba(34,197,94,0.12); }
+  .pchip.active { background:var(--home); color:#fff; border-color:var(--home); }
+  .cell-hi { font-weight:800; color:var(--text); text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
+  .cell-dim { color:var(--muted); }
+  .mark-btn { border:1px solid transparent; padding:4px 10px; border-radius:7px; font-size:12px; font-weight:800; cursor:pointer; min-width:62px; transition:0.14s; }
+  .mark-btn:hover { filter:brightness(1.15); }
+  .cost-footer { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; padding:8px 12px; border-top:1px solid var(--border); background:#141820; flex-shrink:0; }
+  .cstep { padding:6px 8px; border-radius:9px; background:var(--card-2); border:1px solid var(--border); cursor:pointer; text-align:center; transition:0.15s; }
+  .cstep:hover { border-color:var(--home); }
+  .cstep.active { border-color:var(--green); background:rgba(34,197,94,0.14); }
+  .cstep .ct { font-size:12px; font-weight:800; }
+  .cstep .cs { font-size:10.5px; color:var(--muted); }
+  .cstep .cp { font-size:11px; font-weight:700; color:var(--green); }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 100%; min-height: 0; }
 
   @media (max-width: 1180px) {
@@ -350,6 +370,7 @@
     /* Secondary tabs mobile */
     .grid-2 { grid-template-columns: 1fr; height: auto; }
     #toto-kpis, #live-kpis { grid-template-columns: repeat(2, 1fr) !important; }
+    .cost-footer { grid-template-columns: repeat(2, 1fr); }
     .scroll-y { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { min-width: 620px; }
   }
@@ -506,36 +527,43 @@
     </div>
   </section>
 
-  <!-- ==================== VIEW 2: SPOR TOTO ==================== -->
+  <!-- ==================== VIEW 2: SPOR TOTO OPTIMUM PRIORITY & COST TABLE ==================== -->
   <section id="view-sportoto" class="view">
     <div class="card" style="height:100%">
       <div class="card-hd">
-        <span class="card-title"><i data-lucide="ticket" style="width:16px;height:16px;color:var(--green)"></i> Spor Toto 24. Hafta Kupon Optimizatörü (Maça Tıkla → Analize Git)</span>
-        <div style="display:flex;gap:10px;align-items:center">
-          <select id="toto-budget" style="width:210px" onchange="runTotoOpt()">
-            <option value="16">16 Kolon (160 TL)</option>
-            <option value="32">32 Kolon (320 TL)</option>
-            <option value="64">64 Kolon (640 TL)</option>
-            <option value="128">128 Kolon (1.280 TL)</option>
-            <option value="243" selected>243 Kolon (2.430 TL · Önerilen)</option>
-            <option value="384">384 Kolon (3.840 TL)</option>
-            <option value="768">768 Kolon (7.680 TL)</option>
-            <option value="2500">2.500 Kolon (25.000 TL)</option>
-          </select>
-          <select id="toto-mode" style="width:185px" onchange="runTotoOpt()">
-            <option value="hybrid" selected>Önerilen (Harman)</option>
-            <option value="market">Sadece İddaa</option>
-            <option value="v6">Sadece Model</option>
-          </select>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="card-title"><i data-lucide="ticket" style="width:16px;height:16px;color:var(--green)"></i> Spor Toto 24. Hafta — Optimum Kupon & Kapatma Öncelik Tablosu</span>
+          <span class="prio-pill pr-hi">1–5 Riskli (Üçlü)</span>
+          <span class="prio-pill pr-mid">6–8 Çifte Adayı</span>
+          <span class="prio-pill pr-low">9–15 Banko Tek</span>
+        </div>
+        <div class="seg">
+          <button id="st-sort-no" class="sbtn active" onclick="setTotoSort('no')">Kupon (1–15)</button>
+          <button id="st-sort-prio" class="sbtn" onclick="setTotoSort('prio')">Öncelik (Risk→Banko)</button>
         </div>
       </div>
-      <div id="toto-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0"></div>
+
+      <div id="toto-presets" class="preset-bar"></div>
+      <div id="toto-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0"></div>
+
       <div class="scroll-y" style="flex:1">
         <table id="toto-table">
-          <thead><tr><th>#</th><th>Maç</th><th>Model (1/0/2)</th><th>İddaa (1/0/2)</th><th>2.5 Üst</th><th>Kupon</th><th>Kadro Notu</th></tr></thead>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Kapatma Önceliği</th>
+              <th>Maç & Kadro Notu <span style="font-weight:500;text-transform:none">(maça tıkla → sahaya git)</span></th>
+              <th style="text-align:center">Optimum Tek</th>
+              <th style="text-align:center">İkili (Çifte)</th>
+              <th style="text-align:center">Üçlü (Kapalı)</th>
+              <th style="text-align:center">Aktif Kupon <span style="font-weight:500;text-transform:none">(tıkla değiştir)</span></th>
+            </tr>
+          </thead>
           <tbody></tbody>
         </table>
       </div>
+
+      <div id="toto-cost-footer" class="cost-footer"></div>
     </div>
   </section>
 
@@ -1107,29 +1135,158 @@ function renderDecisionPanel() {
   }).join('');
 }
 
-/* ===== SPOR TOTO ===== */
+/* ===== SPOR TOTO INTERACTIVE PRIORITY & COST OPTIMIZER ===== */
+let TOTO_ROWS = [];
+let TOTO_CH = [];
+let TOTO_PRESETS = [];
+let TOTO_ACTIVE_PRESET = 'p243';
+let TOTO_SORT = 'no';
+
+function exactPoissonBinomial(hitProbs) {
+  let dp = new Array(hitProbs.length + 1).fill(0);
+  dp[0] = 1;
+  for (const p of hitProbs) {
+    const nxt = new Array(hitProbs.length + 1).fill(0);
+    nxt[0] = dp[0] * (1 - p);
+    for (let k = 1; k <= hitProbs.length; k++) nxt[k] = dp[k] * (1 - p) + dp[k - 1] * p;
+    dp = nxt;
+  }
+  const tail = idx => dp.slice(idx).reduce((a, b) => a + b, 0) * 100;
+  return { p15: dp[15] * 100, p14: tail(14), p13: tail(13), p12: tail(12), exp: hitProbs.reduce((a, b) => a + b, 0) };
+}
+
+function evalTotoChoices(chArr) {
+  let cols = 1, n1 = 0, n2 = 0, n3 = 0;
+  const hitMkt = [];
+  TOTO_ROWS.forEach((r, i) => {
+    const k = chArr[i];
+    cols *= k;
+    if (k === 1) n1++; else if (k === 2) n2++; else n3++;
+    if (k === 3) hitMkt.push(1.0);
+    else {
+      const idx = [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]).slice(0, k);
+      const mSum = r.mkt[0] + r.mkt[1] + r.mkt[2];
+      hitMkt.push(idx.reduce((acc, j) => acc + r.mkt[j], 0) / Math.max(mSum, 1));
+    }
+  });
+  return { cols, cost: cols * 10, n1, n2, n3, probs: exactPoissonBinomial(hitMkt) };
+}
+
+function makePresetCh(topK, markVal) {
+  return TOTO_ROWS.map(r => (r.prio <= topK ? markVal : 1));
+}
+
 async function runTotoOpt() {
-  const max_cols = parseInt(document.getElementById('toto-budget').value);
-  const mode = document.getElementById('toto-mode').value;
-  const res = await fetch('/api/sportoto_optimize', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({max_cols, mode}) }).then(r => r.json());
+  const raw = (OV.sportoto && OV.sportoto.matches) ? OV.sportoto.matches : [];
+  if (!raw.length) return;
+  const labels = ['1', '0', '2'];
+
+  // Build rows with tek, cifte, p1, p2 and rank by risk (lowest p1 = prio #1)
+  const tmp = raw.map(m => {
+    const hyb = [m.Hyb1, m.HybX, m.Hyb2];
+    const mkt = [m.Mkt1, m.MktX, m.Mkt2];
+    const ord = [0, 1, 2].sort((a, b) => hyb[b] - hyb[a]);
+    const top2 = [ord[0], ord[1]].sort((a, b) => a - b).map(i => labels[i]).join('-');
+    return {
+      no: m.no, lg: m.league === 'eng.1' ? 'PL' : 'BEL',
+      home: m.home, away: m.away, hyb, mkt,
+      tek: labels[ord[0]], cifte: top2,
+      p1: hyb[ord[0]], p2: hyb[ord[0]] + hyb[ord[1]],
+      note: m.injury_notes || ''
+    };
+  });
+  const byRisk = [...tmp].sort((a, b) => a.p1 - b.p1);
+  byRisk.forEach((r, idx) => { r.prio = idx + 1; });
+  TOTO_ROWS = tmp;
+
+  TOTO_PRESETS = [
+    { id:'p1',    label:'Tekli Banko',   ch: makePresetCh(0, 1) },
+    { id:'p16',   label:'4 Çifte',       ch: makePresetCh(4, 2) },
+    { id:'p64',   label:'6 Çifte',       ch: makePresetCh(6, 2) },
+    { id:'p128',  label:'7 Çifte',       ch: makePresetCh(7, 2) },
+    { id:'p243',  label:'★ En Optimum',  ch: makePresetCh(5, 3), best: true },
+    { id:'p729',  label:'6 Kapalı',      ch: makePresetCh(6, 3) },
+    { id:'p2187', label:'7 Kapalı Max',  ch: makePresetCh(7, 3) },
+  ];
+  TOTO_ACTIVE_PRESET = 'p243';
+  TOTO_CH = [...TOTO_PRESETS[4].ch];
+  renderTotoAll();
+}
+
+function setTotoSort(mode) {
+  TOTO_SORT = mode;
+  document.getElementById('st-sort-no').classList.toggle('active', mode === 'no');
+  document.getElementById('st-sort-prio').classList.toggle('active', mode === 'prio');
+  renderTotoTable();
+}
+
+function applyTotoPreset(id) {
+  const p = TOTO_PRESETS.find(x => x.id === id);
+  if (!p) return;
+  TOTO_ACTIVE_PRESET = id;
+  TOTO_CH = [...p.ch];
+  renderTotoAll();
+}
+
+function cycleTotoMatch(matchNo) {
+  const idx = TOTO_ROWS.findIndex(r => r.no === matchNo);
+  if (idx < 0) return;
+  TOTO_CH[idx] = (TOTO_CH[idx] % 3) + 1;
+  TOTO_ACTIVE_PRESET = null;
+  renderTotoAll();
+}
+
+function renderTotoAll() {
+  const res = evalTotoChoices(TOTO_CH);
+  document.getElementById('toto-presets').innerHTML =
+    `<span style="font-size:11.5px;color:var(--muted);font-weight:700;margin-right:4px">Bütçe Seç:</span>` +
+    TOTO_PRESETS.map(p => {
+      const r = evalTotoChoices(p.ch);
+      const cls = TOTO_ACTIVE_PRESET === p.id ? 'active' : (p.best ? 'best' : '');
+      return `<button class="pchip ${cls}" onclick="applyTotoPreset('${p.id}')">${p.label} · ${r.cost.toLocaleString('tr-TR')} TL</button>`;
+    }).join('');
+
+  const over = res.cols > 2500;
   document.getElementById('toto-kpis').innerHTML = `
-    <div class="kpi-tile"><div class="kv">${res.columns} Kolon</div><div class="kl">${res.cost_tl.toLocaleString('tr-TR')} TL (${res.n_tek}T · ${res.n_cifte}Ç · ${res.n_kapali}K)</div></div>
-    <div class="kpi-tile"><div class="kv" style="color:var(--green)">%${res.under_market.p_ge_12}</div><div class="kl">12+ Bilme Olasılığı</div></div>
-    <div class="kpi-tile"><div class="kv" style="color:var(--home-light)">%${res.under_market.p_ge_13}</div><div class="kl">13+ Bilme Olasılığı</div></div>
-    <div class="kpi-tile"><div class="kv" style="color:var(--away-light)">%${res.under_market.p_15}</div><div class="kl">15/15 Bilme Olasılığı</div></div>
+    <div class="kpi-tile"><div class="kv" style="color:${over?'var(--red)':'var(--text)'}">${res.cost.toLocaleString('tr-TR')} TL</div><div class="kl">${res.cols.toLocaleString('tr-TR')} Kolon${over?' (Max 2.500!)':''}</div></div>
+    <div class="kpi-tile"><div class="kv">${res.n1}T · ${res.n2}Ç · ${res.n3}K</div><div class="kl">Tek / Çifte / Kapalı</div></div>
+    <div class="kpi-tile"><div class="kv" style="color:var(--green)">%${res.probs.p12.toFixed(2)}</div><div class="kl">12+ Bilme İhtimali</div></div>
+    <div class="kpi-tile"><div class="kv" style="color:var(--home-light)">%${res.probs.p13.toFixed(2)}</div><div class="kl">13+ · 15/15: %${res.probs.p15.toFixed(3)}</div></div>
   `;
-  document.querySelector('#toto-table tbody').innerHTML = OV.sportoto.matches.map((m, i) => {
-    const mk = res.marks[i];
-    const cls = mk === '1-0-2' ? 'mp-3' : (mk.includes('-') ? 'mp-2' : 'mp-1');
-    const stId = `st_${String(m.no).padStart(2,'0')}`;
-    return `<tr class="click-row" onclick="selectMatch('${stId}');switchView('cockpit',document.querySelectorAll('.nav-btn')[0])">
-      <td>${m.no}</td>
-      <td><b>${m.home}</b> – <b>${m.away}</b></td>
-      <td>${m.P1} / ${m.PX} / ${m.P2}</td>
-      <td style="color:var(--muted)">${m.Mkt1} / ${m.MktX} / ${m.Mkt2}</td>
-      <td>%${Math.round(m.Over25)}</td>
-      <td><span class="mpill ${cls}">${mk}</span></td>
-      <td style="color:var(--muted);font-size:11.5px">${m.injury_notes}</td>
+
+  renderTotoTable();
+
+  document.getElementById('toto-cost-footer').innerHTML = TOTO_PRESETS.map(p => {
+    const r = evalTotoChoices(p.ch);
+    return `<div class="cstep ${TOTO_ACTIVE_PRESET===p.id?'active':''}" onclick="applyTotoPreset('${p.id}')">
+      <div class="ct">${r.cost.toLocaleString('tr-TR')} TL</div>
+      <div class="cs">${r.n1}T·${r.n2}Ç·${r.n3}K (${r.cols})</div>
+      <div class="cp">12+: %${r.probs.p12.toFixed(1)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTotoTable() {
+  const ordered = [...TOTO_ROWS].sort((a, b) => TOTO_SORT === 'prio' ? a.prio - b.prio : a.no - b.no);
+  document.querySelector('#toto-table tbody').innerHTML = ordered.map(r => {
+    const idx = r.no - 1;
+    const k = TOTO_CH[idx];
+    const pCls = r.prio <= 5 ? 'pr-hi' : (r.prio <= 8 ? 'pr-mid' : 'pr-low');
+    const pLbl = r.prio <= 5 ? `${r.prio}. Riskli` : (r.prio <= 8 ? `${r.prio}. Çifte` : `${r.prio}. Banko`);
+    const mk = k === 3 ? '1-0-2' : (k === 2 ? r.cifte : r.tek);
+    const mCls = k === 3 ? 'mp-3' : (k === 2 ? 'mp-2' : 'mp-1');
+    const stId = `st_${String(r.no).padStart(2, '0')}`;
+    return `<tr>
+      <td style="color:var(--muted);font-weight:700">#${r.no}</td>
+      <td><span class="prio-pill ${pCls}">${pLbl}</span></td>
+      <td class="click-row" onclick="selectMatch('${stId}');switchView('cockpit',document.querySelectorAll('.nav-btn')[0])" style="cursor:pointer">
+        <div><b>${r.home}</b> – <b>${r.away}</b> <span style="color:var(--muted);font-size:11px">(${r.lg})</span></div>
+        <div style="color:var(--muted);font-size:11px">${r.note}</div>
+      </td>
+      <td style="text-align:center" class="${k===1?'cell-hi':'cell-dim'}">${r.tek} <span style="font-size:11px">(%${Math.round(r.p1)})</span></td>
+      <td style="text-align:center" class="${k===2?'cell-hi':'cell-dim'}">${r.cifte} <span style="font-size:11px">(%${Math.round(r.p2)})</span></td>
+      <td style="text-align:center" class="${k===3?'cell-hi':'cell-dim'}">1-0-2 <span style="font-size:11px">(%100)</span></td>
+      <td style="text-align:center"><button class="mark-btn ${mCls}" onclick="cycleTotoMatch(${r.no})">${mk}</button></td>
     </tr>`;
   }).join('');
 }
