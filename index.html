@@ -11,15 +11,18 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
   :root {
-    /* Crisp Pearl-White & Deep-Navy Hybrid Sports Theme (Nesine / Misli / Google Sports Contrast) */
-    --bg: #edf2f8;
-    --bg-elev: #f5f8fc;
+    /* Smooth Architectural Black & White Contrast (Dark Canvas + Crisp White Focus Panels + White Header) */
+    --bg: #0e131d;
+    --bg-elev: #171e2c;
+    --dark-card: #161d2b;
+    --dark-card-2: #1e2738;
+    --dark-border: rgba(255, 255, 255, 0.085);
     --surface: #ffffff;
-    --surface-2: #f1f5f9;
+    --surface-2: #f3f6fb;
     --surface-3: #e2e8f0;
-    --navy: #0f1c38;
-    --navy-2: #17284d;
-    --border: #dce5f2;
+    --navy: #0f172a;
+    --navy-2: #1e293b;
+    --border: #e2e8f0;
     --border-strong: #cbd5e1;
     --text: #0f172a;
     --text-2: #334155;
@@ -48,8 +51,8 @@
     --radius: 15px;
     --radius-sm: 10px;
     --ease: cubic-bezier(0.2, 0, 0, 1);
-    --shadow-1: 0 2px 10px rgba(15, 28, 56, 0.06), 0 1px 2px rgba(15, 28, 56, 0.04);
-    --shadow-2: 0 18px 46px rgba(15, 28, 56, 0.22);
+    --shadow-1: 0 4px 16px rgba(0, 0, 0, 0.24);
+    --shadow-2: 0 20px 50px rgba(0, 0, 0, 0.48);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -137,58 +140,59 @@
   }
   @keyframes loaderSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(250%); } }
 
-  /* ===== HEADER (SIGNATURE DEEP-NAVY BRAND BAR WITH CRISP WHITE ACTIVE TABS) ===== */
+  /* ===== CRISP WHITE TOP HEADER FLOATING ABOVE SMOOTH DARK CANVAS ===== */
   header {
-    height: 56px; padding: 0 18px;
-    background: linear-gradient(90deg, #0d1933 0%, #15264c 100%);
-    box-shadow: 0 2px 12px rgba(13, 25, 51, 0.22);
+    height: 54px; padding: 0 18px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
     display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    position: relative; z-index: 40; color: #fff;
+    position: relative; z-index: 40; color: var(--text);
   }
   .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
   .brand-mark {
-    width: 35px; height: 35px; border-radius: 11px;
-    background: linear-gradient(135deg, #10b981, #2563eb 70%, #38bdf8);
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #0f172a, #1d4ed8);
     display: grid; place-items: center;
-    box-shadow: 0 3px 14px rgba(16, 185, 129, 0.34); flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22); flex-shrink: 0;
   }
   .brand-text { display: flex; flex-direction: column; line-height: 1.06; }
-  .brand-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.03em; color: #fff; }
-  .brand-name span { color: #38bdf8; }
-  .brand-tag { font-size: 10px; color: #94a3b8; font-weight: 600; margin-top: 2px; }
+  .brand-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.03em; color: #0f172a; }
+  .brand-name span { color: var(--home); }
+  .brand-tag { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
   .nav-group {
     display: flex; gap: 4px;
-    background: rgba(255, 255, 255, 0.08);
-    padding: 4px; border-radius: 99px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #f1f5f9;
+    padding: 3px; border-radius: 99px;
+    border: 1px solid #e2e8f0;
   }
   .nav-btn {
-    border: none; background: transparent; color: #cbd5e1;
+    border: none; background: transparent; color: #475569;
     font-family: inherit; font-size: 12.5px; font-weight: 700;
-    padding: 7px 18px; border-radius: 99px; cursor: pointer;
+    padding: 6px 17px; border-radius: 99px; cursor: pointer;
     display: flex; align-items: center; gap: 7px;
     transition: all .2s var(--ease); white-space: nowrap;
   }
-  .nav-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .nav-btn:hover { color: #0f172a; background: rgba(15,23,42,.05); }
   .nav-btn.active {
-    background: #ffffff; color: #0f1c38;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+    background: #0f172a; color: #ffffff;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.24);
   }
   .nav-btn .nav-pill {
     font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px;
-    background: rgba(249,115,22,.16); color: #ea580c;
+    background: rgba(249,115,22,.22); color: #fdba74;
   }
-  .nav-btn:not(.active) .nav-pill { background: rgba(249,115,22,.28); color: #fdba74; }
+  .nav-btn:not(.active) .nav-pill { background: #ffedd5; color: #c2410c; }
 
   .hdr-meta {
-    display: flex; align-items: center; gap: 8px;
-    padding: 6px 13px; border-radius: 99px;
-    background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.36);
-    font-size: 11.5px; font-weight: 700; color: #a7f3d0; white-space: nowrap;
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 99px;
+    background: #ecfdf5; border: 1px solid #a7f3d0;
+    font-size: 11.5px; font-weight: 700; color: #047857; white-space: nowrap;
     cursor: pointer; font-family: inherit; transition: all .18s var(--ease);
   }
-  .hdr-meta:hover { background: rgba(16, 185, 129, 0.28); color: #fff; transform: translateY(-1px); }
+  .hdr-meta:hover { background: #d1fae5; color: #065f46; transform: translateY(-1px); }
   .dot-live {
     width: 7px; height: 7px; border-radius: 50%; background: var(--brand-light);
     box-shadow: 0 0 0 3px rgba(52,211,153,.28);
@@ -242,46 +246,61 @@
   .scroll-y::-webkit-scrollbar { width: 5px; height: 5px; }
   .scroll-y::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
 
-  /* ===== LEFT: MATCH LIST (CRISP WHITE + SEMANTIC PILLS) ===== */
-  .filter-bar { display: flex; gap: 3px; padding: 7px 8px; background: var(--bg-elev); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  /* ===== LEFT: SMOOTH DARK SIDEBAR WITH CRISP WHITE ACTIVE MATCH CARD ===== */
+  #panel-matches {
+    background: var(--dark-card);
+    border-color: var(--dark-border);
+    color: #f8fafc;
+  }
+  #panel-matches .card-hd { background: #121824; border-bottom-color: var(--dark-border); }
+  #panel-matches .card-title { color: #f8fafc; }
+  .filter-bar { display: flex; gap: 3px; padding: 7px 8px; background: #121824; border-bottom: 1px solid var(--dark-border); flex-shrink: 0; }
   .fbtn {
-    flex: 1; border: none; background: transparent; color: var(--muted);
+    flex: 1; border: none; background: transparent; color: #94a3b8;
     font-family: inherit; font-size: 11px; font-weight: 700;
     padding: 5px 3px; border-radius: 8px; cursor: pointer; transition: all .18s var(--ease);
   }
-  .fbtn:hover { color: var(--text); background: #e2e8f0; }
-  .fbtn.active { background: var(--navy); color: #fff; box-shadow: 0 2px 6px rgba(15,28,56,.2); }
+  .fbtn:hover { color: #fff; background: rgba(255,255,255,.07); }
+  .fbtn.active { background: #ffffff; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 
-  .match-list { padding: 7px; display: flex; flex-direction: column; gap: 5px; flex: 1; background: #fff; }
+  .match-list { padding: 7px; display: flex; flex-direction: column; gap: 5px; flex: 1; background: var(--dark-card); }
   .mitem {
     padding: 8px 10px; border-radius: 11px;
-    background: #f8fafd; border: 1px solid #e6edf7;
+    background: var(--dark-card-2); border: 1px solid rgba(255,255,255,.06);
     cursor: pointer; position: relative; transition: all .16s var(--ease);
   }
-  .mitem:hover { background: #eff6ff; border-color: #bfdbfe; }
+  .mitem:hover { background: #263147; border-color: rgba(255,255,255,.14); }
   .mitem.active {
-    background: #eff6ff;
-    border-color: #3b82f6;
-    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.12);
+    background: #ffffff; border-color: #ffffff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   }
   .mitem.active::before {
     content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3.5px;
     border-radius: 0 4px 4px 0; background: var(--home);
   }
   .mitem-row1 { display: flex; justify-content: space-between; align-items: center; gap: 5px; margin-bottom: 4px; }
-  .mitem-lg { font-size: 10px; color: var(--muted); font-weight: 700; display: flex; align-items: center; gap: 4px; }
-  .lg-dot { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 5px; background: #e2e8f0; color: #334155; }
+  .mitem-lg { font-size: 10px; color: #94a3b8; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+  .mitem.active .mitem-lg { color: #64748b; }
+  .lg-dot { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.1); color: #e2e8f0; }
+  .mitem.active .lg-dot { background: #e2e8f0; color: #334155; }
   .mitem-tag { font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
-  .mt-home { background: #dbeafe; color: #1d4ed8; }
-  .mt-away { background: #ffedd5; color: #c2410c; }
-  .mt-even { background: #e2e8f0; color: #475569; }
+  .mt-home { background: rgba(59,130,246,.22); color: #93c5fd; }
+  .mt-away { background: rgba(249,115,22,.22); color: #fdba74; }
+  .mt-even { background: rgba(148,163,184,.18); color: #cbd5e1; }
+  .mitem.active .mt-home { background: #dbeafe; color: #1d4ed8; }
+  .mitem.active .mt-away { background: #ffedd5; color: #c2410c; }
+  .mitem.active .mt-even { background: #e2e8f0; color: #475569; }
 
   .mitem-teams { display: flex; flex-direction: column; gap: 2px; }
   .mitem-tline { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; gap: 5px; }
-  .mitem-tline .tn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #475569; }
-  .mitem-tline .pct { font-size: 11px; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-  .mitem-tline.lead .tn { color: #0f172a; font-weight: 800; }
-  .mitem-tline.lead .pct { color: #0f172a; font-weight: 800; }
+  .mitem-tline .tn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
+  .mitem-tline .pct { font-size: 11px; color: #94a3b8; font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .mitem-tline.lead .tn { color: #ffffff; font-weight: 800; }
+  .mitem-tline.lead .pct { color: #ffffff; font-weight: 800; }
+  .mitem.active .mitem-tline .tn { color: #475569; }
+  .mitem.active .mitem-tline .pct { color: #64748b; }
+  .mitem.active .mitem-tline.lead .tn { color: #0f172a; }
+  .mitem.active .mitem-tline.lead .pct { color: #0f172a; }
 
   /* ===== CENTER COLUMN ===== */
   .center-col {
@@ -350,10 +369,23 @@
   .info-pill-btn:hover { background: #dbeafe; transform: translateY(-1px); }
   .info-pill-btn.alert { border-color: #fcd34d; background: #fffbeb; color: #b45309; }
 
-  /* ===== TRUE FIFA 105x68 PROPORTION PITCH + DYNAMIC-FILL LED SIDE BOARDS ===== */
+  /* ===== TRUE FIFA 105x68 PROPORTION PITCH IN SMOOTH DARK STADIUM FRAME ===== */
+  .pitch-card {
+    background: var(--dark-card) !important;
+    border-color: var(--dark-border) !important;
+  }
+  .pitch-card .card-hd { background: #121824; border-bottom-color: var(--dark-border); }
+  .pitch-card .card-title { color: #f8fafc; }
+  .pitch-card .pitch-hud-chip { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); color: #e2e8f0; }
+  .pitch-card .ghost-btn { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); color: #e2e8f0; }
+  .pitch-card .ghost-btn:hover { background: rgba(255,255,255,.15); color: #fff; }
+  .pitch-card .ghost-btn.on { background: rgba(251,191,36,.18); border-color: rgba(251,191,36,.48); color: #fde68a; }
+  .pitch-card .seg { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  .pitch-card .sbtn { color: #94a3b8; }
+  .pitch-card .sbtn.active { background: #ffffff; color: #0f172a; }
   .pitch-card-body {
     flex: 1; position: relative; min-height: 0; min-width: 0;
-    background: #eef3fa; overflow: hidden; padding: 6px;
+    background: #0c121e; overflow: hidden; padding: 6px;
     display: flex; align-items: stretch; justify-content: center; gap: 6px;
   }
   .pitch-stage {
@@ -639,17 +671,29 @@
   .mpill-info.y { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
   .mpill-info.b { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
 
-  /* ===== VIEW 2: CRISP WHITE NESINE/MISLI SPOR TOTO STUDIO + NAVY LIVE BAR ===== */
+  /* ===== VIEW 2: DARK-FRAMED CRISP WHITE NESINE/MISLI SPOR TOTO STUDIO ===== */
   .toto-shell {
     height: 100%; display: flex; flex-direction: column;
     background: #ffffff;
-    border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-1);
+    border: 1px solid var(--dark-border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-1);
   }
   .toto-toolbar {
-    padding: 7px 14px; border-bottom: 1px solid var(--border);
+    padding: 8px 14px; border-bottom: 1px solid var(--dark-border);
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    background: #f8fafd; flex-shrink: 0;
+    background: #161d2b; color: #fff; flex-shrink: 0;
   }
+  .toto-toolbar .card-title { color: #fff; }
+  .toto-toolbar .budget-input-wrap { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+  .toto-toolbar .budget-input-wrap input { color: #fff; }
+  .toto-toolbar .budget-input-wrap span { color: #94a3b8; }
+  .toto-toolbar .pchip { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); color: #cbd5e1; }
+  .toto-toolbar .pchip:hover { background: rgba(255,255,255,.15); color: #fff; }
+  .toto-toolbar .pchip.active { background: #ffffff; border-color: #ffffff; color: #0f172a; }
+  .toto-toolbar .seg { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
+  .toto-toolbar .sbtn { color: #94a3b8; }
+  .toto-toolbar .sbtn.active { background: #ffffff; color: #0f172a; }
+  .toto-toolbar .ghost-btn { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); color: #fff; }
+  .toto-toolbar .lg-dot, .nesine-table .lg-dot, .mob-toto-list .lg-dot { background: #e2e8f0; color: #334155; }
   .budget-box { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .budget-input-wrap {
     display: flex; align-items: center; gap: 4px;
@@ -1003,7 +1047,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card pitch-card">
           <div class="card-hd">
             <div style="display:flex;align-items:center;gap:7px;min-width:0">
               <span class="card-title"><span class="ms" style="color:var(--brand-light)">stadium</span> Taktik Saha</span>
@@ -1011,7 +1055,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;flex-wrap:wrap">
               <button id="flow-btn" class="play-btn" onclick="toggleFlow()"><span class="ms" style="font-size:15px">play_arrow</span> Oynat</button>
-              <button class="ghost-btn" onclick="rerollScenario()" title="Yeni senaryo oynat">↻ Yeni</button>
+              <button class="ghost-btn" onclick="rerollScenario()" title="Alternatif sürpriz/stres testi senaryosu oynat">🎲 Sürpriz Senaryo</button>
               <button class="ghost-btn" onclick="selectInterval(null)">90'</button>
               <button id="kademe-btn" class="ghost-btn on" onclick="toggleKademe()">Kademe</button>
               <div class="seg">
@@ -1306,6 +1350,12 @@ function openInfoModal(kind) {
     const dpTot = m.dp_total != null ? m.dp_total : 0;
     const pills = [];
     if (predicted_score) pills.push(`<span class="mpill-info g">Tahmini Skor: ${predicted_score}</span>`);
+    const mcMod = (CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min).mc_summary;
+    if (mcMod && mcMod.p00_pct != null) {
+      pills.push(`<span class="mpill-info">0–0: %${mcMod.p00_pct}</span>`);
+      pills.push(`<span class="mpill-info b">2+ Fark: %${mcMod.blowout2_pct}</span>`);
+      pills.push(`<span class="mpill-info">3.5 Üst: %${mcMod.over35_pct}</span>`);
+    }
     if (dpTot >= 2.0) pills.push(`<span class="mpill-info g">▲ Piyasa Desteği (+${dpTot}p)</span>`);
     else if (dpTot <= -2.0) pills.push(`<span class="mpill-info y">▼ Oran Gevşemesi (${dpTot}p)</span>`);
     else pills.push(`<span class="mpill-info b">● Dengeli Piyasa</span>`);
@@ -1739,8 +1789,8 @@ function hidePlayerCard() {
   if (zEl) zEl.setAttribute('opacity', '0');
 }
 
-/* ===== CORRIDOR-DRIVEN (WING + CENTER) 5-MIN SCENARIO ANIMATION ===== */
-let SCENARIO_SEED = 1;
+/* ===== TWO-MODE CORRIDOR-DRIVEN SCENARIO ENGINE (EXPECTED BY DEFAULT vs ALTERNATIVE SURPRISE!) ===== */
+let SCENARIO_SEED = 0; // 0 = Expected Predicted Score Scenario; >=1 = Alternative Surprise Scenarios
 let CURRENT_SCENARIO = null;
 let SUB_TIMERS = [];
 function clearSubTimers() { SUB_TIMERS.forEach(t => clearTimeout(t)); SUB_TIMERS = []; }
@@ -1750,22 +1800,19 @@ function seededRand(seed) {
 }
 
 function buildMatchScenario(detail, seedOffset) {
-  const { match: m, home_tactics: ht, away_tactics: at } = detail;
-  const ivs = (detail.sim_5min || detail.sim_10min).intervals;
-  let hash = 2166136261 + seedOffset * 7919;
+  const { match: m, home_tactics: ht, away_tactics: at, predicted_score } = detail;
+  const sim = detail.sim_5min || detail.sim_10min;
+  const ivs = sim.intervals;
+  const isExpectedMode = (seedOffset === 0);
+  let hash = 2166136261 + (seedOffset + 1) * 7919;
   for (let i = 0; i < m.id.length; i++) hash = Math.imul(hash ^ m.id.charCodeAt(i), 16777619);
   const rnd = seededRand(hash);
 
-  // Sample attack lane proportionally to each team's REAL corridor strength ratings (LEFT / CENTER / RIGHT)!
   const pickLane = (teamObj) => {
     const c = teamObj.corridors || { LEFT: 55, CENTER: 55, RIGHT: 55 };
-    const wL = Math.pow(Math.max(25, c.LEFT), 2.1);
-    const wC = Math.pow(Math.max(25, c.CENTER), 2.0);
-    const wR = Math.pow(Math.max(25, c.RIGHT), 2.1);
+    const wL = Math.pow(Math.max(25, c.LEFT), 2.1), wC = Math.pow(Math.max(25, c.CENTER), 2.0), wR = Math.pow(Math.max(25, c.RIGHT), 2.1);
     const r = rnd() * (wL + wC + wR);
-    if (r < wL) return 'LEFT';
-    if (r < wL + wC) return 'CENTER';
-    return 'RIGHT';
+    return r < wL ? 'LEFT' : (r < wL + wC ? 'CENTER' : 'RIGHT');
   };
 
   const pickAtt = xi => {
@@ -1776,25 +1823,46 @@ function buildMatchScenario(detail, seedOffset) {
     return cands[cands.length - 1] || xi[10];
   };
 
+  // Mode 0 (Default): Anchor exact goal counts to Predicted Score, placed in the highest-xG windows!
+  // Mode >=1 (Alternative Surprise): Stochastic Monte Carlo draw (lets user explore upsets/blowouts/0-0s!)
+  const goalH = new Array(ivs.length).fill(0);
+  const goalA = new Array(ivs.length).fill(0);
+  if (isExpectedMode && predicted_score && predicted_score.includes('-')) {
+    const [tgtH, tgtA] = predicted_score.split('-').map(Number);
+    const placeGoals = (cnt, key, arr) => {
+      const weights = ivs.map(x => Math.max(0.01, x[key]));
+      for (let g = 0; g < cnt; g++) {
+        let tot = weights.reduce((a, b) => a + b, 0), r = rnd() * tot, pick = 0;
+        for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r <= 0) { pick = i; break; } }
+        arr[pick]++;
+        weights[pick] *= 0.25; // spread goals realistically across match
+      }
+    };
+    placeGoals(tgtH, 'exp_h', goalH);
+    placeGoals(tgtA, 'exp_a', goalA);
+  } else {
+    for (let i = 0; i < ivs.length; i++) {
+      if (rnd() < (1 - Math.exp(-ivs[i].exp_h))) goalH[i] = 1;
+      if (rnd() < (1 - Math.exp(-ivs[i].exp_a))) goalA[i] = 1;
+    }
+  }
+
   let sh = 0, sa = 0;
   const steps = ivs.map((iv, idx) => {
-    const gh = rnd() < (1 - Math.exp(-iv.exp_h)) ? 1 : 0;
-    const ga = rnd() < (1 - Math.exp(-iv.exp_a)) ? 1 : 0;
+    const gh = goalH[idx], ga = goalA[idx];
     sh += gh; sa += ga;
     const attSide = (gh > ga) ? 'home' : ((ga > gh) ? 'away' : (rnd() < iv.exp_h / Math.max(iv.exp_h + iv.exp_a, 0.01) ? 'home' : 'away'));
     const attTeam = attSide === 'home' ? ht : at;
-    const lane = pickLane(attTeam); // 'LEFT' | 'CENTER' | 'RIGHT' in team's own attack direction
+    const lane = pickLane(attTeam);
     const shooter = pickAtt(attTeam.xi);
     const shotXg = Number(Math.min(0.62, Math.max(0.06, (attSide === 'home' ? iv.exp_h : iv.exp_a) * (1.25 + rnd() * 0.85) + ((gh && attSide==='home') || (ga && attSide==='away') ? 0.14 : 0))).toFixed(2));
 
-    // Convert team's attacking lane into pitch (105x68) wing-cross vs central through-ball coordinates
     let wingX, wingY, laneLabelTr;
     if (attSide === 'home') {
       if (lane === 'LEFT') { wingX = 86 + rnd() * 10; wingY = 7 + rnd() * 7; laneLabelTr = 'Sol Kanat'; }
       else if (lane === 'RIGHT') { wingX = 86 + rnd() * 10; wingY = 54 + rnd() * 7; laneLabelTr = 'Sağ Kanat'; }
       else { wingX = 72 + rnd() * 9; wingY = 26 + rnd() * 16; laneLabelTr = 'Merkez'; }
     } else {
-      // Away attacks Right -> Left (away LEFT flank is bottom y=58, away RIGHT flank is top y=10)
       if (lane === 'LEFT') { wingX = 9 + rnd() * 10; wingY = 54 + rnd() * 7; laneLabelTr = 'Sol Kanat'; }
       else if (lane === 'RIGHT') { wingX = 9 + rnd() * 10; wingY = 7 + rnd() * 7; laneLabelTr = 'Sağ Kanat'; }
       else { wingX = 24 + rnd() * 9; wingY = 26 + rnd() * 16; laneLabelTr = 'Merkez'; }
@@ -1807,7 +1875,11 @@ function buildMatchScenario(detail, seedOffset) {
     const minLbl = idx === 8 ? `45+${1+Math.floor(rnd()*3)}'` : (idx === 17 ? `90+${1+Math.floor(rnd()*4)}'` : `${minNum}'`);
     return { idx, attSide, lane, laneLabelTr, wingX, wingY, shooter, shotXg, boxX, boxY, isGoal, gh, ga, sh, sa, minLbl, label: iv.label };
   });
-  return { steps, finalH: sh, finalA: sa };
+
+  // Lookup exact scenario probability from Markov 6x6 matrix
+  const mat6 = sim.matrix_6x6;
+  const scProb = (mat6 && mat6[Math.min(sh, 5)] && mat6[Math.min(sh, 5)][Math.min(sa, 5)] != null) ? mat6[Math.min(sh, 5)][Math.min(sa, 5)] : 4.5;
+  return { steps, finalH: sh, finalA: sa, isExpectedMode, scenarioNo: seedOffset, scProb };
 }
 
 function rerollScenario() {
@@ -1990,6 +2062,9 @@ function updatePitchForInterval(idx) {
         : `⚡ ${atkTxt} · ${st.shooter.name} (+${st.shotXg} xG)`;
     }
     document.getElementById('sim-big-score').textContent = `${st.sh} – ${st.sa}`;
+    document.getElementById('sim-teams-mini').textContent = CURRENT_SCENARIO.isExpectedMode
+      ? `Beklenen Akış`
+      : `Sürpriz #${CURRENT_SCENARIO.scenarioNo} (%${CURRENT_SCENARIO.scProb})`;
     document.getElementById('sim-min-badge').textContent = `${iv.label} · ${st.laneLabelTr}`;
     const recentGoals = CURRENT_SCENARIO.steps.slice(0, idx + 1).filter(x => x.isGoal);
     const evLines = recentGoals.slice(-2).map(g =>
@@ -2086,13 +2161,15 @@ function renderDecisionPanel() {
   const favIdx = hyb.indexOf(Math.max(...hyb));
   const dpTot = m.dp_total != null ? m.dp_total : 0;
 
-  CURRENT_SCENARIO = buildMatchScenario(CURRENT_DETAIL, SCENARIO_SEED);
+  // Always start a newly selected match in Expected Scenario mode (coherent with Tahmini Skor!)
+  SCENARIO_SEED = 0;
+  CURRENT_SCENARIO = buildMatchScenario(CURRENT_DETAIL, 0);
   document.getElementById('pred-big-score').textContent = (predicted_score || '1-1').replace('-', ' – ');
   document.getElementById('pred-score-prob').textContent = predicted_score_prob ? `%${predicted_score_prob} olasılık` : 'En güçlü skor';
   document.getElementById('sim-big-score').textContent = `0 – 0`;
-  document.getElementById('sim-teams-mini').textContent = `${m.home.split(' ')[0]} · ${m.away.split(' ')[0]}`;
-  document.getElementById('sim-min-badge').textContent = `Bitiricilik Düzeltmeli`;
-  document.getElementById('sim-event-feed').innerHTML = `<span style="color:var(--muted)">"Oynat" ile kanat/merkez hücumlarını ve <b>${CURRENT_SCENARIO.finalH}-${CURRENT_SCENARIO.finalA}</b> senaryosunu izleyin.</span>`;
+  document.getElementById('sim-teams-mini').textContent = `Beklenen Senaryo`;
+  document.getElementById('sim-min-badge').textContent = `2+ Fark %${mc.blowout2_pct || 35} · 0-0 %${mc.p00_pct || 6}`;
+  document.getElementById('sim-event-feed').innerHTML = `<span style="color:#94a3b8">"Oynat" ile <b>${CURRENT_SCENARIO.finalH}-${CURRENT_SCENARIO.finalA}</b> beklenen senaryoyu, "🎲 Sürpriz Senaryo" ile alternatif riskleri izleyin.</span>`;
 
   // Hero summary line + modal buttons
   const sdot = document.getElementById('sig-dot');
