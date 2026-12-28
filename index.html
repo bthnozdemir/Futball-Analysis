@@ -112,8 +112,8 @@
 
   /* ===== LEFT SIDEBAR: CLEAN MATCH LIST ===== */
   .filter-bar {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
-    padding: 10px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    padding: 9px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0;
   }
   .fbtn {
     background: var(--card-2); border: 1px solid transparent; color: var(--muted);
@@ -222,15 +222,54 @@
     border-radius: 99px; padding: 3px 11px; font-size: 11.5px; font-weight: 600;
     color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 380px;
   }
+  /* Rich Glassmorphic Player Tactical Card (1v1 + Defense + Kademe + Roaming Zone) */
   .player-float {
-    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-    background: rgba(17, 19, 24, 0.94); backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
-    padding: 6px 13px; font-size: 12px; color: var(--text);
-    display: none; align-items: center; gap: 12px; z-index: 6;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.45); white-space: nowrap;
+    position: absolute; bottom: 8px; left: 10px; right: 10px; max-width: 580px; margin: 0 auto;
+    background: rgba(15, 18, 25, 0.95); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.18); border-radius: 12px;
+    padding: 9px 13px; font-size: 11.5px; color: var(--text);
+    display: none; flex-direction: column; gap: 6px; z-index: 8;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.58);
   }
-  .player-float.show { display: flex; }
+  .player-float.show { display: flex; animation: fadeSlide 0.16s ease; }
+  .pf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .pf-role { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(255,255,255,0.09); color: var(--text-2); }
+  .pf-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pf-bitem { display: flex; flex-direction: column; gap: 2px; }
+  .pf-blbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-weight: 600; }
+  .pf-btrack { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .pf-bfill { height: 100%; border-radius: 99px; }
+  .pf-kademe {
+    font-size: 11px; line-height: 1.35; padding: 5px 8px; border-radius: 7px;
+    display: flex; align-items: flex-start; gap: 6px;
+  }
+  .pf-kademe.cov { background: rgba(234,179,8,0.15); border: 1px solid rgba(234,179,8,0.35); color: #fde047; }
+  .pf-kademe.one { background: rgba(34,197,94,0.13); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+  .toggle-chip {
+    border: 1px solid var(--border-hi); background: var(--card-2); color: var(--muted);
+    border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: 0.15s;
+  }
+  .toggle-chip.on { background: rgba(234,179,8,0.16); border-color: rgba(234,179,8,0.48); color: #fde047; }
+  .odds-pill-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .opill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,0.07); color: var(--text-2); }
+  .opill.g { background: var(--green-soft); color: #4ade80; }
+  .opill.r { background: rgba(239,68,68,0.16); color: #f87171; }
+  .opill.y { background: rgba(234,179,8,0.16); color: #facc15; }
+  .opill.b { background: var(--home-soft); color: var(--home-light); }
+  .kademe-item {
+    padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border); cursor: pointer; transition: 0.15s;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .kademe-item:hover { background: var(--card-2); border-color: var(--amber); }
+  .kademe-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; }
+  .kademe-sub { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+  .kbadge { font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+  .kbadge.cov { background: rgba(234,179,8,0.18); color: #fde047; }
+  .kbadge.one { background: var(--green-soft); color: #4ade80; }
+  .ball-node { transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
+  .zone-ring { transition: opacity 0.22s ease; pointer-events: none; }
 
   .play-btn {
     border: none; border-radius: 8px; padding: 5px 11px; font-size: 11.5px; font-weight: 700;
@@ -429,7 +468,7 @@
 
   <div class="hdr-meta">
     <span class="dot-live"></span>
-    <span>2026-27 Güncel Kadro & Form</span>
+    <span>25. Hafta · 4 Lig v6.2 · 5'er Dk Simülasyon</span>
   </div>
 </header>
 
@@ -441,13 +480,14 @@
       <!-- LEFT: CLEAN MATCH LIST -->
       <aside class="card">
         <div class="card-hd">
-          <span class="card-title"><i data-lucide="calendar" style="width:15px;height:15px;color:var(--home)"></i> Haftanın Maçları</span>
+          <span class="card-title"><i data-lucide="calendar" style="width:15px;height:15px;color:var(--home)"></i> 25. Hafta Maçları</span>
           <span id="match-cnt" style="font-size:12px;color:var(--muted)">15</span>
         </div>
         <div class="filter-bar">
           <button class="fbtn active" onclick="filterMatches('sportoto', this)">Toto</button>
           <button class="fbtn" onclick="filterMatches('eng.1', this)">PL</button>
-          <button class="fbtn" onclick="filterMatches('bel.1', this)">Belçika</button>
+          <button class="fbtn" onclick="filterMatches('eng.2', this)">CH</button>
+          <button class="fbtn" onclick="filterMatches('por.1', this)">POR</button>
           <button class="fbtn" onclick="filterMatches('all', this)">Tümü</button>
         </div>
         <div id="match-list" class="match-list scroll-y"></div>
@@ -476,27 +516,28 @@
               <span class="card-title"><i data-lucide="map" style="width:15px;height:15px;color:var(--green)"></i> Diziliş & Saha</span>
               <span id="pitch-hud" class="pitch-hud-chip">90' Ortalama Diziliş</span>
             </div>
-            <div style="display:flex;align-items:center;gap:7px;flex-shrink:0">
-              <button id="flow-btn" class="play-btn" onclick="toggleFlow()"><i data-lucide="play" style="width:13px;height:13px"></i> Akışı Oynat</button>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap">
+              <button id="flow-btn" class="play-btn" onclick="toggleFlow()"><i data-lucide="play" style="width:13px;height:13px"></i> 5' Dk Oynat</button>
               <button class="ghost-btn" onclick="selectInterval(null)">90' Ort.</button>
+              <button id="kademe-btn" class="toggle-chip on" onclick="toggleKademe()"><i data-lucide="shield" style="width:12px;height:12px"></i> Kademe & 1v1</button>
               <div class="seg">
-                <button class="sbtn active" onclick="setPitchMode('both', this)">İki Takım</button>
+                <button class="sbtn active" onclick="setPitchMode('both', this)">İki</button>
                 <button class="sbtn" onclick="setPitchMode('home', this)">Ev</button>
                 <button class="sbtn" onclick="setPitchMode('away', this)">Dep</button>
               </div>
             </div>
           </div>
-          <div class="rotate-hint"><i data-lucide="smartphone" style="width:13px;height:13px"></i> İpucu: Sahayı daha büyük görmek için telefonu yatay çevirebilirsiniz</div>
-          <div class="pitch-card-body" onclick="if(event.target.id==='pitch-svg' || event.target.tagName==='rect') hidePlayerFloat()">
+          <div class="rotate-hint"><i data-lucide="smartphone" style="width:13px;height:13px"></i> İpucu: Yatay çevirip oyunculara dokunarak taradıkları bölgeyi & kademe kartını görebilirsiniz</div>
+          <div class="pitch-card-body" onclick="if(event.target.id==='pitch-svg' || event.target.tagName==='rect') clearPlayerSelection()">
             <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet"></svg>
             <div id="player-float" class="player-float"></div>
           </div>
         </div>
 
-        <!-- 3) CHART.JS 10-MINUTE GOAL PROBABILITY CHART -->
+        <!-- 3) CHART.JS 5-MINUTE HORIZONTAL FLOW & GOAL PROBABILITY CHART (18 BINS) -->
         <div class="card">
           <div class="card-hd">
-            <span class="card-title"><i data-lucide="bar-chart-3" style="width:15px;height:15px;color:var(--home)"></i> 10'ar Dakikalık Gol Olasılığı <span style="font-weight:500;font-size:12px;color:var(--muted)">(Sütuna tıklayarak sahayı o dakikaya taşıyın)</span></span>
+            <span class="card-title"><i data-lucide="bar-chart-3" style="width:15px;height:15px;color:var(--home)"></i> 5'er Dakikalık Maç Akışı & Gol Olasılığı <span style="font-weight:500;font-size:11.5px;color:var(--muted)">(18 dilim · Sütuna tıklayarak sahayı o 5 dk'ya taşıyın)</span></span>
             <div style="display:flex;align-items:center;gap:12px;font-size:12px">
               <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:3px;background:var(--home);display:inline-block"></span><span id="leg-h">Ev</span></span>
               <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:3px;background:var(--away);display:inline-block"></span><span id="leg-a">Dep</span></span>
@@ -509,17 +550,15 @@
 
       </div>
 
-      <!-- RIGHT: CALM, HUMAN-READABLE DECISION PANEL -->
+      <!-- RIGHT: MATCH FLOW & ODDS-ALIGNED FEEDBACK PANEL -->
       <div class="right-col">
         <div id="verdict-box" class="verdict-box">
           <div class="trust-row">
-            <span class="verdict-eyebrow">Karar & Güven Skalası</span>
+            <span class="verdict-eyebrow">Maç Gidişatı & Oran Nabzı</span>
             <span id="v-trust-tag" class="trust-tag tt-mid">—</span>
           </div>
           <div id="v-head" class="verdict-headline">—</div>
-          <div id="v-trust-bar" class="trust-bar">
-            <div class="tseg"></div><div class="tseg"></div><div class="tseg"></div>
-          </div>
+          <div id="v-odds-pills" class="odds-pill-row"></div>
           <div id="v-desc" class="verdict-desc"></div>
           <div id="v-inj" class="inj-note" style="display:none"></div>
         </div>
@@ -533,14 +572,16 @@
 
         <div class="card" style="flex:1">
           <div class="card-hd">
-            <span class="card-title"><i data-lucide="sliders-horizontal" style="width:15px;height:15px;color:var(--home)"></i> Takım Karşılaştırması</span>
+            <span class="card-title"><i data-lucide="sliders-horizontal" style="width:15px;height:15px;color:var(--home)"></i> Taktik & Savunma</span>
             <div class="seg">
               <button class="sbtn active" onclick="setRightMode('stats', this)">Genel</button>
-              <button class="sbtn" onclick="setRightMode('corridors', this)">Kanatlar</button>
+              <button class="sbtn" onclick="setRightMode('corridors', this)">Kanat</button>
+              <button class="sbtn" onclick="setRightMode('kademe', this)">Kademe</button>
             </div>
           </div>
           <div id="right-stats" class="stats-list"></div>
           <div id="right-corridors" class="stats-list" style="display:none"></div>
+          <div id="right-kademe" class="stats-list scroll-y" style="display:none;justify-content:flex-start;gap:6px;padding:8px 10px"></div>
         </div>
       </div>
 
@@ -552,7 +593,7 @@
     <div class="card" style="height:100%">
       <div class="card-hd">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span class="card-title"><i data-lucide="ticket" style="width:16px;height:16px;color:var(--green)"></i> Spor Toto 24. Hafta — Optimum Kupon & Kapatma Öncelik Tablosu</span>
+          <span class="card-title"><i data-lucide="ticket" style="width:16px;height:16px;color:var(--green)"></i> Spor Toto 25. Hafta (29–30 Aralık) — Optimum Kupon & Kapatma Öncelik Tablosu</span>
           <span class="prio-pill pr-hi">1–5 Riskli (Üçlü)</span>
           <span class="prio-pill pr-mid">6–8 Çifte Adayı</span>
           <span class="prio-pill pr-low">9–15 Banko Tek</span>
@@ -628,6 +669,8 @@ let CURRENT_FILTER = 'sportoto';
 let CURRENT_DETAIL = null;
 let PROB_VIEW = 'hybrid';
 let PITCH_MODE = 'both';
+let SHOW_KADEME = true;
+let PINNED_PLAYER = null;
 let ACTIVE_INTERVAL = null;
 let FLOW_TIMER = null;
 let OV = {};
@@ -646,6 +689,15 @@ function setRightMode(mode, btn) {
   btn.classList.add('active');
   document.getElementById('right-stats').style.display = mode === 'stats' ? 'flex' : 'none';
   document.getElementById('right-corridors').style.display = mode === 'corridors' ? 'flex' : 'none';
+  document.getElementById('right-kademe').style.display = mode === 'kademe' ? 'flex' : 'none';
+}
+
+function toggleKademe() {
+  SHOW_KADEME = !SHOW_KADEME;
+  const btn = document.getElementById('kademe-btn');
+  if (btn) btn.classList.toggle('on', SHOW_KADEME);
+  const g = document.getElementById('kademe-layer');
+  if (g) g.setAttribute('opacity', SHOW_KADEME ? '1' : '0');
 }
 
 function humanTag(m) {
@@ -712,6 +764,7 @@ function renderMatchList() {
 async function selectMatch(matchId) {
   stopFlow();
   ACTIVE_INTERVAL = null;
+  PINNED_PLAYER = null;
   CURRENT_DETAIL = await fetch('/api/match/' + encodeURIComponent(matchId)).then(r => r.json());
   renderMatchList();
   renderHero();
@@ -793,18 +846,23 @@ function renderProbBar() {
 const FX0 = 28, FX1 = 1172, FY0 = 24, FY1 = 576;
 const mapX = xm => FX0 + (xm / 105.0) * (FX1 - FX0);
 const mapY = ym => (FY0 + 28) + (ym / 68.0) * (FY1 - FY0 - 74);
+const scaleRX = rm => (rm / 105.0) * (FX1 - FX0);
+const scaleRY = rm => (rm / 68.0) * (FY1 - FY0 - 74);
 
 function buildPitchSVG() {
-  const { home_tactics: ht, away_tactics: at, match: m, corridor_battles: cb } = CURRENT_DETAIL;
+  const { home_tactics: ht, away_tactics: at, match: m, defensive_dynamics: dd } = CURRENT_DETAIL;
   const svg = document.getElementById('pitch-svg');
 
   let s = `<defs>
     <radialGradient id="vignette" cx="50%" cy="50%" r="68%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.55"/></radialGradient>
     <radialGradient id="gHome" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.55"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
     <radialGradient id="gAway" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f97316" stop-opacity="0.55"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></radialGradient>
+    <radialGradient id="zHome" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#60a5fa" stop-opacity="0.34"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.03"/></radialGradient>
+    <radialGradient id="zAway" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fb923c" stop-opacity="0.34"/><stop offset="100%" stop-color="#f97316" stop-opacity="0.03"/></radialGradient>
     <filter id="tokShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.45"/></filter>
     <marker id="mH" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/></marker>
     <marker id="mA" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c"/></marker>
+    <marker id="mCov" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15"/></marker>
   </defs>`;
 
   // Full mowed grass stripes across 1200x600
@@ -813,6 +871,10 @@ function buildPitchSVG() {
     s += `<rect x="${i*sw}" y="0" width="${sw+1}" height="600" fill="${i%2===0 ? '#14532d' : '#166035'}"/>`;
   }
   s += `<rect x="0" y="0" width="1200" height="600" fill="url(#vignette)" opacity="0.25"/>`;
+
+  // Horizontal territorial control waves (shift left<->right during 5-min simulation!)
+  s += `<rect id="terr-band-h" class="anim-line" x="${FX0}" y="${FY0}" width="0" height="${FY1-FY0}" fill="rgba(59,130,246,0.14)" opacity="0"/>`;
+  s += `<rect id="terr-band-a" class="anim-line" x="${FX1}" y="${FY0}" width="0" height="${FY1-FY0}" fill="rgba(249,115,22,0.14)" opacity="0"/>`;
 
   // Dynamic pressure overlays
   s += `<ellipse id="ov-box-away" cx="${FX1-95}" cy="300" rx="125" ry="185" fill="url(#gHome)" opacity="0"/>`;
@@ -827,7 +889,6 @@ function buildPitchSVG() {
   s += `<line x1="600" y1="${FY0}" x2="600" y2="${FY1}" stroke="${lc}" stroke-width="2.2"/>`;
   s += `<circle cx="600" cy="300" r="82" fill="none" stroke="${lc}" stroke-width="2.2"/>`;
   s += `<circle cx="600" cy="300" r="4.5" fill="${lc}"/>`;
-  // Penalty areas
   s += `<rect x="${FX0}" y="124" width="174" height="352" fill="none" stroke="${lc}" stroke-width="2.2"/>`;
   s += `<rect x="${FX0}" y="216" width="58" height="168" fill="none" stroke="${lc}" stroke-width="2"/>`;
   s += `<rect x="${FX1-174}" y="124" width="174" height="352" fill="none" stroke="${lc}" stroke-width="2.2"/>`;
@@ -843,52 +904,155 @@ function buildPitchSVG() {
     s += `<line id="def-line-a" class="anim-line" x1="${ax}" y1="${FY0+6}" x2="${ax}" y2="${FY1-6}" stroke="rgba(251,146,60,0.45)" stroke-width="2" stroke-dasharray="6 6"/>`;
   }
 
-  // Player tokens (clean, well-proportioned, zero clipping)
+  // Player Roaming Zone (taradığı bölge) highlight layer (lit on hover/click!)
+  s += `<ellipse id="zone-hover" class="zone-ring" cx="600" cy="300" rx="80" ry="50" fill="url(#zHome)" stroke="#93c5fd" stroke-width="2" stroke-dasharray="6 4" opacity="0"/>`;
+  s += `<g id="focus-duel-layer" opacity="0"></g>`;
+
+  // 1v1 & 2v1 KADEME DEFENSIVE COVER LAYER (visible when PITCH_MODE==='both' & SHOW_KADEME)
+  s += `<g id="kademe-layer" opacity="${(PITCH_MODE === 'both' && SHOW_KADEME) ? '1' : '0'}">`;
+  if (PITCH_MODE === 'both' && dd && dd.duels) {
+    dd.duels.forEach((d, di) => {
+      const aTeam = d.att_side === 'home' ? ht : at;
+      const dTeam = d.def_side === 'home' ? ht : at;
+      const ap = aTeam.xi[d.att_idx], dp = dTeam.xi[d.def_idx];
+      if (!ap || !dp) return;
+      const ax = mapX(d.att_side === 'home' ? ap.x_m : ap.x_m_away);
+      const ay = mapY(d.att_side === 'home' ? ap.y_m : ap.y_m_away);
+      const dx = mapX(d.def_side === 'home' ? dp.x_m : dp.x_m_away);
+      const dy = mapY(d.def_side === 'home' ? dp.y_m : dp.y_m_away);
+      if (d.needs_cover && d.cover_idx != null && dTeam.xi[d.cover_idx]) {
+        const cp = dTeam.xi[d.cover_idx];
+        const cx = mapX(d.def_side === 'home' ? cp.x_m : cp.x_m_away);
+        const cy = mapY(d.def_side === 'home' ? cp.y_m : cp.y_m_away);
+        // Subtle 2v1 Kademe cover triangle + amber cover arrow
+        s += `<polygon points="${ax.toFixed(1)},${ay.toFixed(1)} ${dx.toFixed(1)},${dy.toFixed(1)} ${cx.toFixed(1)},${cy.toFixed(1)}" fill="rgba(250,204,21,0.09)" stroke="rgba(250,204,21,0.28)" stroke-width="1"/>`;
+        s += `<line x1="${dx.toFixed(1)}" y1="${dy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(250,204,21,0.65)" stroke-width="1.8"/>`;
+        s += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${((ax+dx)/2).toFixed(1)}" y2="${((ay+dy)/2).toFixed(1)}" stroke="#facc15" stroke-width="1.9" stroke-dasharray="5 4" marker-end="url(#mCov)"/>`;
+      } else {
+        // Clean 1v1 single-defender lock
+        s += `<line x1="${dx.toFixed(1)}" y1="${dy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(74,222,128,0.48)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+      }
+    });
+  }
+  s += `</g>`;
+
+  // Player tokens (clean, well-proportioned, zero clipping + high-1v1 gold ring indicator!)
   const addTeam = (teamObj, side) => {
     const isH = side === 'home';
     const fill = isH ? '#2563eb' : '#ea580c';
     const gkFill = isH ? '#1d4ed8' : '#c2410c';
-    const stroke = '#ffffff';
 
     teamObj.xi.forEach((p, idx) => {
       const px = mapX(isH ? p.x_m : p.x_m_away);
       const py = mapY(isH ? p.y_m : p.y_m_away);
       const shortNm = p.name.length > 13 ? p.name.slice(0, 12) + '.' : p.name;
+      const is1v1Star = p.slot_line !== 'GK' && p.slot_line !== 'DEF' && (p.dribble_1v1 || 0) >= 72;
+      const ringStroke = is1v1Star ? '#facc15' : '#ffffff';
       s += `
         <g id="pl-${side}-${idx}" class="pnode" style="transform:translate(${px.toFixed(1)}px,${py.toFixed(1)}px)"
-           onmouseenter="showPlayerFloat('${side}',${idx})" onmouseleave="hidePlayerFloat()" onclick="event.stopPropagation();showPlayerFloat('${side}',${idx})">
-          <circle class="pdot" cx="0" cy="0" r="17.5" fill="${p.slot_line==='GK' ? gkFill : fill}" stroke="${stroke}" stroke-width="2.3" filter="url(#tokShadow)"/>
-          <text x="0" y="5" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">${p.jersey || p.slot_role}</text>
-          <rect x="-46" y="20" width="92" height="18" rx="5" fill="rgba(17,19,24,0.84)"/>
-          <text x="0" y="32.5" text-anchor="middle" fill="#f9fafb" font-size="11" font-weight="600">${shortNm}</text>
+           onmouseenter="previewPlayer('${side}',${idx})" onmouseleave="unpreviewPlayer()" onclick="event.stopPropagation();pinPlayer('${side}',${idx})">
+          ${is1v1Star ? `<circle cx="0" cy="0" r="21" fill="none" stroke="rgba(250,204,21,0.55)" stroke-width="1.6" stroke-dasharray="4 3"/>` : ''}
+          <circle class="pdot" cx="0" cy="0" r="17" fill="${p.slot_line==='GK' ? gkFill : fill}" stroke="${ringStroke}" stroke-width="2.3" filter="url(#tokShadow)"/>
+          <text x="0" y="5" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="800">${p.jersey || p.slot_role}</text>
+          <rect x="-46" y="19.5" width="92" height="17.5" rx="5" fill="rgba(17,19,24,0.86)"/>
+          <text x="0" y="31.5" text-anchor="middle" fill="#f9fafb" font-size="10.8" font-weight="600">${shortNm}</text>
         </g>`;
     });
   };
 
   if (PITCH_MODE !== 'away') addTeam(ht, 'home');
   if (PITCH_MODE !== 'home') addTeam(at, 'away');
+
+  // Animated Football Token (shown during 5-min horizontal playback!)
+  s += `<g id="ball-token" class="ball-node" style="transform:translate(600px,300px)" opacity="0">
+    <circle cx="0" cy="0" r="13" fill="rgba(255,255,255,0.22)"/>
+    <circle cx="0" cy="0" r="7.5" fill="#ffffff" stroke="#111318" stroke-width="2" filter="url(#tokShadow)"/>
+    <circle cx="0" cy="0" r="2.6" fill="#111318"/>
+  </g>`;
+
   svg.innerHTML = s;
-  document.getElementById('pitch-hud').textContent = `90' Ortalama Diziliş`;
+  document.getElementById('pitch-hud').textContent = `90' Ortalama Diziliş · Oyuncuya tıkla → Bölge & Kademe`;
 }
 
-function showPlayerFloat(side, idx) {
-  const team = side === 'home' ? CURRENT_DETAIL.home_tactics : CURRENT_DETAIL.away_tactics;
+function previewPlayer(side, idx) {
+  if (PINNED_PLAYER) return;
+  showPlayerCard(side, idx);
+}
+function unpreviewPlayer() {
+  if (PINNED_PLAYER) return;
+  hidePlayerCard();
+}
+function pinPlayer(side, idx) {
+  if (PINNED_PLAYER && PINNED_PLAYER.side === side && PINNED_PLAYER.idx === idx) {
+    clearPlayerSelection();
+    return;
+  }
+  PINNED_PLAYER = { side, idx };
+  showPlayerCard(side, idx);
+}
+function clearPlayerSelection() {
+  PINNED_PLAYER = null;
+  hidePlayerCard();
+}
+
+function showPlayerCard(side, idx) {
+  const isH = side === 'home';
+  const team = isH ? CURRENT_DETAIL.home_tactics : CURRENT_DETAIL.away_tactics;
   const p = team.xi[idx];
-  const col = side === 'home' ? 'var(--home-light)' : 'var(--away-light)';
+  if (!p) return;
+  const col = isH ? 'var(--home-light)' : 'var(--away-light)';
+
+  // Illuminate this player's exact Roaming Zone (taradığı bölge) on the pitch!
+  const zEl = document.getElementById('zone-hover');
+  if (zEl) {
+    const px = mapX(isH ? p.x_m : p.x_m_away);
+    const py = mapY(isH ? p.y_m : p.y_m_away);
+    zEl.setAttribute('cx', px.toFixed(1));
+    zEl.setAttribute('cy', py.toFixed(1));
+    zEl.setAttribute('rx', Math.max(36, scaleRX(p.zone_rx_m || 12)).toFixed(1));
+    zEl.setAttribute('ry', Math.max(28, scaleRY(p.zone_ry_m || 9)).toFixed(1));
+    zEl.setAttribute('fill', isH ? 'url(#zHome)' : 'url(#zAway)');
+    zEl.setAttribute('stroke', isH ? '#60a5fa' : '#fb923c');
+    zEl.setAttribute('opacity', '1');
+  }
+
+  const d1 = p.dribble_1v1 || 55, dd = p.def_duel || 55, pp = p.passing_prog || 60;
+  const barCol = v => v >= 72 ? '#facc15' : (v >= 60 ? '#4ade80' : '#9ca3af');
+  const ds = p.duel_summary;
+  const kadHtml = ds ? `
+    <div class="pf-kademe ${ds.needs_cover ? 'cov' : 'one'}">
+      <b>${ds.rule_tag}:</b><span>${ds.verdict_tr}</span>
+    </div>` : '';
+
   const el = document.getElementById('player-float');
   el.innerHTML = `
-    <b style="color:${col}">#${p.jersey || '-'} ${p.full_name || p.name}</b>
-    <span style="color:var(--muted)">${p.slot_role}</span>
-    <span><b>${p.goals}</b> Gol · <b>${p.assists}</b> Asist</span>
-    <span>Maç başı <b>${p.shots_pm}</b> şut</span>
+    <div class="pf-top">
+      <div style="display:flex;align-items:center;gap:7px">
+        <b style="color:${col};font-size:13px">#${p.jersey || '-'} ${p.full_name || p.name}</b>
+        <span class="pf-role">${p.role_badge_tr || p.slot_role}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">
+        Taradığı Alan: <b style="color:var(--text)">${p.zone_rx_m || 12}m × ${p.zone_ry_m || 9}m</b> · <b>${p.goals}G</b> · <b>${p.assists}A</b> · ${p.shots_pm} Şut/M
+      </div>
+    </div>
+    <div class="pf-bars">
+      <div class="pf-bitem"><div class="pf-blbl"><span>1v1 Adam Geçme</span><b style="color:${barCol(d1)}">${d1}</b></div><div class="pf-btrack"><div class="pf-bfill" style="width:${d1}%;background:${barCol(d1)}"></div></div></div>
+      <div class="pf-bitem"><div class="pf-blbl"><span>Savunma Müdahale</span><b style="color:${barCol(dd)}">${dd}</b></div><div class="pf-btrack"><div class="pf-bfill" style="width:${dd}%;background:${barCol(dd)}"></div></div></div>
+      <div class="pf-bitem"><div class="pf-blbl"><span>Pas & Kurulum</span><b style="color:${barCol(pp)}">${pp}</b></div><div class="pf-btrack"><div class="pf-bfill" style="width:${pp}%;background:${barCol(pp)}"></div></div></div>
+    </div>
+    ${kadHtml}
   `;
   el.classList.add('show');
 }
-function hidePlayerFloat() {
-  document.getElementById('player-float').classList.remove('show');
-}
 
-/* ===== DETERMINISTIC 10-MINUTE ANIMATED FLOW ===== */
+function hidePlayerCard() {
+  document.getElementById('player-float').classList.remove('show');
+  const zEl = document.getElementById('zone-hover');
+  if (zEl) zEl.setAttribute('opacity', '0');
+}
+function hidePlayerFloat() { clearPlayerSelection(); }
+
+/* ===== DETERMINISTIC 5-MINUTE HORIZONTAL FLOW ANIMATION (18 INTERVALS) ===== */
 function selectInterval(idx) {
   ACTIVE_INTERVAL = idx;
   renderProbBar();
@@ -915,31 +1079,45 @@ function resetPitch() {
     const d = document.getElementById('def-line-a');
     if (d) { const x = mapX(105 - at.shape.def_line_m); d.setAttribute('x1', x); d.setAttribute('x2', x); }
   }
-  ['ov-box-away','ov-box-home','ov-flow-h','ov-flow-a'].forEach(id => {
+  ['ov-box-away','ov-box-home','ov-flow-h','ov-flow-a','terr-band-h','terr-band-a','ball-token'].forEach(id => {
     const e = document.getElementById(id); if (e) e.setAttribute('opacity', '0');
   });
-  document.getElementById('pitch-hud').textContent = `90' Ortalama Diziliş`;
+  document.getElementById('pitch-hud').textContent = `90' Ortalama Diziliş · Oyuncuya tıkla → Bölge & Kademe`;
 }
 
 function updatePitchForInterval(idx) {
-  const { home_tactics: ht, away_tactics: at, match: m, corridor_battles: cb } = CURRENT_DETAIL;
-  const iv = CURRENT_DETAIL.sim_10min.intervals[idx];
+  const { home_tactics: ht, away_tactics: at, match: m, corridor_battles: cb, defensive_dynamics: dd } = CURRENT_DETAIL;
+  const iv = (CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min).intervals[idx];
 
-  const dom = (iv.home_goal_pct - iv.away_goal_pct) / Math.max(iv.home_goal_pct + iv.away_goal_pct, 1.0);
-  const stretch = idx >= 7 ? (idx - 6) * 2.4 : (idx === 4 ? 1.4 : 0);
-  const homeShift = dom * 10.5 + (idx === 0 ? 2.0 : 0);
-  const awayShift = -dom * 10.5;
+  // Horizontal wave driven by real 5-min territory + xG dominance
+  const terrH = iv.territory_home_pct != null ? iv.territory_home_pct : 50;
+  const dom = (terrH - 50.0) / 25.0; // approx -1..+1
+  const stretch = idx >= 13 ? (idx - 12) * 1.4 : (idx === 8 ? 1.5 : 0);
+  const homeShift = dom * 11.5;
+  const awayShift = -dom * 11.5;
+
+  // Compute Kademe cover shifts for defending team when under territorial pressure
+  const hCovShift = {}, aCovShift = {};
+  if (dd && dd.duels) {
+    dd.duels.forEach(dl => {
+      if (dl.needs_cover && dl.cover_idx != null) {
+        if (dl.def_side === 'home' && terrH < 52) hCovShift[dl.cover_idx] = [dl.cover_shift_x, dl.cover_shift_y];
+        if (dl.def_side === 'away' && terrH > 48) aCovShift[dl.cover_idx] = [dl.cover_shift_x, dl.cover_shift_y];
+      }
+    });
+  }
 
   if (PITCH_MODE !== 'away') {
     let ds = 0, dc = 0;
     ht.xi.forEach((p, i) => {
-      let nx = p.x_m;
-      if (p.slot_line === 'GK') nx = Math.max(6, Math.min(15, p.x_m + homeShift * 0.25));
-      else if (p.slot_line === 'DEF') { nx = Math.max(18, Math.min(54, p.x_m + homeShift - stretch * 0.45)); ds += nx; dc++; }
-      else if (p.slot_line === 'MID') nx = Math.max(28, Math.min(76, p.x_m + homeShift * 1.15));
-      else nx = Math.max(54, Math.min(94, p.x_m + homeShift * 1.1 + stretch));
+      let nx = p.x_m, ny = p.y_m;
+      if (p.slot_line === 'GK') nx = Math.max(6, Math.min(16, p.x_m + homeShift * 0.25));
+      else if (p.slot_line === 'DEF') { nx = Math.max(17, Math.min(56, p.x_m + homeShift - stretch * 0.4)); ds += nx; dc++; }
+      else if (p.slot_line === 'MID') nx = Math.max(26, Math.min(78, p.x_m + homeShift * 1.18));
+      else nx = Math.max(52, Math.min(95, p.x_m + homeShift * 1.1 + stretch));
+      if (hCovShift[i]) { nx += hCovShift[i][0] * 0.6; ny = Math.max(6, Math.min(62, ny + hCovShift[i][1] * 0.7)); }
       const el = document.getElementById(`pl-home-${i}`);
-      if (el) el.style.transform = `translate(${mapX(nx).toFixed(1)}px,${mapY(p.y_m).toFixed(1)}px)`;
+      if (el) el.style.transform = `translate(${mapX(nx).toFixed(1)}px,${mapY(ny).toFixed(1)}px)`;
     });
     const d = document.getElementById('def-line-h');
     if (d && dc) { const x = mapX(ds / dc); d.setAttribute('x1', x); d.setAttribute('x2', x); }
@@ -948,67 +1126,83 @@ function updatePitchForInterval(idx) {
   if (PITCH_MODE !== 'home') {
     let ds = 0, dc = 0;
     at.xi.forEach((p, i) => {
-      let nx = p.x_m;
-      if (p.slot_line === 'GK') nx = Math.max(6, Math.min(15, p.x_m + awayShift * 0.25));
-      else if (p.slot_line === 'DEF') { nx = Math.max(18, Math.min(54, p.x_m + awayShift - stretch * 0.45)); ds += nx; dc++; }
-      else if (p.slot_line === 'MID') nx = Math.max(28, Math.min(76, p.x_m + awayShift * 1.15));
-      else nx = Math.max(54, Math.min(94, p.x_m + awayShift * 1.1 + stretch));
+      let nx = p.x_m, ny = p.y_m;
+      if (p.slot_line === 'GK') nx = Math.max(6, Math.min(16, p.x_m + awayShift * 0.25));
+      else if (p.slot_line === 'DEF') { nx = Math.max(17, Math.min(56, p.x_m + awayShift - stretch * 0.4)); ds += nx; dc++; }
+      else if (p.slot_line === 'MID') nx = Math.max(26, Math.min(78, p.x_m + awayShift * 1.18));
+      else nx = Math.max(52, Math.min(95, p.x_m + awayShift * 1.1 + stretch));
+      let ax = 105 - nx, ay = 68 - ny;
+      if (aCovShift[i]) { ax += aCovShift[i][0] * 0.6; ay = Math.max(6, Math.min(62, ay + aCovShift[i][1] * 0.7)); }
       const el = document.getElementById(`pl-away-${i}`);
-      if (el) el.style.transform = `translate(${mapX(105 - nx).toFixed(1)}px,${mapY(68 - p.y_m).toFixed(1)}px)`;
+      if (el) el.style.transform = `translate(${mapX(ax).toFixed(1)}px,${mapY(ay).toFixed(1)}px)`;
     });
     const d = document.getElementById('def-line-a');
     if (d && dc) { const x = mapX(105 - ds / dc); d.setAttribute('x1', x); d.setAttribute('x2', x); }
+  }
+
+  // Horizontal territory control shading + moving ball token!
+  const splitX = FX0 + (terrH / 100.0) * (FX1 - FX0);
+  const tH = document.getElementById('terr-band-h'), tA = document.getElementById('terr-band-a');
+  if (tH && tA) {
+    tH.setAttribute('x', FX0); tH.setAttribute('width', Math.max(0, splitX - FX0).toFixed(1)); tH.setAttribute('opacity', terrH >= 52 ? '0.9' : '0.35');
+    tA.setAttribute('x', splitX.toFixed(1)); tA.setAttribute('width', Math.max(0, FX1 - splitX).toFixed(1)); tA.setAttribute('opacity', terrH <= 48 ? '0.9' : '0.35');
+  }
+  const ball = document.getElementById('ball-token');
+  if (ball) {
+    const bx = mapX(iv.ball_x_m != null ? iv.ball_x_m : 52.5);
+    const by = mapY(iv.ball_y_m != null ? iv.ball_y_m : 34.0);
+    ball.style.transform = `translate(${bx.toFixed(1)}px,${by.toFixed(1)}px)`;
+    ball.setAttribute('opacity', '1');
   }
 
   const bestIdx = cb.indexOf(cb.reduce((a, b) => Math.abs(b.delta) > Math.abs(a.delta) ? b : a, cb[0]));
   const corY = [135, 300, 465][bestIdx];
   const bA = document.getElementById('ov-box-away'), bH = document.getElementById('ov-box-home');
   const fH = document.getElementById('ov-flow-h'), fA = document.getElementById('ov-flow-a');
-  if (bA) bA.setAttribute('opacity', Math.min(0.9, iv.home_goal_pct / 22).toFixed(2));
-  if (bH) bH.setAttribute('opacity', Math.min(0.9, iv.away_goal_pct / 22).toFixed(2));
+  if (bA) bA.setAttribute('opacity', Math.min(0.88, iv.home_goal_pct / 13).toFixed(2));
+  if (bH) bH.setAttribute('opacity', Math.min(0.88, iv.away_goal_pct / 13).toFixed(2));
   if (fH && fA) {
     if (iv.home_goal_pct >= iv.away_goal_pct) {
-      fH.setAttribute('d', `M 440 ${corY} Q 750 ${corY} 1040 285`);
-      fH.setAttribute('opacity', '0.9'); fA.setAttribute('opacity', '0');
+      fH.setAttribute('d', `M 420 ${corY} Q 740 ${corY} 1040 285`);
+      fH.setAttribute('opacity', '0.85'); fA.setAttribute('opacity', '0');
     } else {
-      fA.setAttribute('d', `M 760 ${corY} Q 450 ${corY} 160 315`);
-      fA.setAttribute('opacity', '0.9'); fH.setAttribute('opacity', '0');
+      fA.setAttribute('d', `M 780 ${corY} Q 460 ${corY} 160 315`);
+      fA.setAttribute('opacity', '0.85'); fH.setAttribute('opacity', '0');
     }
   }
 
-  const domTxt = iv.home_goal_pct >= iv.away_goal_pct
-    ? `<span style="color:var(--home-light)">${m.home} (%${Math.round(iv.home_goal_pct)})</span>`
-    : `<span style="color:var(--away-light)">${m.away} (%${Math.round(iv.away_goal_pct)})</span>`;
-  document.getElementById('pitch-hud').innerHTML = `<b>${iv.label}</b> · ${domTxt} · Gol <b style="color:var(--green)">%${Math.round(iv.any_goal_pct)}</b>`;
+  document.getElementById('pitch-hud').innerHTML = `<b>${iv.label}</b> · Saha %${Math.round(terrH)}–%${Math.round(100-terrH)} · Gol <b style="color:var(--green)">%${iv.any_goal_pct}</b> · <span style="color:var(--muted)">${iv.phase_note_tr || ''}</span>`;
 }
 
 function toggleFlow() {
   if (FLOW_TIMER) { stopFlow(); return; }
+  const ivs = (CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min).intervals;
+  const nBins = ivs.length;
   const btn = document.getElementById('flow-btn');
   btn.classList.add('playing');
   btn.innerHTML = `<i data-lucide="pause" style="width:13px;height:13px"></i> Duraklat`;
   lucide.createIcons();
-  let step = ACTIVE_INTERVAL === null ? 0 : (ACTIVE_INTERVAL + 1) % 10;
+  let step = ACTIVE_INTERVAL === null ? 0 : (ACTIVE_INTERVAL + 1) % nBins;
   selectInterval(step);
   FLOW_TIMER = setInterval(() => {
     step++;
-    if (step >= 10) { stopFlow(); return; }
+    if (step >= nBins) { stopFlow(); return; }
     selectInterval(step);
-  }, 1150);
+  }, 800);
 }
 function stopFlow() {
   if (FLOW_TIMER) { clearInterval(FLOW_TIMER); FLOW_TIMER = null; }
   const btn = document.getElementById('flow-btn');
   if (btn) {
     btn.classList.remove('playing');
-    btn.innerHTML = `<i data-lucide="play" style="width:13px;height:13px"></i> Akışı Oynat`;
+    btn.innerHTML = `<i data-lucide="play" style="width:13px;height:13px"></i> 5' Dk Oynat`;
     lucide.createIcons();
   }
 }
 
-/* ===== CHART.JS 10-MINUTE INTERACTIVE BAR CHART ===== */
+/* ===== CHART.JS 5-MINUTE INTERACTIVE BAR CHART (18 BINS) ===== */
 function render10MinChart() {
-  const ivs = CURRENT_DETAIL.sim_10min.intervals;
+  const ivs = (CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min).intervals;
   const m = CURRENT_DETAIL.match;
   const labels = ivs.map(x => x.label);
   const dataH = ivs.map(x => x.home_goal_pct);
@@ -1027,25 +1221,25 @@ function render10MinChart() {
           data: dataH,
           backgroundColor: dataH.map(() => 'rgba(59, 130, 246, 0.85)'),
           hoverBackgroundColor: '#60a5fa',
-          borderRadius: 6,
-          barPercentage: 0.78,
-          categoryPercentage: 0.66,
+          borderRadius: 4,
+          barPercentage: 0.82,
+          categoryPercentage: 0.76,
         },
         {
           label: m.away,
           data: dataA,
           backgroundColor: dataA.map(() => 'rgba(249, 115, 22, 0.85)'),
           hoverBackgroundColor: '#fb923c',
-          borderRadius: 6,
-          barPercentage: 0.78,
-          categoryPercentage: 0.66,
+          borderRadius: 4,
+          barPercentage: 0.82,
+          categoryPercentage: 0.76,
         }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 450 },
+      animation: { duration: 400 },
       onClick: (evt, els) => {
         if (els && els.length > 0) {
           stopFlow();
@@ -1058,14 +1252,18 @@ function render10MinChart() {
           backgroundColor: '#111318',
           borderColor: 'rgba(255,255,255,0.14)',
           borderWidth: 1,
-          padding: 11,
-          titleFont: { family: 'Plus Jakarta Sans', size: 13, weight: 'bold' },
-          bodyFont: { family: 'Inter', size: 12 },
+          padding: 10,
+          titleFont: { family: 'Plus Jakarta Sans', size: 12.5, weight: 'bold' },
+          bodyFont: { family: 'Inter', size: 11.5 },
           callbacks: {
             afterBody: (items) => {
               const i = items[0].dataIndex;
               const iv = ivs[i];
-              return [``, `Toplam Gol Şansı: %${iv.any_goal_pct}`, `Kümülatif xG: ${iv.cum_xg_h} – ${iv.cum_xg_a}`];
+              return [
+                `Toplam 5dk Gol: %${iv.any_goal_pct} · Saha: %${Math.round(iv.territory_home_pct || 50)} Ev`,
+                `Kümülatif xG: ${iv.cum_xg_h} – ${iv.cum_xg_a}`,
+                iv.phase_note_tr ? `${iv.phase_note_tr}` : ''
+              ].filter(Boolean);
             }
           }
         }
@@ -1073,13 +1271,13 @@ function render10MinChart() {
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: '#d1d5db', font: { family: 'Inter', size: 11.5, weight: '600' } }
+          ticks: { color: '#d1d5db', font: { family: 'Inter', size: 9.8, weight: '600' }, maxRotation: 0, autoSkip: false }
         },
         y: {
           beginAtZero: true,
-          suggestedMax: 24,
+          suggestedMax: 15,
           grid: { color: 'rgba(255,255,255,0.06)' },
-          ticks: { color: '#8b95a5', font: { size: 11 }, callback: v => `%${v}` }
+          ticks: { color: '#8b95a5', font: { size: 10.5 }, callback: v => `%${v}` }
         }
       }
     }
@@ -1097,66 +1295,78 @@ function highlightChartBar(idx) {
   TENMIN_CHART.update('none');
 }
 
-/* ===== RIGHT COLUMN: CLEAN CALIBRATED DECISION PANEL ===== */
+/* ===== RIGHT COLUMN: ODDS-ALIGNED MATCH FLOW & KADEME FEEDBACK ===== */
 function renderDecisionPanel() {
-  const { match: m, home_tactics: ht, away_tactics: at, corridor_battles: cb, sim_10min } = CURRENT_DETAIL;
-  const mc = sim_10min.mc_summary;
+  const { match: m, home_tactics: ht, away_tactics: at, corridor_battles: cb, defensive_dynamics: dd, summary_tr } = CURRENT_DETAIL;
+  const sim = CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min;
+  const mc = sim.mc_summary;
   const hyb = [m.Hyb1, m.HybX, m.Hyb2];
-  const maxP = Math.max(...hyb);
-  const dcPick = m.dc_pick || (m.Hyb1 >= m.Hyb2 ? '1-0' : '0-2');
-  const dcPct = m.dc_pct != null ? m.dc_pct : (hyb.slice().sort((a,b)=>b-a)[0] + hyb.slice().sort((a,b)=>b-a)[1]);
+  const favIdx = hyb.indexOf(Math.max(...hyb));
+  const dpTot = m.dp_total != null ? m.dp_total : 0;
 
-  // 3-tier calibrated trust scale grounded in 1,809-match backtest
   const box = document.getElementById('verdict-box');
   const tTag = document.getElementById('v-trust-tag');
-  const tBar = document.getElementById('v-trust-bar');
-  let trustMsg = '';
-  if (maxP >= 55) {
+  if (dpTot >= 2.0) {
     box.style.borderColor = 'rgba(34,197,94,0.42)';
     box.style.background = 'linear-gradient(155deg, rgba(34,197,94,0.16), var(--card) 65%)';
-    tTag.className = 'trust-tag tt-high'; tTag.textContent = '● Yüksek Güven';
-    tBar.innerHTML = '<div class="tseg on-high"></div><div class="tseg on-high"></div><div class="tseg on-high"></div>';
-    trustMsg = `Bu güven bandında model geçmişte %68–74 isabet verdi. Net favori öne çıkıyor.`;
-  } else if (maxP >= 45) {
-    box.style.borderColor = 'rgba(234,179,8,0.38)';
-    box.style.background = 'linear-gradient(155deg, rgba(234,179,8,0.13), var(--card) 65%)';
-    tTag.className = 'trust-tag tt-mid'; tTag.textContent = '● Orta Güven';
-    tBar.innerHTML = '<div class="tseg on-mid"></div><div class="tseg on-mid"></div><div class="tseg"></div>';
-    trustMsg = `Hafif avantajlı taraf var (%54–62 bandı); güvenli tercih için ${dcPick} çifte şans öne çıkıyor.`;
+    tTag.className = 'trust-tag tt-high'; tTag.textContent = `▲ Oran Desteği (${dpTot > 0 ? '+' : ''}${dpTot}p)`;
+  } else if (dpTot <= -2.0) {
+    box.style.borderColor = 'rgba(239,68,68,0.42)';
+    box.style.background = 'linear-gradient(155deg, rgba(239,68,68,0.14), var(--card) 65%)';
+    tTag.className = 'trust-tag tt-low'; tTag.textContent = `▼ Oran Gevşemesi (${dpTot}p)`;
   } else {
-    box.style.borderColor = 'rgba(239,68,68,0.38)';
-    box.style.background = 'linear-gradient(155deg, rgba(239,68,68,0.13), var(--card) 65%)';
-    tTag.className = 'trust-tag tt-low'; tTag.textContent = '● Riskli / Dengeli';
-    tBar.innerHTML = '<div class="tseg on-low"></div><div class="tseg"></div><div class="tseg"></div>';
-    trustMsg = `3 ihtimale açık yüksek riskli maç — tekli yerine çifte (${dcPick}) veya kapatma önerilir.`;
+    box.style.borderColor = 'rgba(59,130,246,0.36)';
+    box.style.background = 'linear-gradient(155deg, rgba(59,130,246,0.14), var(--card) 65%)';
+    tTag.className = 'trust-tag tt-mid'; tTag.textContent = `● Dengeli Piyasa`;
   }
 
   document.getElementById('v-head').textContent = humanVerdictHeadline(m);
-  document.getElementById('v-desc').textContent = trustMsg;
+
+  // Live Pinnacle T0 -> T1 & v6.2 Signal Pills
+  const pills = [];
+  if (m.pinnacle_t0 && m.pinnacle_t1) {
+    const o0 = m.pinnacle_t0[favIdx], o1 = m.pinnacle_t1[favIdx];
+    const cls = o1 < o0 - 0.03 ? 'g' : (o1 > o0 + 0.04 ? 'r' : '');
+    pills.push(`<span class="opill ${cls}">Pinnacle: ${o0.toFixed(2)} → ${o1.toFixed(2)}</span>`);
+  }
+  if (m.dfair_ah != null && Math.abs(m.dfair_ah) >= 0.05) {
+    pills.push(`<span class="opill b">ΔAH ${m.dfair_ah > 0 ? '+' : ''}${m.dfair_ah.toFixed(2)}</span>`);
+  }
+  if (m.active_codes && m.active_codes.length) {
+    m.active_codes.slice(0, 2).forEach(c => {
+      const cls = c.includes('STEAM') || c.includes('Değer') ? 'g' : (c.includes('DRIFT') || c.includes('Balon') || c.includes('Şişik') ? 'y' : '');
+      pills.push(`<span class="opill ${cls}">${c}</span>`);
+    });
+  }
+  document.getElementById('v-odds-pills').innerHTML = pills.join('');
+  document.getElementById('v-desc').textContent = summary_tr || m.flow_note_tr || '';
 
   const inj = document.getElementById('v-inj');
   if (m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik')) {
     inj.style.display = 'block';
-    inj.innerHTML = `<b>Kadro Notu:</b> ${m.injury_notes}`;
+    inj.innerHTML = `<b>Kadro & Form:</b> ${m.injury_notes}`;
   } else {
     inj.style.display = 'none';
   }
 
-  const dcBadge = dcPct >= 80
-    ? '<span class="kpi-badge kb-g">Çok Güçlü (~%90)</span>'
-    : (dcPct >= 75 ? '<span class="kpi-badge kb-y">Güvenilir (~%81)</span>' : '<span class="kpi-badge kb-n">Orta Güven</span>');
-  const o25Badge = m.Over25 >= 65
-    ? '<span class="kpi-badge kb-g">Güçlü (~%70)</span>'
-    : '<span class="kpi-badge kb-n">Dengeli</span>';
-  const bttsBadge = '<span class="kpi-badge kb-n">Kalibreli · Zayıf</span>';
+  // User-requested: NO robotic %75 CS tile! Show Match Tempo/Goals + Market Value (p/Q)!
+  const o25Badge = m.Over25 >= 62 ? '<span class="kpi-badge kb-g">Gollü Akış</span>' : '<span class="kpi-badge kb-n">Kontrollü</span>';
+  const bttsBadge = '<span class="kpi-badge kb-n">Kalibreli</span>';
+  let valMain = `%${Math.round(mc.late_goal_75p_pct || 45)}`, valLbl = `75'+ Geç Gol`, valBadge = '<span class="kpi-badge kb-y">Son Çeyrek</span>';
+  if (m.toto_q && m.pq_fav != null) {
+    const qFav = m.toto_q[favIdx];
+    valMain = `${m.pq_fav.toFixed(2)}×`;
+    valLbl = `Halk %${qFav} · Değer`;
+    valBadge = m.pq_fav >= 1.4 ? '<span class="kpi-badge kb-g">Ucuz / Değer</span>' : (m.pq_fav <= 0.72 ? '<span class="kpi-badge kb-y">Halk Şişik</span>' : '<span class="kpi-badge kb-n">Normal</span>');
+  }
 
   document.getElementById('kpi-row3').innerHTML = `
-    <div class="kpi-tile"><div class="kv" style="color:var(--green)">${dcPick} · %${Math.round(dcPct)}</div><div class="kl">Çifte Şans</div>${dcBadge}</div>
     <div class="kpi-tile"><div class="kv" style="color:var(--home-light)">%${Math.round(m.Over25)}</div><div class="kl">2.5 Gol Üstü</div>${o25Badge}</div>
     <div class="kpi-tile"><div class="kv" style="color:var(--text-2)">%${Math.round(mc.btts_pct)}</div><div class="kl">KG Var</div>${bttsBadge}</div>
+    <div class="kpi-tile"><div class="kv" style="color:var(--green)">${valMain}</div><div class="kl">${valLbl}</div>${valBadge}</div>
   `;
 
-  document.getElementById('scores-strip').innerHTML = sim_10min.top_scores.slice(0, 4).map((s, i) =>
+  document.getElementById('scores-strip').innerHTML = sim.top_scores.slice(0, 4).map((s, i) =>
     `<div class="sc-pill ${i===0?'best':''}">${s.score}<span>%${Math.round(s.prob_pct)}</span></div>`
   ).join('');
 
@@ -1164,7 +1374,7 @@ function renderDecisionPanel() {
     ['Topa Sahip Olma', `%${Math.round(ht.stats.possession_pct)}`, `%${Math.round(at.stats.possession_pct)}`, ht.stats.possession_pct, at.stats.possession_pct],
     ['Gol Üretimi (xG)', ht.stats.npxg_for.toFixed(2), at.stats.npxg_for.toFixed(2), ht.stats.npxg_for, at.stats.npxg_for],
     ['Maç Başı Şut', ht.stats.shots_pm.toFixed(1), at.stats.shots_pm.toFixed(1), ht.stats.shots_pm, at.stats.shots_pm],
-    ['Maç Başı Korner', ht.stats.corners_pm.toFixed(1), at.stats.corners_pm.toFixed(1), ht.stats.corners_pm, at.stats.corners_pm],
+    ['Kademe Yükü', `${dd ? dd.home_cover_load : 2} Bölge`, `${dd ? dd.away_cover_load : 2} Bölge`, (dd ? dd.home_cover_load : 2) + 0.5, (dd ? dd.away_cover_load : 2) + 0.5],
   ];
   document.getElementById('right-stats').innerHTML = rows.map(([lbl, hv, av, hn, an]) => {
     const hp = (100 * hn / Math.max(hn + an, 0.01)).toFixed(1);
@@ -1187,6 +1397,22 @@ function renderDecisionPanel() {
         <div class="stat-bar"><div class="sb-h" style="width:${hp}%"></div><div class="sb-a" style="width:${(100-hp).toFixed(1)}%"></div></div>
       </div>`;
   }).join('');
+
+  // New Kademe (1v1 & 2v1 Cover) interactive breakdown tab!
+  const kEl = document.getElementById('right-kademe');
+  if (kEl && dd && dd.duels) {
+    kEl.innerHTML = dd.duels.map(dl => {
+      const aCol = dl.att_side === 'home' ? 'var(--home-light)' : 'var(--away-light)';
+      return `
+        <div class="kademe-item" onclick="pinPlayer('${dl.att_side}',${dl.att_idx})">
+          <div class="kademe-hdr">
+            <span><b style="color:${aCol}">${dl.att_name}</b> (${dl.att_1v1}) vs ${dl.def_name} (${dl.def_duel})</span>
+            <span class="kbadge ${dl.needs_cover ? 'cov' : 'one'}">${dl.rule_tag}</span>
+          </div>
+          <div class="kademe-sub">${dl.needs_cover && dl.cover_name ? `Kademe: <b>${dl.cover_name}</b> (${dl.cover_role}) 2v1 desteğe kayar` : `Tek savunmacı yeterli — merkez kapalı kalır`}</div>
+        </div>`;
+    }).join('');
+  }
 }
 
 /* ===== SPOR TOTO INTERACTIVE PRIORITY & COST OPTIMIZER ===== */
@@ -1242,7 +1468,7 @@ async function runTotoOpt() {
     const ord = [0, 1, 2].sort((a, b) => hyb[b] - hyb[a]);
     const top2 = [ord[0], ord[1]].sort((a, b) => a - b).map(i => labels[i]).join('-');
     return {
-      no: m.no, lg: m.league === 'eng.1' ? 'PL' : 'BEL',
+      no: m.no, lg: m.league === 'eng.1' ? 'PL' : (m.league === 'por.1' ? 'POR' : (m.league === 'eng.2' ? 'CH' : 'BEL')),
       home: m.home, away: m.away, hyb, mkt,
       tek: labels[ord[0]], cifte: top2,
       p1: hyb[ord[0]], p2: hyb[ord[0]] + hyb[ord[1]],
@@ -1253,16 +1479,17 @@ async function runTotoOpt() {
   byRisk.forEach((r, idx) => { r.prio = idx + 1; });
   TOTO_ROWS = tmp;
 
+  const makeMixed = (n3, n2) => TOTO_ROWS.map(r => (r.prio <= n3 ? 3 : (r.prio <= n3 + n2 ? 2 : 1)));
   TOTO_PRESETS = [
-    { id:'p1',    label:'Tekli Banko',   ch: makePresetCh(0, 1) },
-    { id:'p16',   label:'4 Çifte',       ch: makePresetCh(4, 2) },
-    { id:'p64',   label:'6 Çifte',       ch: makePresetCh(6, 2) },
-    { id:'p128',  label:'7 Çifte',       ch: makePresetCh(7, 2) },
-    { id:'p243',  label:'★ En Optimum',  ch: makePresetCh(5, 3), best: true },
-    { id:'p729',  label:'6 Kapalı',      ch: makePresetCh(6, 3) },
-    { id:'p2187', label:'7 Kapalı Max',  ch: makePresetCh(7, 3) },
+    { id:'p40',  label:'40 TL Mini',      ch: makeMixed(0, 2) },
+    { id:'p80',  label:'80 TL 3Ç',        ch: makeMixed(0, 3) },
+    { id:'p120', label:'120 TL 1K+2Ç',    ch: makeMixed(1, 2) },
+    { id:'p240', label:'240 TL 1K+3Ç',    ch: makeMixed(1, 3) },
+    { id:'p270', label:'★ 270 TL (3K)',   ch: makeMixed(3, 0), best: true },
+    { id:'p480', label:'480 TL 1K+4Ç',    ch: makeMixed(1, 4) },
+    { id:'p729', label:'6 Kapalı',        ch: makeMixed(6, 0) },
   ];
-  TOTO_ACTIVE_PRESET = 'p243';
+  TOTO_ACTIVE_PRESET = 'p270';
   TOTO_CH = [...TOTO_PRESETS[4].ch];
   renderTotoAll();
 }
