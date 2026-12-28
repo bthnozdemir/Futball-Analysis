@@ -1074,7 +1074,7 @@
 
   <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son oran, kadro ve model güncellemelerini gör">
     <span class="update-dot"></span>
-    <span id="hdr-update-txt">Son güncelleme 18:40</span>
+    <span id="hdr-update-txt">Son güncelleme 19:05</span>
   </button>
 </header>
 
@@ -2335,22 +2335,61 @@ function updatePitchForInterval(idx) {
     zoneGlow.setAttribute('opacity', '0.85');
   }
 
+  // Pick a wing/midfield creator on the attacking side to physically run the flank & deliver the pass!
+  const attNodes = LAST_FORMATION_NODES.filter(n => n.side === st.attSide && n.p.slot_line !== 'GK' && n.p.name !== st.shooter.name);
+  let creatorNode = null, bestDist = 1e9;
+  attNodes.forEach(n => {
+    const rawX = n.side === 'home' ? n.p.x_m : (105 - n.p.x_m);
+    const rawY = n.side === 'home' ? n.p.y_m : (68 - n.p.y_m);
+    const d = Math.hypot(rawX - st.wingX, rawY - st.wingY);
+    if (d < bestDist) { bestDist = d; creatorNode = n; }
+  });
+
+  // Full-field 105x68m dynamic movement during simulation: BOTH teams spread across the ENTIRE pitch!
   const moveNodes = (stage) => {
-    const phase = idx * 1.3 + stage * 0.85;
+    const phase = idx * 1.3 + stage * 0.9;
+    const dir = isHomeAtt ? 1 : -1;
     LAST_FORMATION_NODES.forEach(n => {
-      const rx = (n.p.zone_rx_m || 10) * 0.25, ry = (n.p.zone_ry_m || 8) * 0.25;
-      const dxM = n.p.slot_line === 'GK' ? 0 : Math.sin(phase + n.idx * 1.7) * rx + shift * (n.p.slot_line === 'ATT' ? 1.15 : 0.75);
-      const dyM = n.p.slot_line === 'GK' ? Math.sin(phase) * 1.5 : Math.cos(phase + n.idx * 2.1) * ry;
-      const fx = Math.max(5, Math.min(100, n.fx + dxM));
-      const fy = Math.max(5, Math.min(63, n.fy + dyM));
+      const isH = n.side === 'home';
+      const isAttTeam = n.side === st.attSide;
+      const isShooter = isAttTeam && n.p.name === st.shooter.name;
+      const isCreator = creatorNode && n.side === creatorNode.side && n.idx === creatorNode.idx;
+
+      // Start from TRUE full-field tactical coordinates (not compressed half-field!)
+      let fx = isH ? n.p.x_m : (105.0 - n.p.x_m);
+      let fy = isH ? n.p.y_m : (68.0 - n.p.y_m);
+      const rx = (n.p.zone_rx_m || 10) * 0.22, ry = (n.p.zone_ry_m || 8) * 0.22;
+
+      if (n.p.slot_line === 'GK') {
+        fx = isH ? (isHomeAtt ? 15 : 6.5) : (isHomeAtt ? 98.5 : 90);
+        fy = 34 + Math.sin(phase) * 2.2;
+      } else if (isShooter) {
+        // Shooter surges from attacking pocket directly into the box shot coordinate!
+        const t = stage === 0 ? 0.55 : 1.0;
+        fx = fx * (1 - t) + st.boxX * t;
+        fy = fy * (1 - t) + st.boxY * t;
+      } else if (isCreator) {
+        // Wing/midfield creator sprints to the flank/pocket entry point to deliver the pass!
+        const t = stage === 0 ? 0.85 : 0.95;
+        fx = fx * (1 - t) + st.wingX * t;
+        fy = fy * (1 - t) + st.wingY * t;
+      } else {
+        // Organic full-field team block shift: attackers push high into opponent half, defenders drop & compact!
+        const lineAdv = n.p.slot_line === 'ATT' ? 16 : (n.p.slot_line === 'MID' ? 14 : 11);
+        const shiftM = dir * (lineAdv + stage * 5.0);
+        const yPull = (st.wingY - fy) * (isAttTeam ? 0.16 : 0.22);
+        fx += shiftM + Math.sin(phase + n.idx * 1.7) * rx;
+        fy += yPull + Math.cos(phase + n.idx * 2.1) * ry;
+      }
+
+      fx = Math.max(5.5, Math.min(99.5, fx));
+      fy = Math.max(5.5, Math.min(62.5, fy));
       const [px, py] = fieldToPx(fx, fy, G);
       const el = document.getElementById(`pl-${n.side}-${n.idx}`);
       if (el) {
         el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
-        const isShooter = n.side === st.attSide && n.p.name === st.shooter.name;
-        const isAttHelper = n.side === st.attSide && Math.hypot(fx - st.wingX, fy - st.wingY) < 28;
-        const isDefResponder = n.side !== st.attSide && (n.p.slot_line === 'GK' || Math.hypot(fx - st.boxX, fy - st.boxY) < 26);
-        el.classList.toggle('lit', isShooter || isAttHelper || isDefResponder);
+        const isDefResponder = !isAttTeam && (n.p.slot_line === 'GK' || Math.hypot(fx - st.boxX, fy - st.boxY) < 22);
+        el.classList.toggle('lit', isShooter || isCreator || isDefResponder);
       }
     });
   };
