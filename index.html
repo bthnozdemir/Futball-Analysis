@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>SahaIQ — Futbol Analiz & Akıllı Spor Toto Kuponu</title>
+<title>ICTUS — Predictive Football · Precision in Every Play</title>
 <meta name="theme-color" content="#FFFFFF" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -272,7 +272,9 @@
     background: var(--pitch); color: var(--ink-inverse);
     display: grid; place-items: center; flex-shrink: 0;
   }
-  .brand-name { font-size: var(--t-20); font-weight: 700; letter-spacing: -0.02em; }
+  .brand-txt { display: flex; align-items: baseline; gap: var(--s2); }
+  .brand-name { font-size: var(--t-20); font-weight: 700; letter-spacing: 0.06em; }
+  .brand-sub { font-size: var(--t-12); font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
   .hdr-update {
     border: none; background: transparent; color: var(--muted);
     font-size: var(--t-12); font-weight: 600;
@@ -294,27 +296,45 @@
   .view.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* ===== 7. VIEW 1: MATCH ANALYSIS (280px | 1fr | 320px, GAP 16px) ===== */
+  /* ===== 7. VIEW 1: MATCH ANALYSIS (ZERO-SCROLL DESKTOP COCKPIT: 332px | 1fr | 368px) ===== */
+  @media (min-width: 961px) {
+    body.view-cockpit { height: 100vh; overflow: hidden; }
+    body.view-cockpit main {
+      height: calc(100vh - 56px); min-height: 0;
+      padding: var(--s3); overflow: hidden;
+    }
+    body.view-cockpit #view-cockpit { height: 100%; }
+    body.view-cockpit footer { display: none; }
+  }
+
   .cockpit {
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr) 320px;
-    gap: var(--s4);
-    align-items: start;
+    grid-template-columns: 332px minmax(0, 1fr) 368px;
+    gap: var(--s3);
+    height: 100%;
+    align-items: stretch;
   }
-  .cockpit > * { min-width: 0; }
+  .cockpit > * { min-width: 0; min-height: 0; }
 
-  /* LEFT MATCH LIST (CLEAN DIVIDER ROWS, NO BOX CARDS, NO COLORED BADGES) */
-  .match-rail { position: sticky; top: 72px; max-height: calc(100vh - 88px); }
+  /* LEFT MATCH LIST (CLEAN DIVIDER ROWS, INTERNAL SCROLL, COMPACT ICTUS FOOTER) */
+  .match-rail { height: 100%; max-height: 100%; }
+  .rail-foot {
+    padding: var(--s2) var(--s3);
+    border-top: 1px solid var(--line);
+    font-size: var(--t-12); color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
   .rail-filter { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
-  .match-rows { display: flex; flex-direction: column; }
+  .match-rows { display: flex; flex-direction: column; flex: 1; }
   .mrow {
     width: 100%; border: none; background: transparent; text-align: left;
-    padding: var(--s3) var(--s4);
+    padding: var(--s2) var(--s3);
     border-bottom: 1px solid var(--line);
     border-left: 3px solid transparent;
     cursor: pointer;
     display: grid; grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center; gap: var(--s3);
+    align-items: center; gap: var(--s2);
     transition: background-color .14s var(--ease);
   }
   .mrow:last-child { border-bottom: none; }
@@ -332,23 +352,23 @@
   }
   .mrow-probs .fav { font-weight: 700; color: var(--ink); }
 
-  /* CENTER STAGE */
-  .center-stack { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+  /* CENTER STAGE — FITS 100% ABOVE THE FOLD ON DESKTOP (HERO + FULL PITCH + GOL TEMPOSU) */
+  .center-stack { display: flex; flex-direction: column; gap: var(--s3); height: 100%; min-width: 0; min-height: 0; }
 
-  /* MATCH HEADER */
-  .match-hero { padding: var(--s5); gap: var(--s4); }
+  /* COMPACT MATCH HEADER */
+  .match-hero { padding: var(--s3) var(--s4); gap: var(--s2); flex-shrink: 0; }
   .hero-top {
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center; gap: var(--s4);
+    align-items: center; gap: var(--s3);
   }
-  .hero-team { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+  .hero-team { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
   .hero-team.away { align-items: flex-end; text-align: right; }
   .hero-tname-row { display: flex; align-items: center; gap: var(--s2); min-width: 0; max-width: 100%; }
   .team-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
   .team-swatch.h { background: var(--home); }
   .team-swatch.a { background: var(--away); }
   .hero-tname {
-    font-size: var(--t-28); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--ink);
+    font-size: var(--t-20); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--ink);
     overflow-wrap: break-word;
   }
   .hero-meta-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
@@ -364,11 +384,11 @@
   .hero-form-txt { font-size: var(--t-12); color: var(--muted); font-weight: 600; }
 
   .hero-center { text-align: center; padding: 0 var(--s2); flex-shrink: 0; }
-  .hero-score { font-size: var(--t-40); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); }
-  .hero-xg { font-size: var(--t-14); color: var(--muted); margin-top: var(--s1); }
+  .hero-score { font-size: var(--t-28); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); }
+  .hero-xg { font-size: var(--t-12); color: var(--muted); margin-top: 2px; }
 
   /* 8px Flat Probability Bar + Labels ABOVE Bar */
-  .prob-block { display: flex; flex-direction: column; gap: var(--s2); }
+  .prob-block { display: flex; flex-direction: column; gap: var(--s1); }
   .prob-top-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
   .prob-labels { display: flex; align-items: center; gap: var(--s4); font-size: var(--t-14); flex-wrap: wrap; }
   .plbl { display: inline-flex; align-items: center; gap: var(--s2); }
@@ -387,34 +407,41 @@
 
   .hero-foot {
     display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
-    padding-top: var(--s3); border-top: 1px solid var(--line); flex-wrap: wrap;
+    padding-top: var(--s2); border-top: 1px solid var(--line); flex-wrap: wrap;
   }
-  .hero-verdict { font-size: var(--t-14); color: var(--muted); }
+  .hero-verdict { font-size: var(--t-12); color: var(--muted); }
   .hero-verdict strong { color: var(--ink); font-weight: 600; }
   .hero-btns { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 
-  /* TACTICAL PITCH PANEL (FLAT --pitch GREEN, FULL WIDTH, ZERO SIDE BANNERS, ZERO COLLISIONS) */
+  /* TACTICAL PITCH PANEL (FLUID FIT — 100% VISIBLE ABOVE THE FOLD, ZERO SCROLL!) */
+  .pitch-panel { flex: 1 1 0; min-height: 0; overflow: hidden; }
   .pitch-toolbar {
-    padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line);
+    padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line);
     display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap;
+    flex-shrink: 0;
   }
   .pitch-ctrls { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
   .pitch-status { font-size: var(--t-12); color: var(--muted); font-weight: 600; }
 
   .pitch-body {
     position: relative; width: 100%;
+    flex: 1 1 0; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
     background: var(--pitch);
     border-radius: 0 0 var(--r-panel) var(--r-panel);
     overflow: hidden;
   }
-  .pitch-svg { width: 100%; height: auto; display: block; user-select: none; }
+  .pitch-svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: block; user-select: none; }
 
-  .pnode { transition: transform .65s var(--ease); cursor: pointer; }
+  .pnode { transition: transform .65s var(--ease), opacity .28s var(--ease); cursor: pointer; }
   .pnode:hover .pdot { stroke-width: 3; }
   .pnode.selected .pdot { stroke-width: 3.5; }
+  /* Spotlight mode during playback / active 5-min window: dim inactive players, light up action zone */
+  .pitch-body.is-playing .pnode { opacity: 0.34; }
+  .pitch-body.is-playing .pnode.lit { opacity: 1; }
   .ball-node { transition: transform .4s var(--ease), opacity .22s ease; pointer-events: none; }
   .anim-line { transition: all .65s var(--ease); pointer-events: none; }
-  #ov-pass-trail, #ov-shot-line, #ov-wing-run, #zone-hover, #player-duel-layer { transition: opacity .24s ease; pointer-events: none; }
+  #ov-zone-glow, #ov-pass-trail, #ov-shot-line, #ov-wing-run, #zone-hover, #player-duel-layer { transition: opacity .28s var(--ease), x .35s var(--ease), y .35s var(--ease); pointer-events: none; }
 
   /* Floating xG / Goal Callout (Clean White Pill, Zero Emoji) */
   .xg-pop {
@@ -466,13 +493,15 @@
   .pc-fill { height: 100%; background: var(--ink); }
   .pc-note { font-size: var(--t-12); color: var(--ink); padding: var(--s2) var(--s3); border-radius: var(--r-cell); background: var(--surface-subtle); border-left: 3px solid var(--ink); }
 
-  /* 5-MIN GOAL TEMPO CHART (MIN HEIGHT 160px, 12px AXIS, EVERY 15 MIN LABEL) */
-  .chart-box { height: 176px; padding: var(--s3) var(--s4) var(--s4); position: relative; }
+  /* 5-MIN GOAL TEMPO CHART (ALWAYS VISIBLE WITHOUT SCROLLING ON DESKTOP!) */
+  .tempo-panel { flex-shrink: 0; }
+  .tempo-panel .panel-hd { padding: var(--s2) var(--s4); }
+  .chart-box { height: 164px; padding: var(--s2) var(--s4) var(--s2); position: relative; }
   .chart-legend { display: inline-flex; align-items: center; gap: var(--s4); font-size: var(--t-12); color: var(--muted); }
 
-  /* RIGHT COLUMN: SINGLE WHITE PANEL WITH CLEAN 1px DIVIDERS (NO NESTED CARDS!) */
-  .right-panel { position: sticky; top: 72px; max-height: calc(100vh - 88px); }
-  .rsec { padding: var(--s4); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s3); }
+  /* RIGHT COLUMN: SINGLE WHITE PANEL WITH CLEAN 1px DIVIDERS (INTERNAL SCROLL) */
+  .right-panel { height: 100%; max-height: 100%; }
+  .rsec { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s2); }
   .rsec:last-child { border-bottom: none; }
   .rsec-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
   .rsec-title { font-size: var(--t-16); font-weight: 600; color: var(--ink); }
@@ -690,10 +719,9 @@
   .mob-match-picker { display: none; }
 
   /* ===== 10. RESPONSIVE BREAKPOINTS (1366px & 390px MOBILE) ===== */
-  @media (max-width: 1440px) {
-    .cockpit { grid-template-columns: 256px minmax(0, 1fr) 304px; gap: var(--s3); }
-    .hero-tname { font-size: var(--t-20); }
-    .hero-score { font-size: var(--t-28); }
+  @media (max-width: 1440px) and (min-width: 961px) {
+    .cockpit { grid-template-columns: 286px minmax(0, 1fr) 326px; gap: var(--s2); }
+    .center-stack { gap: var(--s2); }
     .toto-tbl thead th, .toto-tbl tbody td { padding: var(--s1) var(--s1); }
     .toto-tbl thead th.th-left, .toto-tbl tbody td.td-left { padding-left: var(--s3); }
     .pick-grp { grid-template-columns: repeat(3, 28px); gap: 3px; }
@@ -701,9 +729,22 @@
     .tri-nums { grid-template-columns: repeat(3, 28px); }
   }
 
+  @media (max-height: 820px) and (min-width: 961px) {
+    body.view-cockpit main { padding: var(--s2) var(--s3); }
+    .match-hero { padding: var(--s2) var(--s3); gap: var(--s1); }
+    .hero-score { font-size: var(--t-20); }
+    .hero-tname { font-size: var(--t-16); }
+    .hero-foot { padding-top: var(--s1); }
+    .pitch-toolbar { padding: var(--s1) var(--s3); }
+    .tempo-panel .panel-hd { padding: var(--s1) var(--s3); }
+    .chart-box { height: 124px; padding: var(--s1) var(--s3); }
+    .rsec { padding: var(--s2) var(--s3); }
+  }
+
   @media (max-width: 960px) {
     header { height: 52px; padding: 0 var(--s3); }
     .hdr-nav { display: none; }
+    .brand-sub { display: none; }
     main { padding: var(--s2) var(--s3); padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-width: 100vw; overflow-x: clip; }
     footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
@@ -728,14 +769,17 @@
     .mob-nbtn.active { color: var(--ink); font-weight: 700; }
 
     /* Mobile Match Analysis Layout — strictly constrained to 100% viewport width */
-    .cockpit { display: block; width: 100%; max-width: 100%; }
-    .match-rail { position: static; max-height: none; display: none; width: 100%; max-width: 100%; }
+    .cockpit { display: block; height: auto; width: 100%; max-width: 100%; }
+    .match-rail { position: static; height: auto; max-height: none; display: none; width: 100%; max-width: 100%; }
     body.mob-list-open .match-rail { display: flex; }
     body.mob-list-open .center-stack, body.mob-list-open .right-panel { display: none; }
-    .center-stack { display: flex; flex-direction: column; gap: var(--s3); width: 100%; max-width: 100%; min-width: 0; }
-    .right-panel { position: static; max-height: none; width: 100%; max-width: 100%; margin-top: var(--s3); }
+    .center-stack { display: flex; flex-direction: column; height: auto; gap: var(--s3); width: 100%; max-width: 100%; min-width: 0; }
+    .right-panel { position: static; height: auto; max-height: none; width: 100%; max-width: 100%; margin-top: var(--s3); }
     .panel { width: 100%; max-width: 100%; }
-    .pitch-body, .pitch-svg { width: 100%; max-width: 100%; }
+    .pitch-panel { flex: none; }
+    .pitch-body { flex: none; display: block; width: 100%; max-width: 100%; }
+    .pitch-svg { width: 100%; height: auto; max-width: 100%; max-height: none; }
+    .chart-box { height: 164px; }
 
     .mob-match-picker {
       display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: var(--s1);
@@ -839,14 +883,14 @@
   }
 </style>
 </head>
-<body>
+<body class="view-cockpit">
 
 <!-- INITIAL LOADER (UNIFIED SYSTEM) -->
 <div id="app-loader" class="overlay-mask show">
   <div class="state-card">
     <div class="spinner"></div>
-    <div class="state-title">SahaIQ</div>
-    <div class="state-sub">Maç verileri ve kupon motoru hazırlanıyor</div>
+    <div class="state-title">ICTUS</div>
+    <div class="state-sub">Predictive Football · Precision in Every Play.</div>
   </div>
 </div>
 
@@ -859,18 +903,24 @@
   </div>
 </div>
 
-<!-- HEADER (56px WHITE, SINGLE SEGMENTED NAV) -->
+<!-- HEADER (56px WHITE, ICTUS BRAND + SINGLE SEGMENTED NAV) -->
 <header>
   <div class="hdr-left">
-    <button class="brand" onclick="switchView('cockpit')" aria-label="SahaIQ Ana Sayfa">
+    <button class="brand" onclick="switchView('cockpit')" aria-label="ICTUS Ana Sayfa">
       <span class="brand-mark">
-        <svg width="18" height="18" viewBox="0 0 36 36" fill="none">
-          <rect x="4" y="7" width="28" height="22" rx="3" stroke="currentColor" stroke-width="2.5"/>
-          <line x1="18" y1="7" x2="18" y2="29" stroke="currentColor" stroke-width="2"/>
-          <circle cx="18" cy="18" r="5" stroke="currentColor" stroke-width="2"/>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/>
+          <line x1="12" y1="2" x2="12" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <line x1="12" y1="17" x2="12" y2="22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2" y1="12" x2="7" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <line x1="17" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
         </svg>
       </span>
-      <span class="brand-name">SahaIQ</span>
+      <span class="brand-txt">
+        <span class="brand-name">ICTUS</span>
+        <span class="brand-sub">Predictive Football</span>
+      </span>
     </button>
 
     <div class="seg hdr-nav" role="tablist">
@@ -906,6 +956,10 @@
           </div>
         </div>
         <div id="match-list" class="match-rows scroll-y"></div>
+        <div class="rail-foot">
+          <span>Precision in Every Play.</span>
+          <span>28 · 1903</span>
+        </div>
       </aside>
 
       <!-- CENTER COLUMN: HERO + FULL-WIDTH PITCH + 5-MIN TEMPO -->
@@ -937,8 +991,8 @@
           </div>
         </div>
 
-        <!-- TACTICAL PITCH (FLAT GREEN, ZERO OVERLAPS, ZERO SIDE BANNERS) -->
-        <div class="panel">
+        <!-- TACTICAL PITCH (FLUID FIT — 100% VISIBLE ABOVE THE FOLD) -->
+        <div class="panel pitch-panel">
           <div class="pitch-toolbar">
             <div class="pitch-ctrls">
               <button id="flow-btn" class="btn btn-primary btn-sm" onclick="toggleFlow()"><span class="ms">play_arrow</span> Oynat</button>
@@ -956,17 +1010,17 @@
             </div>
           </div>
 
-          <div class="pitch-body" onclick="if(event.target.id==='pitch-svg' || event.target.tagName==='rect') clearPlayerSelection()">
+          <div id="pitch-body" class="pitch-body" onclick="if(event.target.id==='pitch-svg' || event.target.tagName==='rect') clearPlayerSelection()">
             <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1050 680" preserveAspectRatio="xMidYMid meet"></svg>
             <div id="xg-pop" class="xg-pop"></div>
             <div id="player-card" class="player-card"></div>
           </div>
         </div>
 
-        <!-- 5-MINUTE GOAL TEMPO CHART (>=160px, 12px LABELS EVERY 15 MIN) -->
-        <div class="panel">
+        <!-- 5-MINUTE GOAL TEMPO CHART (ALWAYS VISIBLE BELOW PITCH WITH ZERO SCROLL) -->
+        <div class="panel tempo-panel">
           <div class="panel-hd">
-            <span class="panel-title">Gol Temposu (5 dk dilimler)</span>
+            <span class="panel-title">Gol Temposu (5 dk · dilime tıkla)</span>
             <div class="chart-legend">
               <span class="plbl"><span class="pdot h"></span><span id="leg-h">Ev</span></span>
               <span class="plbl"><span class="pdot a"></span><span id="leg-a">Dep</span></span>
@@ -1097,7 +1151,7 @@
   </section>
 </main>
 
-<footer>SahaIQ · 25. Hafta Futbol Analiz ve Spor Toto Stüdyosu · 28 · 1903</footer>
+<footer>ICTUS · Predictive Football · Precision in Every Play. · 28 · 1903</footer>
 
 <!-- UNIFIED MODAL (MAÇ ÖZETİ / KADRO / SON GÜNCELLEME) -->
 <div id="info-modal" class="overlay-mask" onclick="if(event.target.id==='info-modal') closeInfoModal()">
@@ -1234,6 +1288,7 @@ document.addEventListener('click', e => {
 /* ===== NAVIGATION & MODALS ===== */
 function switchView(name) {
   document.body.classList.remove('mob-list-open');
+  document.body.classList.toggle('view-cockpit', name === 'cockpit');
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.hdr-nav .seg-btn, .mob-nbtn').forEach(b => b.classList.remove('active'));
   const v = document.getElementById('view-' + name);
@@ -1687,7 +1742,8 @@ function buildPitchSVG() {
     s += `<rect x="${G.X1-52}" y="${G.H/2-86}" width="52" height="172" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
   }
 
-  // Subtle layers: roaming zone (only on selected player) + attack trails (only during Oynat!)
+  // Subtle layers: active attack corridor spotlight + roaming zone + attack trails (only during Oynat / active slice!)
+  s += `<rect id="ov-zone-glow" x="0" y="0" width="0" height="0" rx="8" fill="${cZone}" stroke="${cInv}" stroke-width="1.5" stroke-dasharray="6 4" opacity="0"/>`;
   s += `<ellipse id="zone-hover" cx="${G.W/2}" cy="${G.H/2}" rx="68" ry="48" fill="${cZone}" stroke="${cInv}" stroke-width="1.5" stroke-dasharray="5 4" opacity="0"/>`;
   s += `<path id="ov-wing-run" d="" fill="none" stroke="${cInv}" stroke-width="2.2" stroke-dasharray="5 5" opacity="0"/>`;
   s += `<path id="ov-pass-trail" d="" fill="none" stroke="${cInv}" stroke-width="2.6" stroke-dasharray="6 4" marker-end="url(#mArr)" opacity="0"/>`;
@@ -1933,11 +1989,16 @@ function selectInterval(idx) {
 
 function resetPitch() {
   clearSubTimers();
+  const pb = document.getElementById('pitch-body');
+  if (pb) pb.classList.remove('is-playing');
   LAST_FORMATION_NODES.forEach(n => {
     const el = document.getElementById(`pl-${n.side}-${n.idx}`);
-    if (el) el.style.transform = `translate(${n.x.toFixed(1)}px,${n.y.toFixed(1)}px)`;
+    if (el) {
+      el.style.transform = `translate(${n.x.toFixed(1)}px,${n.y.toFixed(1)}px)`;
+      el.classList.remove('lit');
+    }
   });
-  ['ball-token', 'ov-wing-run', 'ov-pass-trail', 'ov-shot-line'].forEach(id => {
+  ['ball-token', 'ov-zone-glow', 'ov-wing-run', 'ov-pass-trail', 'ov-shot-line'].forEach(id => {
     const e = document.getElementById(id); if (e) e.setAttribute('opacity', '0');
   });
   document.getElementById('xg-pop').classList.remove('show', 'goal');
@@ -1955,6 +2016,24 @@ function updatePitchForInterval(idx) {
 
   const isHomeAtt = st.attSide === 'home';
   const shift = isHomeAtt ? 12 : -12;
+
+  // Spotlight ONLY the active corridor zone & involved players; dim rest of pitch smoothly
+  const pb = document.getElementById('pitch-body');
+  if (pb) pb.classList.add('is-playing');
+  const zoneGlow = document.getElementById('ov-zone-glow');
+  if (zoneGlow) {
+    const xLo = isHomeAtt ? 52.5 : 0, xHi = isHomeAtt ? 105 : 52.5;
+    const yLo = st.lane === 'LEFT' ? (isHomeAtt ? 0 : 45.3) : (st.lane === 'RIGHT' ? (isHomeAtt ? 45.3 : 0) : 20);
+    const yHi = st.lane === 'LEFT' ? (isHomeAtt ? 22.7 : 68) : (st.lane === 'RIGHT' ? (isHomeAtt ? 68 : 22.7) : 48);
+    const [p1x, p1y] = fieldToPx(xLo, yLo, G);
+    const [p2x, p2y] = fieldToPx(xHi, yHi, G);
+    zoneGlow.setAttribute('x', Math.min(p1x, p2x).toFixed(1));
+    zoneGlow.setAttribute('y', Math.min(p1y, p2y).toFixed(1));
+    zoneGlow.setAttribute('width', Math.abs(p2x - p1x).toFixed(1));
+    zoneGlow.setAttribute('height', Math.abs(p2y - p1y).toFixed(1));
+    zoneGlow.setAttribute('opacity', '0.85');
+  }
+
   const moveNodes = (stage) => {
     const phase = idx * 1.3 + stage * 0.85;
     LAST_FORMATION_NODES.forEach(n => {
@@ -1965,7 +2044,13 @@ function updatePitchForInterval(idx) {
       const fy = Math.max(5, Math.min(63, n.fy + dyM));
       const [px, py] = fieldToPx(fx, fy, G);
       const el = document.getElementById(`pl-${n.side}-${n.idx}`);
-      if (el) el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+      if (el) {
+        el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+        const isShooter = n.side === st.attSide && n.p.name === st.shooter.name;
+        const isAttHelper = n.side === st.attSide && Math.hypot(fx - st.wingX, fy - st.wingY) < 28;
+        const isDefResponder = n.side !== st.attSide && (n.p.slot_line === 'GK' || Math.hypot(fx - st.boxX, fy - st.boxY) < 26);
+        el.classList.toggle('lit', isShooter || isAttHelper || isDefResponder);
+      }
     });
   };
 
