@@ -28,12 +28,25 @@
     --away-tint: #FFF3EE;
     --draw: #C9D1CD;
     --pitch: #2F6B47;
-    --pitch-line: rgba(255, 255, 255, 0.56);
+    --pitch-line: rgba(255, 255, 255, 0.62);
     --pitch-zone: rgba(255, 255, 255, 0.22);
     --pitch-pill: rgba(20, 32, 27, 0.86);
     --kademe-h: rgba(29, 78, 216, 0.30);
     --kademe-a: rgba(194, 65, 12, 0.30);
     --kademe-stroke: rgba(255, 255, 255, 0.88);
+
+    --stad-outer: #E8ECEA;
+    --stad-roof: #F7F9F8;
+    --stad-roof-rib: #C8D1CD;
+    --stad-tier-b: #18211E;
+    --stad-tier-a: #27342F;
+    --stad-concourse: #DDE3E0;
+    --stad-seat-light: rgba(255, 255, 255, 0.22);
+    --stad-seat-aisle: rgba(255, 255, 255, 0.48);
+    --stad-apron: #235437;
+    --stad-led-bg: #121C18;
+    --stad-led-gold: #D49B2A;
+    --stad-goal-net: rgba(255, 255, 255, 0.26);
 
     --good: #15803D;
     --good-tint: #ECFDF3;
@@ -398,7 +411,12 @@
 
   .hero-center { text-align: center; padding: 0 var(--s2); flex-shrink: 0; }
   .hero-score { font-size: var(--t-28); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); }
-  .hero-xg { font-size: var(--t-12); color: var(--muted); margin-top: 2px; }
+  .hero-xg {
+    font-size: var(--t-12); color: var(--muted); margin-top: 2px;
+    display: inline-flex; align-items: baseline; justify-content: center; gap: 4px;
+    white-space: nowrap;
+  }
+  .hero-xg .xg-val { font-weight: 600; color: var(--ink); white-space: nowrap; }
 
   /* 8px Flat Probability Bar + Labels ABOVE Bar */
   .prob-block { display: flex; flex-direction: column; gap: var(--s1); }
@@ -443,8 +461,9 @@
     white-space: nowrap;
   }
   .hero-btns { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; flex-shrink: 0; }
+  .hero-act-btn { height: 36px; padding: 0 var(--s4); font-size: var(--t-14); font-weight: 600; gap: var(--s2); }
 
-  /* TACTICAL PITCH PANEL (FLUID FIT + EDITORIAL SPONSOR BOARDS ON WIDE DESKTOP) */
+  /* TACTICAL PITCH PANEL (2D ARCHITECTURAL STADIUM + PERIMETER BOARDS) */
   .pitch-panel { flex: 1 1 0; min-height: 0; overflow: hidden; }
   .pitch-toolbar {
     padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line);
@@ -456,46 +475,17 @@
 
   .pitch-stage {
     flex: 1 1 0; min-height: 0;
-    display: grid; grid-template-columns: 152px minmax(0, 1fr) 152px;
-    background: var(--pitch);
+    display: flex; align-items: stretch; justify-content: center;
+    background: var(--stad-outer);
     border-radius: 0 0 var(--r-panel) var(--r-panel);
     overflow: hidden;
   }
-  .sp-board {
-    background: var(--surface-subtle);
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: var(--s4) var(--s2); text-align: center; gap: var(--s2);
-    user-select: none; min-width: 0;
-  }
-  .sp-board.sp-left { border-right: 1px solid var(--line); }
-  .sp-board.sp-right { border-left: 1px solid var(--line); }
-  .sp-tag { font-size: var(--t-12); font-weight: 600; color: var(--muted); }
-  .sp-emblem {
-    width: 44px; height: 44px; border-radius: var(--r-panel);
-    display: grid; place-items: center; border: 1px solid var(--line-strong);
-    background: var(--surface); color: var(--ink); flex-shrink: 0;
-  }
-  .sp-board.sp-left .sp-emblem { color: var(--warn); border-color: var(--warn); background: var(--warn-tint); }
-  .sp-board.sp-right .sp-emblem { color: var(--ink); border-color: var(--ink); background: var(--surface); }
-  .sp-brand { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
-  .sp-name { font-size: var(--t-14); font-weight: 700; color: var(--ink); line-height: 1.2; }
-  .sp-desc { font-size: var(--t-12); color: var(--muted); line-height: 1.3; }
-  .sp-code {
-    font-size: var(--t-14); font-weight: 700; letter-spacing: 0.06em;
-    padding: 2px var(--s2); border-radius: var(--r-cell);
-    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
-  }
-  .sp-stripe {
-    width: 36px; height: 4px; border-radius: var(--r-cell);
-    background: var(--ink);
-  }
-  .sp-board.sp-left .sp-stripe { background: var(--good); }
 
   .pitch-body {
     position: relative; width: 100%; height: 100%;
     min-width: 0; min-height: 0;
     display: flex; align-items: center; justify-content: center;
-    background: var(--pitch);
+    background: var(--stad-outer);
     overflow: hidden;
   }
   .pitch-svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: block; user-select: none; }
@@ -793,7 +783,7 @@
   /* ===== 9. MODALS & MOBILE BOTTOM SHEET (SAME CLEAN WHITE SYSTEM) ===== */
   .modal-card {
     background: var(--surface); border: 1px solid var(--line);
-    border-radius: var(--r-panel); width: min(560px, 100%); max-height: 84vh;
+    border-radius: var(--r-panel); width: min(640px, 100%); max-height: 86vh;
     display: flex; flex-direction: column; overflow: hidden;
     transform: translateY(10px); transition: transform .22s var(--ease);
   }
@@ -809,6 +799,75 @@
   .modal-tag.good { color: var(--good); }
   .modal-tag.bad { color: var(--bad); }
   .modal-tag.warn { color: var(--warn); }
+
+  /* Visual Chart-First Match Summary Modal */
+  .msum-hero {
+    padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-panel);
+    background: var(--surface-subtle); display: flex; flex-direction: column; gap: var(--s3);
+  }
+  .msum-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+  .msum-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+  .msum-kpi {
+    padding: var(--s2); border-radius: var(--r-cell); background: var(--surface);
+    border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; text-align: center;
+  }
+  .msum-kpi b { font-size: var(--t-16); font-weight: 700; color: var(--ink); }
+  .msum-kpi span { font-size: var(--t-12); color: var(--muted); }
+  .msum-kpi.home { border-top: 3px solid var(--home); }
+  .msum-kpi.away { border-top: 3px solid var(--away); }
+  .msum-kpi.good { border-top: 3px solid var(--good); }
+  .msum-kpi.warn { border-top: 3px solid var(--warn); }
+
+  .msum-teams { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  .msum-tcard {
+    padding: var(--s3); border-radius: var(--r-cell); background: var(--surface);
+    border: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s2);
+  }
+  .msum-tcard.h { border-left: 3px solid var(--home); }
+  .msum-tcard.a { border-left: 3px solid var(--away); }
+  .msum-thd { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+  .msum-tname { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
+  .msum-style {
+    font-size: var(--t-12); font-weight: 600; padding: 2px var(--s2); border-radius: var(--r-cell);
+    background: var(--surface-subtle); color: var(--ink); border: 1px solid var(--line); align-self: flex-start;
+  }
+  .msum-tcard.h .msum-style { background: var(--home-tint); color: var(--home); border-color: var(--home); }
+  .msum-tcard.a .msum-style { background: var(--away-tint); color: var(--away); border-color: var(--away); }
+  .msum-tstats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); font-size: var(--t-12); }
+  .msum-ts { display: flex; flex-direction: column; gap: 1px; }
+  .msum-ts span { color: var(--muted); }
+  .msum-ts b { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
+  .msum-ts b.good { color: var(--good); }
+  .msum-ts b.bad { color: var(--bad); }
+
+  .msum-sec { display: flex; flex-direction: column; gap: var(--s2); }
+  .msum-sec-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+  .msum-sec-title { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
+  .msum-spark {
+    padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-cell);
+    background: var(--surface); display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--s2); align-items: end;
+  }
+  .msum-qcol { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
+  .msum-qbars { height: 56px; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+  .msum-qb { width: 10px; border-radius: 2px 2px 0 0; min-height: 4px; }
+  .msum-qb.h { background: var(--home); }
+  .msum-qb.a { background: var(--away); }
+  .msum-qlbl { font-size: var(--t-12); color: var(--muted); font-weight: 600; }
+  .msum-qpct { font-size: var(--t-12); color: var(--ink); font-weight: 700; }
+
+  .msum-bullets { display: flex; flex-direction: column; gap: var(--s2); }
+  .msum-bul {
+    display: flex; align-items: flex-start; gap: var(--s2);
+    padding: var(--s2) var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--line); background: var(--surface-subtle); font-size: var(--t-12); line-height: 1.45;
+  }
+  .msum-bul .ms { font-size: 18px; color: var(--ink); flex-shrink: 0; margin-top: 1px; }
+  .msum-bul.good { background: var(--good-tint); border-color: var(--good); }
+  .msum-bul.good .ms { color: var(--good); }
+  .msum-bul.warn { background: var(--warn-tint); border-color: var(--warn); }
+  .msum-bul.warn .ms { color: var(--warn); }
+  .msum-bul.bad { background: var(--bad-tint); border-color: var(--bad); }
+  .msum-bul.bad .ms { color: var(--bad); }
 
   /* Bottom Sheet for Mobile Budget/Strategy */
   .sheet-mask { align-items: flex-end; padding: 0; }
@@ -836,20 +895,12 @@
   @media (max-width: 1440px) and (min-width: 961px) {
     .cockpit { grid-template-columns: 286px minmax(0, 1fr) 326px; gap: var(--s2); }
     .center-stack { gap: var(--s2); }
-    .pitch-stage { grid-template-columns: 98px minmax(0, 1fr) 98px; }
-    .sp-board { padding: var(--s2) var(--s1); }
-    .sp-name { font-size: var(--t-12); }
     .player-card { grid-template-columns: minmax(180px, 1.1fr) minmax(180px, 1fr) minmax(180px, 1fr) auto; gap: var(--s3); padding: var(--s2) var(--s3); }
     .toto-tbl thead th, .toto-tbl tbody td { padding: var(--s1) var(--s1); }
     .toto-tbl thead th.th-left, .toto-tbl tbody td.td-left { padding-left: var(--s3); }
     .pick-grp { grid-template-columns: repeat(3, 28px); gap: 3px; }
     .pick-btn { width: 28px; height: 28px; }
     .tri-nums { grid-template-columns: repeat(3, 28px); }
-  }
-
-  @media (max-width: 1180px) and (min-width: 961px) {
-    .pitch-stage { display: flex; }
-    .sp-board { display: none; }
   }
 
   @media (max-height: 820px) and (min-width: 961px) {
@@ -920,7 +971,6 @@
     .pitch-ctrls { flex-wrap: nowrap; justify-content: space-between; gap: var(--s1); width: 100%; }
     .pitch-ctrls .btn-sm { flex: 1; height: 32px; padding: 0 var(--s2); font-size: var(--t-12); gap: 3px; }
     .pitch-stage { display: block; flex: none; }
-    .sp-board { display: none; }
     .pitch-body { flex: none; display: block; width: 100%; max-width: 100%; }
     .pitch-svg { width: 100%; height: auto; max-width: 100%; max-height: none; }
     .chart-box { height: 164px; }
@@ -944,13 +994,17 @@
     .hero-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--s2); align-items: start; }
     .hero-tname { font-size: var(--t-16); white-space: normal; }
     .hero-score { font-size: var(--t-28); }
-    .hero-xg { font-size: var(--t-12); max-width: 96px; margin: var(--s1) auto 0; line-height: 1.25; }
+    .hero-xg { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
     .hero-meta-row { flex-direction: column; align-items: flex-start; gap: var(--s1); }
     .hero-team.away .hero-meta-row { align-items: flex-end; }
+    .hero-btns { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: var(--s2); }
+    .hero-act-btn { height: 42px; width: 100%; padding: 0 var(--s3); font-size: var(--t-14); }
     .prob-top-row { flex-direction: column; align-items: stretch; gap: var(--s2); }
     .prob-labels { width: 100%; justify-content: space-between; gap: var(--s2); flex-wrap: nowrap; }
     .prob-top-row .seg { width: 100%; display: flex; }
     .prob-top-row .seg .seg-btn { flex: 1; }
+    .msum-kpis { grid-template-columns: repeat(2, 1fr); }
+    .msum-teams { grid-template-columns: 1fr; }
 
     /* Mobile Spor Toto: Compact 1-Line Summary + Sticky A..E Tabs -> Match #1 Strictly Inside Top 200px! */
     .toto-panel { min-height: auto; border: none; background: transparent; }
@@ -1086,7 +1140,7 @@
 
   <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son manuel oran, kadro ve model güncellemelerini gör">
     <span class="update-dot"></span>
-    <span id="hdr-update-txt">Son manuel güncelleme 19:05</span>
+    <span id="hdr-update-txt">Son manuel güncelleme 20:18</span>
   </button>
 </header>
 
@@ -1140,8 +1194,8 @@
           <div class="hero-foot">
             <div id="hero-short-verdict" class="hero-verdict">Maç özeti yükleniyor</div>
             <div class="hero-btns">
-              <button class="btn btn-secondary btn-sm" onclick="openInfoModal('analysis')">Maç Özeti</button>
-              <button id="btn-open-injury" class="btn btn-secondary btn-sm" onclick="openInfoModal('injury')" style="display:none">Kadro ve Eksikler</button>
+              <button class="btn btn-secondary hero-act-btn" onclick="openInfoModal('analysis')"><span class="ms">bar_chart</span> Maç Özeti</button>
+              <button id="btn-open-injury" class="btn btn-secondary hero-act-btn" onclick="openInfoModal('injury')" style="display:none"><span class="ms">medical_information</span> Kadro ve Eksikler</button>
             </div>
           </div>
         </div>
@@ -1166,44 +1220,10 @@
           </div>
 
           <div class="pitch-stage">
-            <aside class="sp-board sp-left" aria-label="Çotanak Fındık Kreması Sponsor Alanı">
-              <span class="sp-tag">Sponsor</span>
-              <div class="sp-brand">
-                <div class="sp-emblem">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 4C8.2 4 5.5 7 5.5 11.2C5.5 15.8 8.4 19.5 12 20.5C15.6 19.5 18.5 15.8 18.5 11.2C18.5 7 15.8 4 12 4Z" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M6 10.5C8.5 9.2 15.5 9.2 18 10.5" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="M12 4C12.8 2.5 14.4 2 15.8 2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <div class="sp-stripe"></div>
-                <span class="sp-name">Çotanak</span>
-                <span class="sp-desc">Fındık Kreması · Doğal Enerji</span>
-              </div>
-              <span class="sp-code">28</span>
-            </aside>
-
             <div id="pitch-body" class="pitch-body">
-              <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1050 680" preserveAspectRatio="xMidYMid meet"></svg>
+              <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1320 780" preserveAspectRatio="xMidYMid meet"></svg>
               <div id="xg-pop" class="xg-pop"></div>
             </div>
-
-            <aside class="sp-board sp-right" aria-label="Kartal Yuvası Sponsor Alanı">
-              <span class="sp-tag">Sponsor</span>
-              <div class="sp-brand">
-                <div class="sp-emblem">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <path d="M3 9L12 13L21 9L18 15L12 19L6 15L3 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                    <path d="M8 7L12 10L16 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    <line x1="12" y1="13" x2="12" y2="19" stroke="currentColor" stroke-width="1.6"/>
-                  </svg>
-                </div>
-                <div class="sp-stripe"></div>
-                <span class="sp-name">Kartal Yuvası</span>
-                <span class="sp-desc">Siyah & Beyaz · Resmi Koleksiyon</span>
-              </div>
-              <span class="sp-code">1903</span>
-            </aside>
           </div>
         </div>
 
@@ -1571,48 +1591,166 @@ function openChangesModal() {
 
 function openInfoModal(kind) {
   if (!CURRENT_DETAIL) return;
-  const { match: m, summary_tr, finishing_summary: fs, predicted_score } = CURRENT_DETAIL;
-  const mc = (CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min).mc_summary;
+  const { match: m, home_tactics: ht, away_tactics: at, corridor_battles: cb, finishing_summary: fs, predicted_score } = CURRENT_DETAIL;
+  const sim = CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min;
+  const mc = sim.mc_summary;
   const titleEl = document.getElementById('modal-title');
   const bodyEl = document.getElementById('modal-body');
 
   if (kind === 'injury') {
     titleEl.textContent = `Kadro ve Eksikler — ${m.home} / ${m.away}`;
+    const raw = (m.injury_notes || 'Bu maç için kritik eksik bildirimi bulunmuyor.').replace(/(\d)\.(\d)/g, '$1,$2');
+    const parts = raw.split(/\s*(?=Ev\s*\(|Dep\s*\(|Ev:|Dep:)/).filter(Boolean);
     bodyEl.innerHTML = `
-      <div class="modal-box">${m.injury_notes || 'Bu maç için kritik eksik bildirimi bulunmuyor.'}</div>
-      <div class="rsec-sub">Kadro eksikleri ve geri dönüşler beklenen gol ve maç olasılıklarına yansıtılmıştır.</div>
+      <div class="msum-bullets">
+        ${parts.map(pt => {
+          const isH = pt.startsWith('Ev');
+          return `<div class="msum-bul ${isH ? '' : 'warn'}"><span class="ms">medical_information</span><div>${pt}</div></div>`;
+        }).join('')}
+      </div>
+      <div class="rsec-sub">Kadro eksikleri, cezalı oyuncular ve geri dönüşler beklenen gol ve maç olasılıklarına yansıtılmıştır.</div>
     `;
   } else {
     titleEl.textContent = `Maç Özeti — ${m.home} / ${m.away}`;
     const hyb = [m.Hyb1, m.HybX, m.Hyb2];
     const favIdx = hyb.indexOf(Math.max(...hyb));
-    const pinTxt = (m.pinnacle_t0 && m.pinnacle_t1)
-      ? `Global oran: ${fmtNum(m.pinnacle_t0[favIdx])} → ${fmtNum(m.pinnacle_t1[favIdx])}`
-      : 'Global oran verisi yok';
-    const sentences = (summary_tr || m.flow_note_tr || '').replace(/(\d)\.(\d)/g, '$1,$2').split(/(?<=[.!?])\s+/).filter(Boolean);
+    const favP = hyb[favIdx];
+    const gapP = Math.abs(m.Hyb1 - m.Hyb2);
+    const confCls = favP >= 55 ? 'high' : (gapP >= 10 ? 'mid' : '');
+    const confLbl = favP >= 55 ? 'Yüksek Güven' : (gapP >= 10 ? 'Orta Güven' : 'Dengeli Maç');
+
+    let pinBadge = '';
+    if (m.pinnacle_t0 && m.pinnacle_t1) {
+      const dp = m.dp_total || 0;
+      const dCls = dp >= 1.5 ? 'good' : (dp <= -1.5 ? 'bad' : '');
+      const arrow = dp >= 1.5 ? '▲ ' : (dp <= -1.5 ? '▼ ' : '');
+      pinBadge = `<span class="modal-tag ${dCls}">Pinnacle ${fmtNum(m.pinnacle_t0[favIdx])} → ${fmtNum(m.pinnacle_t1[favIdx])} ${Math.abs(dp) >= 0.5 ? `(${arrow}${dp > 0 ? '+' : ''}${fmtNum(dp, 1)}p)` : ''}</span>`;
+    }
+
+    const mkBar = (lbl, hv, av, hn, an) => {
+      const hp = (100 * Math.max(hn, 0.01) / Math.max(Math.max(hn, 0.01) + Math.max(an, 0.01), 0.02)).toFixed(1);
+      return `<div class="cmp-item">
+        <div class="cmp-hd"><b class="h">${hv}</b><span>${lbl}</span><b class="a">${av}</b></div>
+        <div class="cmp-bar"><div class="cmp-h" style="width:${hp}%"></div><div class="cmp-a" style="width:${(100 - hp).toFixed(1)}%"></div></div>
+      </div>`;
+    };
+
+    // 6-quarter (15-min) goal probability sparkline from 18x 5-min bins
+    const ivs = sim.intervals || [];
+    const qLabels = ["0–15'", "15–30'", "30–45'", "45–60'", "60–75'", "75–90+'"];
+    const quarters = [0, 1, 2, 3, 4, 5].map(q => {
+      const sl = ivs.slice(q * 3, q * 3 + 3);
+      const eh = sl.reduce((a, x) => a + (x.exp_h || 0), 0);
+      const ea = sl.reduce((a, x) => a + (x.exp_a || 0), 0);
+      const ph = Math.round((1 - Math.exp(-eh)) * 100);
+      const pa = Math.round((1 - Math.exp(-ea)) * 100);
+      return { lbl: qLabels[q], ph, pa, tot: Math.round((1 - Math.exp(-(eh + ea))) * 100) };
+    });
+    const maxQ = Math.max(25, ...quarters.map(q => Math.max(q.ph, q.pa)));
+
+    // Best corridor edge for concise bullet
+    const bestCb = cb && cb.length ? cb.slice().sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0] : null;
+    const bestZone = bestCb ? (bestCb.zone.includes('Sol') ? 'Sol / üst koridorda' : (bestCb.zone.includes('Sağ') ? 'Sağ / alt koridorda' : 'Merkez koridorda')) : '';
+    const bestTeam = bestCb ? (bestCb.delta >= 0 ? m.home : m.away) : '';
+    const flowCls = (m.dp_total || 0) >= 2.0 ? 'good' : ((m.dp_total || 0) <= -1.8 ? 'warn' : '');
+
+    const hPpda = ht.stats.ppda_proxy || 11.0, aPpda = at.stats.ppda_proxy || 11.0;
+    const hSp = ht.stats.sp_xg_share_pct || 25, aSp = at.stats.sp_xg_share_pct || 25;
 
     bodyEl.innerHTML = `
-      <div class="modal-box">
-        <strong>${humanVerdictHeadline(m)}</strong>
-        <div class="rsec-sub">${pinTxt} · 0–0: %${fmtNum(mc.p00_pct || 6, 1)} · 2+ Fark: %${fmtNum(mc.blowout2_pct || 35, 1)} · 3,5 Üst: %${fmtNum(mc.over35_pct || 30, 1)}</div>
-      </div>
-      ${fs ? `<div class="modal-grid">
-        <div class="modal-box">
-          <strong>${m.home}</strong>
-          <div class="rsec-sub">Beklenen gol: <b>${fmtNum(fs.home_fin_xg)}</b> · Şut xGOT: <b>${fmtNum(fs.home_xgot)}</b></div>
-          <div class="rsec-sub">Bitiricilik: <b>${fs.home_fin_delta >= 0 ? '+' : ''}${fmtNum(fs.home_fin_delta)}</b> (${fs.home_label})</div>
+      <div class="msum-hero">
+        <div class="msum-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="conf-chip ${confCls}">${confLbl}</span>
+            <strong>${humanVerdictHeadline(m)}</strong>
+          </div>
+          ${pinBadge}
         </div>
-        <div class="modal-box">
-          <strong>${m.away}</strong>
-          <div class="rsec-sub">Beklenen gol: <b>${fmtNum(fs.away_fin_xg)}</b> · Şut xGOT: <b>${fmtNum(fs.away_xgot)}</b></div>
-          <div class="rsec-sub">Bitiricilik: <b>${fs.away_fin_delta >= 0 ? '+' : ''}${fmtNum(fs.away_fin_delta)}</b> (${fs.away_label})</div>
+        <div class="prob-block">
+          <div class="prob-labels" style="justify-content:space-between">
+            <span class="plbl"><span class="pdot h"></span><span>${m.home}</span><b>%${Math.round(m.Hyb1)}</b></span>
+            <span class="plbl"><span class="pdot x"></span><span>Berabere</span><b>%${Math.round(m.HybX)}</b></span>
+            <span class="plbl"><span class="pdot a"></span><span>${m.away}</span><b>%${Math.round(m.Hyb2)}</b></span>
+          </div>
+          <div class="prob-bar">
+            <div class="pseg h" style="width:${m.Hyb1}%"></div>
+            <div class="pseg x" style="width:${m.HybX}%"></div>
+            <div class="pseg a" style="width:${m.Hyb2}%"></div>
+          </div>
+        </div>
+        <div class="msum-kpis">
+          <div class="msum-kpi ${favIdx === 0 ? 'home' : (favIdx === 2 ? 'away' : '')}"><b>${(predicted_score || '1-1').replace('-', ' – ')}</b><span>Beklenen Skor</span></div>
+          <div class="msum-kpi good"><b>%${Math.round(m.Over25)}</b><span>2,5 Üst</span></div>
+          <div class="msum-kpi warn"><b>%${fmtNum(mc.blowout2_pct || 35, 0)}</b><span>2+ Fark</span></div>
+          <div class="msum-kpi"><b>%${fmtNum(mc.p00_pct || 6, 0)}</b><span>0–0 Riski</span></div>
+        </div>
+      </div>
+
+      ${fs ? `<div class="msum-teams">
+        <div class="msum-tcard h">
+          <div class="msum-thd"><span class="msum-tname">${m.home}</span><span class="rsec-sub">${ht.primary_formation}</span></div>
+          <span class="msum-style">${ht.style_tr}</span>
+          <div class="msum-tstats">
+            <div class="msum-ts"><span>Beklenen gol</span><b>${fmtNum(fs.home_fin_xg)}</b></div>
+            <div class="msum-ts"><span>Şut kalitesi</span><b>${fmtNum(fs.home_xgot)}</b></div>
+            <div class="msum-ts"><span>Bitiricilik</span><b class="${fs.home_fin_delta >= 0.08 ? 'good' : (fs.home_fin_delta <= -0.08 ? 'bad' : '')}">${fs.home_fin_delta >= 0 ? '+' : ''}${fmtNum(fs.home_fin_delta)}</b></div>
+            <div class="msum-ts"><span>Savunma Elo</span><b>${fs.home_oa_def}</b></div>
+          </div>
+        </div>
+        <div class="msum-tcard a">
+          <div class="msum-thd"><span class="msum-tname">${m.away}</span><span class="rsec-sub">${at.primary_formation}</span></div>
+          <span class="msum-style">${at.style_tr}</span>
+          <div class="msum-tstats">
+            <div class="msum-ts"><span>Beklenen gol</span><b>${fmtNum(fs.away_fin_xg)}</b></div>
+            <div class="msum-ts"><span>Şut kalitesi</span><b>${fmtNum(fs.away_xgot)}</b></div>
+            <div class="msum-ts"><span>Bitiricilik</span><b class="${fs.away_fin_delta >= 0.08 ? 'good' : (fs.away_fin_delta <= -0.08 ? 'bad' : '')}">${fs.away_fin_delta >= 0 ? '+' : ''}${fmtNum(fs.away_fin_delta)}</b></div>
+            <div class="msum-ts"><span>Savunma Elo</span><b>${fs.away_oa_def}</b></div>
+          </div>
         </div>
       </div>` : ''}
-      <div>
-        ${sentences.map(sn => `<div class="modal-row">${sn}</div>`).join('')}
+
+      <div class="msum-sec">
+        <div class="msum-sec-hd"><span class="msum-sec-title">Koridor ve Tempo Kıyas Grafiği</span><span class="rsec-sub">Ev vs Deplasman</span></div>
+        <div class="modal-box">
+          ${cb.map(b => {
+            const zn = b.zone.includes('Sol') ? 'Sol / Üst koridor' : (b.zone.includes('Sağ') ? 'Sağ / Alt koridor' : 'Merkez koridor');
+            return mkBar(zn, fmtNum(b.home_rating, 0), fmtNum(b.away_rating, 0), b.home_rating, b.away_rating);
+          }).join('')}
+          ${mkBar('Ön alan baskısı (PPDA)', fmtNum(hPpda, 1), fmtNum(aPpda, 1), Math.max(1, 22 - hPpda), Math.max(1, 22 - aPpda))}
+          ${mkBar('Duran top xG payı', `%${Math.round(hSp)}`, `%${Math.round(aSp)}`, hSp, aSp)}
+        </div>
       </div>
-      ${(m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik')) ? `
-        <div class="modal-box"><strong>Kadro Notu</strong><span>${m.injury_notes}</span></div>` : ''}
+
+      <div class="msum-sec">
+        <div class="msum-sec-hd"><span class="msum-sec-title">15 Dakikalık Gol Temposu</span><span class="rsec-sub">Dilim başı gol ihtimali</span></div>
+        <div class="msum-spark">
+          ${quarters.map(q => `
+            <div class="msum-qcol">
+              <span class="msum-qpct">%${q.tot}</span>
+              <div class="msum-qbars">
+                <div class="msum-qb h" style="height:${Math.max(8, Math.round((q.ph / maxQ) * 52))}px" title="${m.home}: %${q.ph}"></div>
+                <div class="msum-qb a" style="height:${Math.max(8, Math.round((q.pa / maxQ) * 52))}px" title="${m.away}: %${q.pa}"></div>
+              </div>
+              <span class="msum-qlbl">${q.lbl}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="msum-bullets">
+        <div class="msum-bul ${flowCls}">
+          <span class="ms">trending_up</span>
+          <div><strong>Piyasa Akışı:</strong> ${(m.flow_note_tr || 'Oranlar dengeli seyrediyor.').replace(/(\d)\.(\d)/g, '$1,$2')}</div>
+        </div>
+        ${bestCb ? `<div class="msum-bul">
+          <span class="ms">sports_soccer</span>
+          <div><strong>Saha Üstünlüğü:</strong> ${bestZone} ${bestTeam} (+${fmtNum(Math.abs(bestCb.delta), 1)} puan) önde; ${ht.style_tr.toLowerCase()} ile ${at.style_tr.toLowerCase()} karşılaşıyor.</div>
+        </div>` : ''}
+        ${(m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik')) ? `
+          <div class="msum-bul warn">
+            <span class="ms">medical_information</span>
+            <div><strong>Kadro Etkisi:</strong> ${m.injury_notes.replace(/(\d)\.(\d)/g, '$1,$2')}</div>
+          </div>` : ''}
+      </div>
     `;
   }
   document.getElementById('info-modal').classList.add('show');
@@ -1847,7 +1985,7 @@ function renderHero() {
     </div>
     <div class="hero-center">
       <div id="hero-score" class="hero-score">${scTxt}</div>
-      <div id="hero-xg" class="hero-xg">Beklenen gol ${fmtNum(hExp)} – ${fmtNum(aExp)}</div>
+      <div id="hero-xg" class="hero-xg"><span class="xg-lbl">Beklenen gol</span><span class="xg-val">${fmtNum(hExp)} – ${fmtNum(aExp)}</span></div>
     </div>
     <div class="hero-team away">
       <div class="hero-tname-row">
@@ -1873,11 +2011,11 @@ function renderProbBar() {
   if (ACTIVE_INTERVAL !== null && sim.intervals[ACTIVE_INTERVAL]) {
     const iv = sim.intervals[ACTIVE_INTERVAL];
     p1 = iv.p1_at_end; px = iv.px_at_end; p2 = iv.p2_at_end;
-    document.getElementById('hero-xg').textContent = `${iv.label} kümülatif xG ${fmtNum(iv.cum_xg_h)} – ${fmtNum(iv.cum_xg_a)}`;
+    document.getElementById('hero-xg').innerHTML = `<span class="xg-lbl">${iv.label} xG</span><span class="xg-val">${fmtNum(iv.cum_xg_h)} – ${fmtNum(iv.cum_xg_a)}</span>`;
   } else {
     const hExp = fs ? fs.home_fin_xg : m.H_xG;
     const aExp = fs ? fs.away_fin_xg : m.A_xG;
-    document.getElementById('hero-xg').textContent = `Beklenen gol ${fmtNum(hExp)} – ${fmtNum(aExp)}`;
+    document.getElementById('hero-xg').innerHTML = `<span class="xg-lbl">Beklenen gol</span><span class="xg-val">${fmtNum(hExp)} – ${fmtNum(aExp)}</span>`;
     if (PROB_VIEW === 'v6') { p1 = m.P1; px = m.PX; p2 = m.P2; }
     else if (PROB_VIEW === 'market' && m.Mkt1 != null) { p1 = m.Mkt1; px = m.MktX; p2 = m.Mkt2; }
   }
@@ -1893,12 +2031,12 @@ function renderProbBar() {
   `;
 }
 
-/* ===== NON-OVERLAPPING TACTICAL PITCH (HORIZONTAL DESKTOP 1050x680 / VERTICAL MOBILE 680x960) ===== */
+/* ===== 2D ARCHITECTURAL STADIUM + NON-OVERLAPPING TACTICAL PITCH ===== */
 function getPitchGeom() {
   if (isMobilePitch()) {
-    return { vert: true, W: 680, H: 960, X0: 24, X1: 656, Y0: 24, Y1: 936 };
+    return { vert: true, W: 760, H: 1080, X0: 82, X1: 678, Y0: 112, Y1: 968 };
   }
-  return { vert: false, W: 1050, H: 680, X0: 24, X1: 1026, Y0: 24, Y1: 656 };
+  return { vert: false, W: 1320, H: 780, X0: 158, X1: 1162, Y0: 92, Y1: 688 };
 }
 
 function fieldToPx(xm, ym, G) {
@@ -1990,31 +2128,159 @@ function buildPitchSVG() {
   const cWarn = tok('--warn');
 
   const fw = G.X1 - G.X0, fh = G.Y1 - G.Y0;
+  const cx = G.W / 2, cy = G.H / 2;
+  const cOuter = tok('--stad-outer'), cRoof = tok('--stad-roof'), cRib = tok('--stad-roof-rib');
+  const cTierB = tok('--stad-tier-b'), cTierA = tok('--stad-tier-a'), cConc = tok('--stad-concourse');
+  const cSeat = tok('--stad-seat-light'), cAisle = tok('--stad-seat-aisle'), cApron = tok('--stad-apron');
+  const cLedBg = tok('--stad-led-bg'), cLedGold = tok('--stad-led-gold'), cNet = tok('--stad-goal-net');
+  const cLineS = tok('--line-strong');
+
   let s = `<defs>
     <marker id="mArr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="${cInv}"/></marker>
+    <pattern id="netPat" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M 6 0 L 0 0 0 6" fill="none" stroke="${cNet}" stroke-width="0.8"/>
+    </pattern>
+    <clipPath id="roofClip"><rect x="6" y="6" width="${G.W - 12}" height="${G.H - 12}" rx="${G.vert ? 106 : 138}" ry="${G.vert ? 106 : 132}"/></clipPath>
+    <clipPath id="bowlClip"><rect x="${G.vert ? 24 : 34}" y="${G.vert ? 24 : 22}" width="${G.W - (G.vert ? 48 : 68)}" height="${G.H - (G.vert ? 48 : 44)}" rx="${G.vert ? 86 : 114}" ry="${G.vert ? 86 : 108}"/></clipPath>
   </defs>`;
 
-  // Flat clean --pitch turf (zero stripes!)
-  s += `<rect x="0" y="0" width="${G.W}" height="${G.H}" fill="${cPitch}"/>`;
+  // 1. OUTER ARCHITECTURAL STADIUM SHELL (4-sided curved PTFE canopy + radial ribs + 2-tier monochrome bowl)
+  s += `<rect x="0" y="0" width="${G.W}" height="${G.H}" fill="${cOuter}"/>`;
+  const rxOut = G.vert ? 106 : 138, ryOut = G.vert ? 106 : 132;
+  s += `<rect x="6" y="6" width="${G.W - 12}" height="${G.H - 12}" rx="${rxOut}" ry="${ryOut}" fill="${cRoof}" stroke="${cLineS}" stroke-width="2"/>`;
 
-  // Crisp field lines (horizontal desktop vs vertical mobile)
+  // Radial tensile roof ribs (Dolmabahçe-inspired elliptical membrane canopy)
+  s += `<g clip-path="url(#roofClip)" opacity="0.9">`;
+  const ribN = G.vert ? 32 : 44;
+  for (let i = 0; i < ribN; i++) {
+    const ang = (i / ribN) * Math.PI * 2;
+    const x2 = cx + Math.cos(ang) * (G.W * 0.62);
+    const y2 = cy + Math.sin(ang) * (G.H * 0.62);
+    s += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${cRib}" stroke-width="1.3"/>`;
+  }
+  s += `</g>`;
+
+  // Upper Tier Bowl (4 sides continuous rounded stadium stands)
+  const bPadX = G.vert ? 24 : 34, bPadY = G.vert ? 24 : 22;
+  const rxB = G.vert ? 86 : 114, ryB = G.vert ? 86 : 108;
+  s += `<rect x="${bPadX}" y="${bPadY}" width="${G.W - bPadX * 2}" height="${G.H - bPadY * 2}" rx="${rxB}" ry="${ryB}" fill="${cTierB}" stroke="${cRoof}" stroke-width="2.5"/>`;
+
+  // Tiered seat rows + radial stairway aisles (2-tier black & white architectural rhythm)
+  s += `<g clip-path="url(#bowlClip)">`;
+  const stepA = G.vert ? [6, 13, 20] : [8, 16, 24];
+  stepA.forEach(d => {
+    s += `<rect x="${bPadX + d}" y="${bPadY + d}" width="${G.W - (bPadX + d) * 2}" height="${G.H - (bPadY + d) * 2}" rx="${Math.max(24, rxB - d)}" ry="${Math.max(24, ryB - d)}" fill="none" stroke="${cSeat}" stroke-width="1.1"/>`;
+  });
+
+  // Mid-tier executive concourse ring (iconic 2-tier separation)
+  const cPadX = G.vert ? 46 : 68, cPadY = G.vert ? 50 : 44;
+  const rxC = G.vert ? 64 : 84, ryC = G.vert ? 64 : 78;
+  s += `<rect x="${cPadX}" y="${cPadY}" width="${G.W - cPadX * 2}" height="${G.H - cPadY * 2}" rx="${rxC}" ry="${ryC}" fill="${cTierA}" stroke="${cConc}" stroke-width="3.2"/>`;
+
+  // Lower Tier seat rows closer to the pitch
+  const stepB = G.vert ? [7, 14, 21] : [8, 16, 24];
+  stepB.forEach(d => {
+    s += `<rect x="${cPadX + d}" y="${cPadY + d}" width="${G.W - (cPadX + d) * 2}" height="${G.H - (cPadY + d) * 2}" rx="${Math.max(14, rxC - d)}" ry="${Math.max(14, ryC - d)}" fill="none" stroke="${cSeat}" stroke-width="1.1"/>`;
+  });
+
+  // Radial stairway aisles across all 4 stands
+  const aisleAngles = G.vert
+    ? [0.14, 0.36, 0.64, 0.86, 1.14, 1.36, 1.64, 1.86, 0, 0.5, 1, 1.5]
+    : [0.08, 0.20, 0.34, 0.44, 0.56, 0.66, 0.80, 0.92, 1.08, 1.20, 1.34, 1.44, 1.56, 1.66, 1.80, 1.92];
+  aisleAngles.forEach(f => {
+    const ang = f * Math.PI;
+    const x2 = cx + Math.cos(ang) * (G.W * 0.56);
+    const y2 = cy + Math.sin(ang) * (G.H * 0.56);
+    s += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${cAisle}" stroke-width="2.2"/>`;
+  });
+  s += `</g>`;
+
+  // 2. INNER PITCH APRON + PERIMETER LED ADVERTISING BOARDS (RIGHT AT PITCH EDGE, INSIDE STANDS!)
+  const apX = G.vert ? G.X0 - 16 : G.X0 - 44;
+  const apY = G.vert ? G.Y0 - 40 : G.Y0 - 24;
+  const apW = G.vert ? fw + 32 : fw + 88;
+  const apH = G.vert ? fh + 80 : fh + 48;
+  s += `<rect x="${apX}" y="${apY}" width="${apW}" height="${apH}" rx="12" fill="${cApron}" stroke="${cConc}" stroke-width="1.6"/>`;
+
+  if (G.vert) {
+    // Mobile Vertical: Top & Bottom Goal-End LED Boards + Left/Right Touchline Boards
+    s += `<rect x="${G.X0 + 36}" y="${G.Y0 - 34}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.2"/>`;
+    s += `<text x="${cx}" y="${G.Y0 - 20}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">ÇOTANAK · FINDIK KREMASI · 28</text>`;
+
+    s += `<rect x="${G.X0 + 36}" y="${G.Y1 + 14}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.2"/>`;
+    s += `<text x="${cx}" y="${G.Y1 + 28}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2">KARTAL YUVASI · 1903</text>`;
+
+    s += `<rect x="${G.X0 - 13}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
+    s += `<rect x="${G.X1 + 5}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
+  } else {
+    // Desktop Horizontal: Left & Right Goal-End LED Boards + Top/Bottom Touchline LED Strips + Dugouts
+    // Left Goal-End Board (Çotanak 28)
+    s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.3"/>`;
+    s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cLedGold}"/>`;
+    s += `<text x="${G.X0 - 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2" transform="rotate(-90 ${G.X0 - 21} ${cy})">ÇOTANAK · FINDIK KREMASI · 28</text>`;
+
+    // Right Goal-End Board (Kartal Yuvası 1903)
+    s += `<rect x="${G.X1 + 14}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.3"/>`;
+    s += `<rect x="${G.X1 + 32}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cInv}"/>`;
+    s += `<text x="${G.X1 + 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2" transform="rotate(90 ${G.X1 + 21} ${cy})">KARTAL YUVASI · SİYAH &amp; BEYAZ · 1903</text>`;
+
+    // Top Touchline LED Perimeter Strip
+    const segW = (fw - 140) / 3;
+    const tY = G.Y0 - 19;
+    s += `<rect x="${G.X0 + 54}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="0.9"/>`;
+    s += `<text x="${G.X0 + 54 + segW / 2}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.4">ÇOTANAK · 28</text>`;
+    s += `<rect x="${G.X0 + 70 + segW}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLineS}" stroke-width="0.9"/>`;
+    s += `<text x="${G.X0 + 70 + segW * 1.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">ICTUS · SAHA</text>`;
+    s += `<rect x="${G.X0 + 86 + segW * 2}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cInv}" stroke-width="0.9"/>`;
+    s += `<text x="${G.X0 + 86 + segW * 2.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.4">KARTAL YUVASI · 1903</text>`;
+
+    // Bottom Touchline: Team Dugouts flanking Center Tunnel + Side LED Strips
+    const bY = G.Y1 + 5;
+    s += `<rect x="${G.X0 + 54}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
+    s += `<text x="${G.X0 + 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.2">ÇOTANAK · 28</text>`;
+    // Home & Away Technical Dugouts
+    s += `<rect x="${cx - 118}" y="${bY}" width="84" height="14" rx="2" fill="${cRoof}" stroke="${cHome}" stroke-width="1.6"/>`;
+    s += `<rect x="${cx + 34}" y="${bY}" width="84" height="14" rx="2" fill="${cRoof}" stroke="${cAway}" stroke-width="1.6"/>`;
+    s += `<rect x="${cx - 14}" y="${bY}" width="28" height="14" rx="2" fill="${cTierB}"/>`;
+    s += `<rect x="${G.X1 - 264}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
+    s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.2">KARTAL YUVASI · 1903</text>`;
+  }
+
+  // 3. INNER GREEN PITCH TURF + CRISP FIELD MARKINGS + 2D GOALS
+  s += `<rect x="${G.X0 - 4}" y="${G.Y0 - 3}" width="${fw + 8}" height="${fh + 6}" rx="4" fill="${cPitch}"/>`;
   s += `<rect x="${G.X0}" y="${G.Y0}" width="${fw}" height="${fh}" fill="none" stroke="${cLine}" stroke-width="2"/>`;
   if (G.vert) {
-    s += `<line x1="${G.X0}" y1="${G.H/2}" x2="${G.X1}" y2="${G.H/2}" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<circle cx="${G.W/2}" cy="${G.H/2}" r="76" fill="none" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<circle cx="${G.W/2}" cy="${G.H/2}" r="4" fill="${cLine}"/>`;
-    s += `<rect x="${G.W/2-176}" y="${G.Y0}" width="352" height="142" fill="none" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<rect x="${G.W/2-82}" y="${G.Y0}" width="164" height="48" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
-    s += `<rect x="${G.W/2-176}" y="${G.Y1-142}" width="352" height="142" fill="none" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<rect x="${G.W/2-82}" y="${G.Y1-48}" width="164" height="48" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<line x1="${G.X0}" y1="${cy}" x2="${G.X1}" y2="${cy}" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="74" fill="none" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${cLine}"/>`;
+    // Penalty boxes & 6-yard boxes
+    s += `<rect x="${cx - 168}" y="${G.Y0}" width="336" height="136" fill="none" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<rect x="${cx - 78}" y="${G.Y0}" width="156" height="46" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<path d="M ${cx - 56} ${G.Y0 + 136} A 64 64 0 0 0 ${cx + 56} ${G.Y0 + 136}" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<rect x="${cx - 168}" y="${G.Y1 - 136}" width="336" height="136" fill="none" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<rect x="${cx - 78}" y="${G.Y1 - 46}" width="156" height="46" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<path d="M ${cx - 56} ${G.Y1 - 136} A 64 64 0 0 1 ${cx + 56} ${G.Y1 - 136}" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    // 2D Goals with net hatch
+    s += `<rect x="${cx - 42}" y="${G.Y0 - 10}" width="84" height="10" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
+    s += `<rect x="${cx - 42}" y="${G.Y1}" width="84" height="10" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
   } else {
-    s += `<line x1="${G.W/2}" y1="${G.Y0}" x2="${G.W/2}" y2="${G.Y1}" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<circle cx="${G.W/2}" cy="${G.H/2}" r="84" fill="none" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<circle cx="${G.W/2}" cy="${G.H/2}" r="4" fill="${cLine}"/>`;
-    s += `<rect x="${G.X0}" y="${G.H/2-186}" width="156" height="372" fill="none" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<rect x="${G.X0}" y="${G.H/2-86}" width="52" height="172" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
-    s += `<rect x="${G.X1-156}" y="${G.H/2-186}" width="156" height="372" fill="none" stroke="${cLine}" stroke-width="2"/>`;
-    s += `<rect x="${G.X1-52}" y="${G.H/2-86}" width="52" height="172" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<line x1="${cx}" y1="${G.Y0}" x2="${cx}" y2="${G.Y1}" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="80" fill="none" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${cLine}"/>`;
+    // Left & Right penalty boxes + penalty arcs
+    s += `<rect x="${G.X0}" y="${cy - 174}" width="152" height="348" fill="none" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<rect x="${G.X0}" y="${cy - 80}" width="50" height="160" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<circle cx="${G.X0 + 106}" cy="${cy}" r="3" fill="${cLine}"/>`;
+    s += `<path d="M ${G.X0 + 152} ${cy - 58} A 68 68 0 0 1 ${G.X0 + 152} ${cy + 58}" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<rect x="${G.X1 - 152}" y="${cy - 174}" width="152" height="348" fill="none" stroke="${cLine}" stroke-width="2"/>`;
+    s += `<rect x="${G.X1 - 50}" y="${cy - 80}" width="50" height="160" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    s += `<circle cx="${G.X1 - 106}" cy="${cy}" r="3" fill="${cLine}"/>`;
+    s += `<path d="M ${G.X1 - 152} ${cy - 58} A 68 68 0 0 0 ${G.X1 - 152} ${cy + 58}" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
+    // Corner arcs
+    s += `<path d="M ${G.X0 + 14} ${G.Y0} A 14 14 0 0 1 ${G.X0} ${G.Y0 + 14} M ${G.X1 - 14} ${G.Y0} A 14 14 0 0 0 ${G.X1} ${G.Y0 + 14} M ${G.X0} ${G.Y1 - 14} A 14 14 0 0 1 ${G.X0 + 14} ${G.Y1} M ${G.X1} ${G.Y1 - 14} A 14 14 0 0 0 ${G.X1 - 14} ${G.Y1}" fill="none" stroke="${cLine}" stroke-width="1.6"/>`;
+    // 2D Goals with net hatch (sits cleanly between goal line and LED boards!)
+    s += `<rect x="${G.X0 - 12}" y="${cy - 44}" width="12" height="88" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
+    s += `<rect x="${G.X1}" y="${cy - 44}" width="12" height="88" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
   }
 
   // Subtle layers: active attack corridor spotlight + roaming zone + attack trails (only during Oynat / active slice!)
