@@ -347,59 +347,63 @@
   .info-pill-btn:hover { background: rgba(59,130,246,.24); transform: translateY(-1px); }
   .info-pill-btn.alert { border-color: rgba(251,191,36,.48); background: var(--amber-soft); color: #fde68a; }
 
-  /* ===== TRUE FIFA 105x68 PROPORTION PITCH + STADIUM LED SIDE BOARDS ===== */
+  /* ===== TRUE FIFA 105x68 PROPORTION PITCH + DYNAMIC-FILL LED SIDE BOARDS ===== */
   .pitch-card-body {
     flex: 1; position: relative; min-height: 0; min-width: 0;
     background: #081022; overflow: hidden; padding: 6px;
-    display: flex; align-items: stretch; justify-content: center; gap: 7px;
+    display: flex; align-items: stretch; justify-content: center; gap: 6px;
   }
   .pitch-stage {
-    flex: 1; min-width: 0; min-height: 0; position: relative;
+    height: 100%; aspect-ratio: 1050 / 680; max-width: 100%;
+    flex: 0 0 auto; position: relative;
     display: flex; align-items: center; justify-content: center;
   }
   .pitch-svg {
-    width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+    width: 100%; height: 100%;
     display: block; user-select: none;
     filter: drop-shadow(0 6px 20px rgba(0,0,0,.45));
   }
 
-  /* COOL BROADCAST STADIUM LED PERIMETER BOARDS (100% ORIGINAL VECTOR ART) */
+  /* DYNAMIC-FILL STADIUM LED PERIMETER BOARDS (ZERO DEAD SPACE ON LEFT & RIGHT!) */
   .led-board {
-    width: 68px; flex-shrink: 0; border-radius: 12px;
+    flex: 1 1 56px; min-width: 52px; border-radius: 12px;
     position: relative; overflow: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: 10px 5px; user-select: none;
-    box-shadow: inset 0 0 18px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.35);
+    padding: 12px 6px; user-select: none;
+    box-shadow: inset 0 0 22px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.35);
   }
   .led-board::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: repeating-linear-gradient(180deg, rgba(255,255,255,.04) 0px, rgba(255,255,255,.04) 1px, transparent 1px, transparent 4px);
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,.045) 0px, rgba(255,255,255,.045) 1px, transparent 1px, transparent 4px);
   }
   .led-cotanak {
-    background: linear-gradient(180deg, #1b3a1e 0%, #3d2511 52%, #17331a 100%);
-    border: 1.5px solid rgba(251, 191, 36, 0.45);
+    background: linear-gradient(180deg, #1b3a1e 0%, #432811 50%, #17331a 100%);
+    border: 1.5px solid rgba(251, 191, 36, 0.48);
   }
   .led-kartal {
-    background: repeating-linear-gradient(135deg, #0b0d12 0px, #0b0d12 14px, #191d26 14px, #191d26 28px);
-    border: 1.5px solid rgba(248, 250, 252, 0.36);
+    background: repeating-linear-gradient(135deg, #0b0d12 0px, #0b0d12 14px, #1c212c 14px, #1c212c 28px);
+    border: 1.5px solid rgba(248, 250, 252, 0.38);
   }
   .led-vert {
     writing-mode: vertical-rl; transform: rotate(180deg);
     font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800;
-    letter-spacing: .09em; text-transform: uppercase;
+    letter-spacing: .1em; text-transform: uppercase;
     display: flex; align-items: center; gap: 6px; white-space: nowrap;
   }
-  .led-cotanak .led-main { font-size: 13px; color: #fde68a; text-shadow: 0 0 12px rgba(251,191,36,.45); }
-  .led-cotanak .led-sub { font-size: 9px; font-weight: 700; color: #86efac; letter-spacing: .06em; }
-  .led-kartal .led-main { font-size: 13px; color: #ffffff; text-shadow: 0 0 12px rgba(255,255,255,.35); }
-  .led-kartal .led-sub { font-size: 9px; font-weight: 700; color: #cbd5e1; letter-spacing: .08em; }
+  .led-cotanak .led-main { font-size: clamp(12px, 1.05vw, 16px); color: #fde68a; text-shadow: 0 0 14px rgba(251,191,36,.5); }
+  .led-cotanak .led-sub { font-size: clamp(8.5px, 0.72vw, 10.5px); font-weight: 700; color: #86efac; letter-spacing: .07em; }
+  .led-kartal .led-main { font-size: clamp(12px, 1.05vw, 16px); color: #ffffff; text-shadow: 0 0 14px rgba(255,255,255,.4); }
+  .led-kartal .led-sub { font-size: clamp(8.5px, 0.72vw, 10.5px); font-weight: 700; color: #cbd5e1; letter-spacing: .09em; }
   .led-pill {
     font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.5px; font-weight: 800;
-    padding: 2px 6px; border-radius: 99px; letter-spacing: .04em;
+    padding: 2px 7px; border-radius: 99px; letter-spacing: .04em; white-space: nowrap;
   }
-  .led-cotanak .led-pill { background: rgba(251,191,36,.2); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
-  .led-kartal .led-pill { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.3); }
-  @media (max-width: 1260px) { .led-board { display: none; } }
+  .led-cotanak .led-pill { background: rgba(251,191,36,.22); color: #fde68a; border: 1px solid rgba(251,191,36,.42); }
+  .led-kartal .led-pill { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.32); }
+  @media (max-width: 1260px) {
+    .led-board { display: none; }
+    .pitch-stage { width: 100%; height: 100%; aspect-ratio: auto; }
+  }
 
   .play-btn {
     border: none;
@@ -1100,11 +1104,11 @@
           <button id="btn-reset-rec" class="ghost-btn" onclick="resetToRecommended()" style="display:none"><span class="ms" style="font-size:14px">restart_alt</span> Öneriye Dön</button>
         </div>
         <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
-          <button class="pchip" onclick="setORBudget(120)">120</button>
-          <button class="pchip" onclick="setORBudget(320)">320</button>
+          <button class="pchip" onclick="setORBudget(240)">240</button>
           <button class="pchip active" onclick="setORBudget(480)">480</button>
           <button class="pchip" onclick="setORBudget(720)">720</button>
           <button class="pchip" onclick="setORBudget(1000)">1.000</button>
+          <button class="pchip" onclick="setORBudget(1500)">1.500</button>
           <button class="pchip" onclick="setORBudget(2500)">2.500</button>
           <button class="pchip" onclick="setORBudget(5000)">5.000</button>
         </div>
@@ -2136,29 +2140,49 @@ function chooseORPartitions(budgetCols) {
     }
     return out;
   };
-  const anchors = sizes.filter(s => s.cols >= Math.max(1, budgetCols * 0.28) && s.cols <= budgetCols).slice(0, 8);
+  // Generate natural 5-column orthogonal splits (anchor + 2 shields + 2 kickers) & let Monte Carlo pick the true winner!
+  const build5Split = (anchorFrac) => {
+    const a1 = sizes.find(s => s.cols <= Math.floor(budgetCols * anchorFrac) && s.cols >= 2);
+    if (!a1) return null;
+    let rem = budgetCols - a1.cols;
+    if (rem < 4) return null;
+    const a2 = sizes.find(s => s.cols <= Math.floor(rem * 0.48) && s.cols >= 1);
+    if (!a2) return null;
+    rem -= a2.cols;
+    const a3 = sizes.find(s => s.cols <= Math.floor(rem * 0.58) && s.cols >= 1);
+    if (!a3) return null;
+    rem -= a3.cols;
+    const a4 = sizes.find(s => s.cols <= Math.max(1, rem - 1));
+    if (!a4) return null;
+    rem -= a4.cols;
+    const a5 = sizes.find(s => s.cols <= rem);
+    if (!a5) return null;
+    const part = [a1, a2, a3, a4, a5].sort((x, y) => y.cols - x.cols);
+    return { part, used: part.reduce((a, b) => a + b.cols, 0) };
+  };
+
+  for (const frac of [0.58, 0.45, 0.68]) {
+    const sp = build5Split(frac);
+    if (sp && sp.used >= budgetCols * 0.90) cands.push(sp);
+  }
+  const anchors = sizes.filter(s => s.cols >= Math.max(1, budgetCols * 0.35) && s.cols <= budgetCols).slice(0, 4);
   anchors.forEach(anc => {
     const rest = fillRem(budgetCols - anc.cols, 4);
     const part = [anc, ...rest];
     cands.push({ part, used: part.reduce((a, b) => a + b.cols, 0) });
-    if (budgetCols - anc.cols >= 8) {
-      const mid = sizes.find(s => s.cols <= Math.floor((budgetCols - anc.cols) * 0.52) && s.cols >= 4);
-      if (mid) {
-        const rest2 = fillRem(budgetCols - anc.cols - mid.cols, 3);
-        const p2 = [anc, mid, ...rest2];
-        cands.push({ part: p2, used: p2.reduce((a, b) => a + b.cols, 0) });
-      }
-    }
   });
   if (budgetCols === 48) cands.unshift({ part: [{cols:27,n2:0,n3:3},{cols:8,n2:3,n3:0},{cols:8,n2:3,n3:0},{cols:4,n2:2,n3:0},{cols:1,n2:0,n3:0}], used: 48 });
-  if (budgetCols === 32) cands.unshift({ part: [{cols:27,n2:0,n3:3},{cols:4,n2:2,n3:0},{cols:1,n2:0,n3:0}], used: 32 });
   if (budgetCols === 72) cands.unshift({ part: [{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:4,n2:2,n3:0},{cols:4,n2:2,n3:0},{cols:1,n2:0,n3:0}], used: 72 });
+
   const seen = new Set(), uniq = [];
   for (const c of cands) {
     const key = c.part.map(x => `${x.cols}:${x.n2}:${x.n3}`).join(',');
     if (!seen.has(key)) { seen.add(key); uniq.push(c); }
   }
-  return uniq.sort((a, b) => b.used - a.used).slice(0, 3);
+  // Keep top 2 five-col splits + top 2 highest-utilization splits so MC objectively picks the highest-12+ portfolio!
+  const fives = uniq.filter(c => c.part.length === 5).sort((a, b) => b.used - a.used).slice(0, 2);
+  const others = uniq.filter(c => c.part.length < 5).sort((a, b) => b.used - a.used).slice(0, 2);
+  return [...fives, ...others].slice(0, 4);
 }
 
 function buildORSimulations() {
