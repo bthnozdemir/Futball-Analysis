@@ -347,10 +347,14 @@
   .info-pill-btn:hover { background: rgba(59,130,246,.24); transform: translateY(-1px); }
   .info-pill-btn.alert { border-color: rgba(251,191,36,.48); background: var(--amber-soft); color: #fde68a; }
 
-  /* ===== TRUE FIFA 105x68 PROPORTION PITCH (NO STRETCH, NO GREEN SIDE GAPS) ===== */
+  /* ===== TRUE FIFA 105x68 PROPORTION PITCH + STADIUM LED SIDE BOARDS ===== */
   .pitch-card-body {
     flex: 1; position: relative; min-height: 0; min-width: 0;
-    background: #0b1429; overflow: hidden; padding: 6px;
+    background: #081022; overflow: hidden; padding: 6px;
+    display: flex; align-items: stretch; justify-content: center; gap: 7px;
+  }
+  .pitch-stage {
+    flex: 1; min-width: 0; min-height: 0; position: relative;
     display: flex; align-items: center; justify-content: center;
   }
   .pitch-svg {
@@ -358,6 +362,44 @@
     display: block; user-select: none;
     filter: drop-shadow(0 6px 20px rgba(0,0,0,.45));
   }
+
+  /* COOL BROADCAST STADIUM LED PERIMETER BOARDS (100% ORIGINAL VECTOR ART) */
+  .led-board {
+    width: 68px; flex-shrink: 0; border-radius: 12px;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 10px 5px; user-select: none;
+    box-shadow: inset 0 0 18px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.35);
+  }
+  .led-board::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,.04) 0px, rgba(255,255,255,.04) 1px, transparent 1px, transparent 4px);
+  }
+  .led-cotanak {
+    background: linear-gradient(180deg, #1b3a1e 0%, #3d2511 52%, #17331a 100%);
+    border: 1.5px solid rgba(251, 191, 36, 0.45);
+  }
+  .led-kartal {
+    background: repeating-linear-gradient(135deg, #0b0d12 0px, #0b0d12 14px, #191d26 14px, #191d26 28px);
+    border: 1.5px solid rgba(248, 250, 252, 0.36);
+  }
+  .led-vert {
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800;
+    letter-spacing: .09em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .led-cotanak .led-main { font-size: 13px; color: #fde68a; text-shadow: 0 0 12px rgba(251,191,36,.45); }
+  .led-cotanak .led-sub { font-size: 9px; font-weight: 700; color: #86efac; letter-spacing: .06em; }
+  .led-kartal .led-main { font-size: 13px; color: #ffffff; text-shadow: 0 0 12px rgba(255,255,255,.35); }
+  .led-kartal .led-sub { font-size: 9px; font-weight: 700; color: #cbd5e1; letter-spacing: .08em; }
+  .led-pill {
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.5px; font-weight: 800;
+    padding: 2px 6px; border-radius: 99px; letter-spacing: .04em;
+  }
+  .led-cotanak .led-pill { background: rgba(251,191,36,.2); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
+  .led-kartal .led-pill { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+  @media (max-width: 1260px) { .led-board { display: none; } }
 
   .play-btn {
     border: none;
@@ -930,9 +972,45 @@
             </div>
           </div>
           <div class="pitch-card-body" onclick="if(event.target.id==='pitch-svg' || event.target.tagName==='rect') clearPlayerSelection()">
-            <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1050 680" preserveAspectRatio="xMidYMid meet"></svg>
-            <div id="xg-pop" class="xg-pop">⚡ +0.16 xG</div>
-            <div id="player-float" class="player-float"></div>
+            <!-- LEFT STADIUM LED BOARD: ÇOTANAK FINDIK KREMASI (GİRESUN 28) -->
+            <div class="led-board led-cotanak" title="Saha Kenarı Temsili LED Pano · Giresun">
+              <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" fill="rgba(16,185,129,.18)" stroke="#fbbf24" stroke-width="1.5"/>
+                <!-- Original vector hazelnut cluster (Çotanak) -->
+                <path d="M20 7 C18 11 14 13 11 15 C15 16 18 15 20 12 C22 15 25 16 29 15 C26 13 22 11 20 7 Z" fill="#4ade80"/>
+                <ellipse cx="15.5" cy="23.5" rx="5.2" ry="6.2" transform="rotate(-14 15.5 23.5)" fill="#b45309" stroke="#fde68a" stroke-width="1.2"/>
+                <ellipse cx="24.5" cy="23.5" rx="5.2" ry="6.2" transform="rotate(14 24.5 23.5)" fill="#92400e" stroke="#fde68a" stroke-width="1.2"/>
+                <ellipse cx="20" cy="26.5" rx="5.4" ry="6.4" fill="#d97706" stroke="#fef3c7" stroke-width="1.3"/>
+                <path d="M16.5 23 Q20 20.5 23.5 23" stroke="#fef3c7" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+              </svg>
+              <div class="led-vert">
+                <span class="led-main">ÇOTANAK</span>
+                <span class="led-sub">FINDIK KREMASI</span>
+              </div>
+              <span class="led-pill">28 GRS</span>
+            </div>
+
+            <div class="pitch-stage">
+              <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1050 680" preserveAspectRatio="xMidYMid meet"></svg>
+              <div id="xg-pop" class="xg-pop">⚡ +0.16 xG</div>
+              <div id="player-float" class="player-float"></div>
+            </div>
+
+            <!-- RIGHT STADIUM LED BOARD: KARTAL YUVASI · SİYAH BEYAZ 1903 -->
+            <div class="led-board led-kartal" title="Saha Kenarı Temsili LED Pano · Siyah Beyaz">
+              <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" fill="#090b10" stroke="#f8fafc" stroke-width="1.6"/>
+                <path d="M13 5 L13 35 M20 3 L20 37 M27 5 L27 35" stroke="rgba(255,255,255,.16)" stroke-width="2.5"/>
+                <!-- Original copyright-free geometric flying eagle silhouette -->
+                <path d="M6 19 L15 15 L20 11 L25 15 L34 19 L26 21 L23 28 L20 24 L17 28 L14 21 Z" fill="#f8fafc"/>
+                <polygon points="18.5,14 21.5,14 20,17" fill="#ef4444"/>
+              </svg>
+              <div class="led-vert">
+                <span class="led-main">KARTAL YUVASI</span>
+                <span class="led-sub">SİYAH · BEYAZ</span>
+              </div>
+              <span class="led-pill">1903</span>
+            </div>
           </div>
         </div>
 
@@ -1015,7 +1093,7 @@
         <div class="budget-box">
           <span class="card-title" style="font-size:13.5px;margin-right:4px"><span class="ms" style="color:var(--away)">confirmation_number</span> Spor Toto</span>
           <div class="budget-input-wrap">
-            <input id="or-budget-input" type="number" min="40" max="5000" step="10" value="480" onkeydown="if(event.key==='Enter') runORFromInput()" />
+            <input id="or-budget-input" type="number" min="40" max="25000" step="10" value="480" onkeydown="if(event.key==='Enter') runORFromInput()" />
             <span>TL</span>
           </div>
           <button class="play-btn" style="padding:5px 11px" onclick="runORFromInput()"><span class="ms" style="font-size:14px">auto_awesome</span> Oluştur</button>
@@ -1023,11 +1101,12 @@
         </div>
         <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
           <button class="pchip" onclick="setORBudget(120)">120</button>
-          <button class="pchip" onclick="setORBudget(240)">240</button>
           <button class="pchip" onclick="setORBudget(320)">320</button>
           <button class="pchip active" onclick="setORBudget(480)">480</button>
           <button class="pchip" onclick="setORBudget(720)">720</button>
-          <button class="pchip" onclick="setORBudget(1000)">1000</button>
+          <button class="pchip" onclick="setORBudget(1000)">1.000</button>
+          <button class="pchip" onclick="setORBudget(2500)">2.500</button>
+          <button class="pchip" onclick="setORBudget(5000)">5.000</button>
         </div>
         <div class="seg">
           <button id="or-m-bal" class="sbtn active" onclick="setORMode('balanced', this)">Dengeli</button>
@@ -1295,6 +1374,10 @@ async function selectMatch(matchId, fromMobList = false) {
   stopFlow();
   ACTIVE_INTERVAL = null;
   PINNED_PLAYER = null;
+  // BUG FIX: Clear floating xG/Goal pill & player card immediately when switching matches!
+  const pop = document.getElementById('xg-pop');
+  if (pop) pop.classList.remove('show', 'goal');
+  hidePlayerCard();
   CURRENT_DETAIL = await fetch('/api/match/' + encodeURIComponent(matchId)).then(r => r.json());
   renderMatchList();
   renderHero();
@@ -2431,7 +2514,7 @@ function setORBudget(tl) {
 
 function runORFromInput() {
   const v = parseInt(document.getElementById('or-budget-input').value, 10);
-  OR_BUDGET_TL = isNaN(v) ? 480 : Math.max(40, Math.min(5000, Math.floor(v / 10) * 10));
+  OR_BUDGET_TL = isNaN(v) ? 480 : Math.max(40, Math.min(25000, Math.floor(v / 10) * 10));
   document.getElementById('or-budget-input').value = OR_BUDGET_TL;
   document.querySelectorAll('.pchip').forEach(b => {
     const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
