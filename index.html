@@ -475,11 +475,58 @@
 
   .pitch-stage {
     flex: 1 1 0; min-height: 0;
-    display: flex; align-items: stretch; justify-content: center;
+    display: grid; grid-template-columns: 124px minmax(0, 1fr) 124px;
     background: var(--stad-outer);
     border-radius: 0 0 var(--r-panel) var(--r-panel);
     overflow: hidden;
   }
+  .sp-board {
+    background: var(--surface-subtle);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: var(--s4) var(--s2); text-align: center; gap: var(--s2);
+    user-select: none; min-width: 0;
+  }
+  .sp-board.sp-left { border-right: 1px solid var(--line); }
+  .sp-board.sp-right { border-left: 1px solid var(--line); }
+  .sp-tag { font-size: var(--t-12); font-weight: 600; color: var(--muted); }
+  .sp-emblem {
+    width: 42px; height: 42px; border-radius: var(--r-panel);
+    display: grid; place-items: center; border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--ink); flex-shrink: 0;
+  }
+  .sp-board.sp-left .sp-emblem { color: var(--warn); border-color: var(--warn); background: var(--warn-tint); }
+  .sp-board.sp-right .sp-emblem { color: var(--ink); border-color: var(--ink); background: var(--surface); }
+  .sp-brand { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
+  .sp-name { font-size: var(--t-14); font-weight: 700; color: var(--ink); line-height: 1.2; }
+  .sp-desc { font-size: var(--t-12); color: var(--muted); line-height: 1.3; }
+  .sp-code {
+    font-size: var(--t-14); font-weight: 700; letter-spacing: 0.06em;
+    padding: 2px var(--s2); border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  }
+  .sp-stripe { width: 34px; height: 4px; border-radius: var(--r-cell); background: var(--ink); }
+  .sp-board.sp-left .sp-stripe { background: var(--good); }
+
+  /* Right-Top Weekly Critical Odds Insight Card */
+  .insight-card {
+    padding: var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--line); border-left: 3px solid var(--ink);
+    background: var(--surface-subtle);
+    display: flex; flex-direction: column; gap: var(--s2);
+  }
+  .insight-card.good { background: var(--good-tint); border-color: var(--good); }
+  .insight-card.warn { background: var(--warn-tint); border-color: var(--warn); }
+  .insight-card.bad { background: var(--bad-tint); border-color: var(--bad); }
+  .insight-card.home { background: var(--home-tint); border-color: var(--home); }
+  .ins-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+  .ins-badge { font-size: var(--t-12); font-weight: 700; color: var(--ink); display: inline-flex; align-items: center; gap: 4px; }
+  .insight-card.good .ins-badge { color: var(--good); }
+  .insight-card.warn .ins-badge { color: var(--warn); }
+  .insight-card.bad .ins-badge { color: var(--bad); }
+  .insight-card.home .ins-badge { color: var(--home); }
+  .ins-odds { font-size: var(--t-12); font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .ins-txt { font-size: var(--t-12); line-height: 1.45; color: var(--ink); }
+  .ins-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); font-size: var(--t-12); color: var(--muted); padding-top: var(--s1); border-top: 1px solid var(--line); }
 
   .pitch-body {
     position: relative; width: 100%; height: 100%;
@@ -895,12 +942,20 @@
   @media (max-width: 1440px) and (min-width: 961px) {
     .cockpit { grid-template-columns: 286px minmax(0, 1fr) 326px; gap: var(--s2); }
     .center-stack { gap: var(--s2); }
+    .pitch-stage { grid-template-columns: 92px minmax(0, 1fr) 92px; }
+    .sp-board { padding: var(--s2) var(--s1); }
+    .sp-name { font-size: var(--t-12); }
     .player-card { grid-template-columns: minmax(180px, 1.1fr) minmax(180px, 1fr) minmax(180px, 1fr) auto; gap: var(--s3); padding: var(--s2) var(--s3); }
     .toto-tbl thead th, .toto-tbl tbody td { padding: var(--s1) var(--s1); }
     .toto-tbl thead th.th-left, .toto-tbl tbody td.td-left { padding-left: var(--s3); }
     .pick-grp { grid-template-columns: repeat(3, 28px); gap: 3px; }
     .pick-btn { width: 28px; height: 28px; }
     .tri-nums { grid-template-columns: repeat(3, 28px); }
+  }
+
+  @media (max-width: 1180px) and (min-width: 961px) {
+    .pitch-stage { display: flex; }
+    .sp-board { display: none; }
   }
 
   @media (max-height: 820px) and (min-width: 961px) {
@@ -971,6 +1026,7 @@
     .pitch-ctrls { flex-wrap: nowrap; justify-content: space-between; gap: var(--s1); width: 100%; }
     .pitch-ctrls .btn-sm { flex: 1; height: 32px; padding: 0 var(--s2); font-size: var(--t-12); gap: 3px; }
     .pitch-stage { display: block; flex: none; }
+    .sp-board { display: none; }
     .pitch-body { flex: none; display: block; width: 100%; max-width: 100%; }
     .pitch-svg { width: 100%; height: auto; max-width: 100%; max-height: none; }
     .chart-box { height: 164px; }
@@ -1220,10 +1276,44 @@
           </div>
 
           <div class="pitch-stage">
+            <aside class="sp-board sp-left" aria-label="Çotanak Fındık Kreması Sponsor Alanı">
+              <span class="sp-tag">Sponsor</span>
+              <div class="sp-brand">
+                <div class="sp-emblem">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 4C8.2 4 5.5 7 5.5 11.2C5.5 15.8 8.4 19.5 12 20.5C15.6 19.5 18.5 15.8 18.5 11.2C18.5 7 15.8 4 12 4Z" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M6 10.5C8.5 9.2 15.5 9.2 18 10.5" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M12 4C12.8 2.5 14.4 2 15.8 2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="sp-stripe"></div>
+                <span class="sp-name">Çotanak</span>
+                <span class="sp-desc">Fındık Kreması · Doğal Enerji</span>
+              </div>
+              <span class="sp-code">28</span>
+            </aside>
+
             <div id="pitch-body" class="pitch-body">
               <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1320 780" preserveAspectRatio="xMidYMid meet"></svg>
               <div id="xg-pop" class="xg-pop"></div>
             </div>
+
+            <aside class="sp-board sp-right" aria-label="Kartal Yuvası Sponsor Alanı">
+              <span class="sp-tag">Sponsor</span>
+              <div class="sp-brand">
+                <div class="sp-emblem">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 9L12 13L21 9L18 15L12 19L6 15L3 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M8 7L12 10L16 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="12" y1="13" x2="12" y2="19" stroke="currentColor" stroke-width="1.6"/>
+                  </svg>
+                </div>
+                <div class="sp-stripe"></div>
+                <span class="sp-name">Kartal Yuvası</span>
+                <span class="sp-desc">Siyah &amp; Beyaz · Resmi Koleksiyon</span>
+              </div>
+              <span class="sp-code">1903</span>
+            </aside>
           </div>
         </div>
 
@@ -1247,13 +1337,10 @@
       <aside class="panel right-panel scroll-y">
         <div class="rsec">
           <div class="rsec-hd">
-            <span class="rsec-title">Skor Tahmini</span>
-            <button class="tip-btn" data-tip="Beklenen skor, maç sonucu ve gol farkı ağırlıklı karar kuralıyla seçilir; bu yüzden en yüksek tekil hücreden (genellikle 1–1) farklı olabilir." aria-label="Skor tahmini açıklaması">?</button>
+            <span class="rsec-title">Haftanın Oran İçgörüsü</span>
+            <button class="tip-btn" data-tip="Açılıştan son güncellemeye (20:18) kadar Pinnacle para akışı, model-piyasa farkı ve toplum oynanma yüzdesi karşılaştırmasından üretilen en kritik sinyal." aria-label="Oran içgörüsü açıklaması">?</button>
           </div>
-          <div class="score-summary-row">
-            <div id="pred-big-score" class="score-main">0 – 1</div>
-            <div id="pred-score-prob" class="score-prob">%10,7</div>
-          </div>
+          <div id="weekly-insight-box" class="insight-card"></div>
           <div id="live-sim-strip" class="live-sim-strip">
             <div class="lss-top"><span id="sim-mode-lbl">Beklenen Senaryo</span><span id="sim-min-lbl">0–5'</span></div>
             <div id="sim-big-score" class="lss-score">0 – 0</div>
@@ -2816,8 +2903,45 @@ function renderRightPanel() {
   SCENARIO_SEED = 0;
   CURRENT_SCENARIO = buildMatchScenario(CURRENT_DETAIL, 0);
 
-  document.getElementById('pred-big-score').textContent = (predicted_score || '1-1').replace('-', ' – ');
-  document.getElementById('pred-score-prob').textContent = `%${fmtNum(predicted_score_prob || 10, 1)}`;
+  // Weekly Critical Odds & Market Insight Card (replaces duplicate Score box in right-top!)
+  const lbl1x2 = ['1 (Ev)', 'X (Berabere)', '2 (Dep)'];
+  const dpTot = Number(m.dp_total || 0);
+  const pq = Number(m.pq_fav || 0);
+  const qFav = m.toto_q ? m.toto_q[favIdx] : null;
+  let insCls = 'home', insIcon = 'insights', insBadge = 'Dengeli Piyasa';
+  if (dpTot >= 2.0) {
+    insCls = 'good'; insIcon = 'trending_up'; insBadge = `Sert Para Akışı ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p`;
+  } else if (dpTot <= -1.8) {
+    insCls = 'warn'; insIcon = 'trending_down'; insBadge = `Oran Gevşemesi ${fmtNum(dpTot, 1)}p`;
+  } else if (pq >= 1.40) {
+    insCls = 'good'; insIcon = 'bolt'; insBadge = `Yüksek Değer ${fmtNum(pq)}×`;
+  } else if (pq > 0 && pq <= 0.78 && hyb[favIdx] < 55) {
+    insCls = 'bad'; insIcon = 'warning'; insBadge = `Halk Yığılması (${fmtNum(pq)}×)`;
+  } else if (m.pinnacle_t1 && m.pinnacle_t0) {
+    insCls = 'home'; insIcon = 'analytics'; insBadge = `${lbl1x2[favIdx]} Dengeli`;
+  }
+  const oddsFlowTxt = (m.pinnacle_t0 && m.pinnacle_t1)
+    ? `${fmtNum(m.pinnacle_t0[favIdx])} → ${fmtNum(m.pinnacle_t1[favIdx])}`
+    : `Model %${Math.round(hyb[favIdx])}`;
+  const modArr = [m.P1, m.PX, m.P2];
+  const mktArr = m.Mkt1 != null ? [m.Mkt1, m.MktX, m.Mkt2] : null;
+  const edgeTxt = mktArr
+    ? `Model %${Math.round(modArr[favIdx])} · Piyasa %${Math.round(mktArr[favIdx])}`
+    : `v6.3 Model %${Math.round(modArr[favIdx])}`;
+  const crowdTxt = qFav != null ? `Halk %${qFav}` : `Beklenen ${(predicted_score || '1-1').replace('-', '–')}`;
+  const insBox = document.getElementById('weekly-insight-box');
+  if (insBox) {
+    insBox.className = `insight-card ${insCls}`;
+    insBox.innerHTML = `
+      <div class="ins-top">
+        <span class="ins-badge"><span class="ms">${insIcon}</span>${insBadge}</span>
+        <span class="ins-odds">${oddsFlowTxt}</span>
+      </div>
+      <div class="ins-txt">${(m.flow_note_tr || 'Oranlar sakin; taktik eşleşme belirleyici olacak.').replace(/(\d)\.(\d)/g, '$1,$2')}</div>
+      <div class="ins-meta"><span>${edgeTxt}</span><span>${crowdTxt}</span></div>
+    `;
+  }
+
   const favProb = Math.max(m.Hyb1, m.HybX, m.Hyb2);
   const gapProb = Math.abs(m.Hyb1 - m.Hyb2);
   const confCls = favProb >= 52 ? 'high' : (gapProb >= 8 ? 'mid' : '');
