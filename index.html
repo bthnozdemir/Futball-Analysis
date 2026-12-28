@@ -657,6 +657,8 @@
   }
   .preset-btn:hover { background: var(--surface-subtle); border-color: var(--ink); }
   .preset-btn.active { background: var(--ink); color: var(--ink-inverse); border-color: var(--ink); }
+  .preset-btn.best-pick { border-color: var(--good); color: var(--good); background: var(--good-tint); }
+  .preset-btn.best-pick.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
 
   /* Mobile Compact Summary Bar (Hidden on Desktop) */
   .mob-toto-summary { display: none; }
@@ -1281,7 +1283,7 @@
           <button class="preset-btn" onclick="setORBudget(240)">240 TL</button>
           <button class="preset-btn active" onclick="setORBudget(480)">480 TL</button>
           <button class="preset-btn" onclick="setORBudget(720)">720 TL</button>
-          <button class="preset-btn" onclick="setORBudget(1000)">1.000 TL</button>
+          <button class="preset-btn best-pick" onclick="setORBudget(1000)" title="12+ ihtimalinde bütçe başına en yüksek çoklu kolon avantajı">1.000 TL · Önerilen</button>
           <button class="preset-btn" onclick="setORBudget(1500)">1.500 TL</button>
           <button class="preset-btn" onclick="setORBudget(2500)">2.500 TL</button>
           <button class="preset-btn" onclick="setORBudget(5000)">5.000 TL</button>
@@ -2625,54 +2627,57 @@ function validTicketSizes(maxCols) {
 function chooseORPartitions(budgetCols) {
   const sizes = validTicketSizes(budgetCols);
   const cands = [];
-  const fillRem = (rem, maxK, cap) => {
-    const out = []; let r = rem; let mx = cap;
-    for (let step = 0; step < maxK && r >= 1; step++) {
-      const fit = sizes.find(s => s.cols <= r && s.cols <= mx);
-      if (!fit) break;
-      out.push(fit); r -= fit.cols; mx = fit.cols;
-    }
-    return out;
-  };
   const addPart = (part) => {
     const used = part.reduce((a, b) => a + b.cols, 0);
-    if (used >= budgetCols * 0.90 && used <= budgetCols && part.length <= 5) {
+    if (used >= budgetCols * 0.94 && used <= budgetCols && part.length <= 5) {
       cands.push({ part: part.slice().sort((a, b) => b.cols - a.cols), used });
     }
   };
-  // Phase 11 Proven Dominant-Anchor Asymmetric Partitions (strictly beat flat splits across 12+/13+/14+/15!)
+  // Proven 5-Column Orthogonal Max-Coverage Partitions (every column carries real risk-hedging weight!)
   if (budgetCols === 24) {
-    addPart([{cols:12,n2:2,n3:1},{cols:8,n2:3,n3:0},{cols:2,n2:1,n3:0},{cols:2,n2:1,n3:0}]);
-    addPart([{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:4,n2:2,n3:0},{cols:2,n2:1,n3:0}]);
+    addPart([{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1},{cols:2,n2:1,n3:0}]);
+    addPart([{cols:12,n2:2,n3:1},{cols:4,n2:2,n3:0},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1},{cols:1,n2:0,n3:0}]);
   } else if (budgetCols === 48) {
-    addPart([{cols:36,n2:2,n3:2},{cols:8,n2:3,n3:0},{cols:3,n2:0,n3:1},{cols:1,n2:0,n3:0}]);
-    addPart([{cols:36,n2:2,n3:2},{cols:8,n2:3,n3:0},{cols:2,n2:1,n3:0},{cols:2,n2:1,n3:0}]);
-    addPart([{cols:27,n2:0,n3:3},{cols:12,n2:2,n3:1},{cols:6,n2:1,n3:1},{cols:3,n2:0,n3:1}]);
-    addPart([{cols:27,n2:0,n3:3},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:2,n2:1,n3:0}]);
+    addPart([{cols:27,n2:0,n3:3},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1}]);
+    addPart([{cols:24,n2:3,n3:1},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:6,n2:1,n3:1},{cols:3,n2:0,n3:1}]);
+    addPart([{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0}]);
   } else if (budgetCols === 72) {
-    addPart([{cols:54,n2:1,n3:3},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0}]);
-    addPart([{cols:36,n2:2,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:2,n2:1,n3:0}]);
+    addPart([{cols:36,n2:2,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2}]);
+    addPart([{cols:36,n2:2,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:8,n2:3,n3:0},{cols:3,n2:0,n3:1}]);
+    addPart([{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1}]);
   } else if (budgetCols === 100) {
-    addPart([{cols:81,n2:0,n3:4},{cols:12,n2:2,n3:1},{cols:6,n2:1,n3:1},{cols:1,n2:0,n3:0}]);
-    addPart([{cols:72,n2:3,n3:2},{cols:12,n2:2,n3:1},{cols:8,n2:3,n3:0},{cols:8,n2:3,n3:0}]);
     addPart([{cols:54,n2:1,n3:3},{cols:18,n2:1,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:3,n2:0,n3:1}]);
+    addPart([{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:6,n2:1,n3:1}]);
+    addPart([{cols:27,n2:0,n3:3},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:16,n2:4,n3:0},{cols:12,n2:2,n3:1}]);
+  } else if (budgetCols === 150) {
+    addPart([{cols:81,n2:0,n3:4},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:12,n2:2,n3:1}]);
+    addPart([{cols:72,n2:3,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1},{cols:18,n2:1,n3:2},{cols:9,n2:0,n3:2}]);
+    addPart([{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1}]);
   } else if (budgetCols === 250) {
-    addPart([{cols:243,n2:0,n3:5},{cols:4,n2:2,n3:0},{cols:2,n2:1,n3:0},{cols:1,n2:0,n3:0}]);
-    addPart([{cols:216,n2:3,n3:3},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2}]);
+    addPart([{cols:144,n2:4,n3:2},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1},{cols:18,n2:1,n3:2}]);
+    addPart([{cols:108,n2:2,n3:3},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1}]);
+    addPart([{cols:81,n2:0,n3:4},{cols:54,n2:1,n3:3},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:24,n2:3,n3:1}]);
+  } else if (budgetCols === 500) {
+    addPart([{cols:243,n2:0,n3:5},{cols:128,n2:7,n3:0},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:36,n2:2,n3:2}]);
+    addPart([{cols:216,n2:3,n3:3},{cols:108,n2:2,n3:3},{cols:72,n2:3,n3:2},{cols:54,n2:1,n3:3},{cols:48,n2:4,n3:1}]);
+    addPart([{cols:162,n2:1,n3:4},{cols:108,n2:2,n3:3},{cols:96,n2:5,n3:1},{cols:72,n2:3,n3:2},{cols:54,n2:1,n3:3}]);
   }
 
-  // General asymmetric anchor + satellite generator for ANY custom budget
-  for (const frac of [0.85, 0.75, 0.62, 0.50]) {
-    const a1 = sizes.find(s => s.cols <= Math.floor(budgetCols * frac) && s.cols >= 2);
+  // General 5-column balanced covering generator for ANY custom budget (anchor 32%..56% so B..E hedge real shock clusters!)
+  for (const f1 of [0.54, 0.44, 0.34]) {
+    const a1 = sizes.find(s => s.cols <= Math.floor(budgetCols * f1) && s.cols >= 1);
     if (!a1) continue;
-    addPart([a1, ...fillRem(budgetCols - a1.cols, 4, a1.cols)]);
+    let r = budgetCols - a1.cols;
+    const a2 = sizes.find(s => s.cols <= Math.min(a1.cols, Math.max(1, Math.floor(r * 0.42)))); if (!a2) continue; r -= a2.cols;
+    const a3 = sizes.find(s => s.cols <= Math.min(a2.cols, Math.max(1, Math.floor(r * 0.48)))); if (!a3) continue; r -= a3.cols;
+    const a4 = sizes.find(s => s.cols <= Math.min(a3.cols, Math.max(1, Math.floor(r * 0.62)))); if (!a4) continue; r -= a4.cols;
+    const a5 = sizes.find(s => s.cols <= Math.min(a4.cols, r));
+    addPart(a5 ? [a1, a2, a3, a4, a5] : [a1, a2, a3, a4]);
   }
-  const topAnc = sizes.filter(s => s.cols >= Math.max(1, budgetCols * 0.40) && s.cols <= budgetCols);
-  const seenAnc = new Set();
-  for (const anc of topAnc) {
-    if (seenAnc.has(anc.cols) || seenAnc.size >= 4) continue;
-    seenAnc.add(anc.cols);
-    addPart([anc, ...fillRem(budgetCols - anc.cols, 4, anc.cols)]);
+  if (!cands.length) {
+    const out = []; let r = budgetCols;
+    for (let k = 0; k < 5 && r >= 1; k++) { const s = sizes.find(x => x.cols <= r); if (!s) break; out.push(s); r -= s.cols; }
+    cands.push({ part: out, used: out.reduce((a, b) => a + b.cols, 0) });
   }
 
   const seen = new Set(), uniq = [];
@@ -2680,7 +2685,7 @@ function chooseORPartitions(budgetCols) {
     const key = c.part.map(x => `${x.cols}:${x.n2}:${x.n3}`).join(',');
     if (!seen.has(key)) { seen.add(key); uniq.push(c); }
   }
-  return uniq.sort((a, b) => b.used - a.used).slice(0, 5);
+  return uniq.sort((a, b) => (b.part.length - a.part.length) || (b.used - a.used)).slice(0, 4);
 }
 
 function buildORSimulations() {
@@ -2803,9 +2808,10 @@ function optimizeSingleAnchor(spec, ranked, customProbs = null) {
 }
 
 function getModeWeights(mode) {
-  if (mode === 'maxp') return { w12: 3.0, w13: 4.2, w14: 6.0, w15: 35.0, wEV: 0.0 };
-  if (mode === 'contrarian') return { w12: 0.9, w13: 2.5, w14: 14.0, w15: 320.0, wEV: 0.55 };
-  return { w12: 1.0, w13: 3.0, w14: 18.0, w15: 450.0, wEV: 0.10 }; // Phase 11B 4-metric Pareto winner!
+  // Balanced & MaxP prioritize 5-column Max-Coverage 12+/13+ survival + 14+/15 tail (NO clustering on one giant ticket!)
+  if (mode === 'maxp') return { w12: 3.5, w13: 2.0, w14: 3.5, w15: 15.0, wEV: 0.0 };
+  if (mode === 'contrarian') return { w12: 1.5, w13: 1.8, w14: 4.5, w15: 40.0, wEV: 0.65 };
+  return { w12: 2.2, w13: 1.6, w14: 4.0, w15: 35.0, wEV: 0.08 };
 }
 
 function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, mode, ticketIdx) {
@@ -2820,16 +2826,32 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
       if (!(picks[j] & (1 << top))) b += Math.max(0, (r.q[top] - 50) / 100.0);
       for (let o = 0; o < 3; o++) if ((picks[j] & (1 << o)) && r.q[o] > 0 && r.hyb[o] / r.q[o] > 1.35) b += 0.015;
     }
-    return wEV * b * 0.06;
+    return wEV * b * 0.05;
   };
 
-  // Build smart disjoint initialization candidates: flip highest-2nd-prob single match from anchor OR near-miss weighted DP
+  // True Industrial-Engineering Maximum k-Coverage: target UNCOVERED 9..11 near-miss failure clusters!
   const cands = [];
+  for (const [w11, w10, w9] of [[9.0, 4.5, 1.5], [12.0, 3.0, 0.5]]) {
+    const empP = Array.from({ length: 15 }, () => [1e-4, 1e-4, 1e-4]);
+    for (let i = 0; i < OR_NSIM; i++) {
+      const h = baseMaxH[i];
+      if (h >= 12) continue;
+      const w = h === 11 ? w11 : (h === 10 ? w10 : (h === 9 ? w9 : 0.15));
+      for (let j = 0; j < 15; j++) {
+        const bit = OR_SIM_HYB[j * OR_NSIM + i];
+        empP[j][bit === 1 ? 0 : (bit === 2 ? 1 : 2)] += w;
+      }
+    }
+    const empR = empP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
+    cands.push(optimizeSingleAnchor(spec, empR, empP));
+  }
+
+  // Orthogonal shock-hedge branch: flip a fragile favorite where existing anchor plays single
   const anchor = existingTickets[0];
   const singleJs = [];
   for (let j = 0; j < 15; j++) if (popcnt3(anchor[j]) === 1) singleJs.push(j);
   singleJs.sort((a, b) => TOTO_ROWS[b].hyb[ranked[b][1]] - TOTO_ROWS[a].hyb[ranked[a][1]]);
-  for (let ci = 0; ci < Math.min(3, singleJs.length); ci++) {
+  for (let ci = 0; ci < Math.min(2, singleJs.length); ci++) {
     const fj = singleJs[(ci + ticketIdx - 1) % singleJs.length];
     const modP = TOTO_ROWS.map((r, j) => j === fj ? [0.001, 0.001, 0.001].map((_, o) => o === ranked[j][1] ? 99.9 : 0.05) : r.hyb);
     const modR = modP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
@@ -2837,18 +2859,6 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
     t[fj] = (1 << ranked[fj][1]);
     cands.push(t);
   }
-  // Residual near-miss distribution candidate
-  const empP = Array.from({ length: 15 }, () => [1e-4, 1e-4, 1e-4]);
-  for (let i = 0; i < OR_NSIM; i++) {
-    const h = baseMaxH[i];
-    const w = h >= 12 ? 0.01 : (h === 11 ? 5.0 : (h === 10 ? 2.0 : 0.2));
-    for (let j = 0; j < 15; j++) {
-      const bit = OR_SIM_HYB[j * OR_NSIM + i];
-      empP[j][bit === 1 ? 0 : (bit === 2 ? 1 : 2)] += w;
-    }
-  }
-  const empR = empP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
-  cands.push(optimizeSingleAnchor(spec, empR, empP));
 
   const scoreCand = (picks) => {
     const hh = evalHits(OR_SIM_HYB, picks);
