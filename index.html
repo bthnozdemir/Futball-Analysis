@@ -1290,9 +1290,9 @@
         </div>
 
         <div class="seg">
-          <button id="or-m-bal" class="seg-btn active" onclick="setORMode('balanced', this)">Dengeli</button>
-          <button id="or-m-prob" class="seg-btn" onclick="setORMode('maxp', this)">Yüksek İhtimal</button>
-          <button id="or-m-ev" class="seg-btn" onclick="setORMode('contrarian', this)">Sürpriz</button>
+          <button id="or-m-bal" class="seg-btn active" onclick="setORMode('balanced', this)" title="12+ koruması ile 14+ / 15 büyük ikramiye şansını dengeler">Dengeli</button>
+          <button id="or-m-prob" class="seg-btn" onclick="setORMode('maxp', this)" title="Bütçede mümkün olan en yüksek 12+ ve 13+ isabet ihtimalini hedefler">Yüksek İhtimal</button>
+          <button id="or-m-ev" class="seg-btn" onclick="setORMode('contrarian', this)" title="Halkın az oynadığı yüksek değerli sürpriz senaryolarla ikramiye çarpanını artırır">Sürpriz</button>
         </div>
       </div>
 
@@ -2808,10 +2808,13 @@ function optimizeSingleAnchor(spec, ranked, customProbs = null) {
 }
 
 function getModeWeights(mode) {
-  // Balanced & MaxP prioritize 5-column Max-Coverage 12+/13+ survival + 14+/15 tail (NO clustering on one giant ticket!)
-  if (mode === 'maxp') return { w12: 3.5, w13: 2.0, w14: 3.5, w15: 15.0, wEV: 0.0 };
-  if (mode === 'contrarian') return { w12: 1.5, w13: 1.8, w14: 4.5, w15: 40.0, wEV: 0.65 };
-  return { w12: 2.2, w13: 1.6, w14: 4.0, w15: 35.0, wEV: 0.08 };
+  // 3 cleanly separated, mathematically honest modes:
+  // - maxp: Strictly maximizes 12+ / 13+ cash-in probability (pure Max-Coverage)
+  // - balanced: Balanced 12+ coverage + stronger 14+ / 15 jackpot tail
+  // - contrarian: Value / low-public-ownership payout multiplier hunter
+  if (mode === 'maxp') return { w12: 5.0, w13: 1.4, w14: 0.8, w15: 0.0, wEV: 0.0 };
+  if (mode === 'contrarian') return { w12: 1.2, w13: 1.5, w14: 4.0, w15: 35.0, wEV: 1.35 };
+  return { w12: 1.6, w13: 2.2, w14: 10.0, w15: 180.0, wEV: 0.05 };
 }
 
 function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, mode, ticketIdx) {
@@ -3032,19 +3035,35 @@ function solveORPortfolio(budgetTL, mode) {
   const bCols = Math.max(4, Math.floor(budgetTL / 10));
   const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
   const parts = chooseORPartitions(bCols);
-  let bestRes = null;
-  for (const cand of parts) {
-    const tickets = [];
-    let maxM = new Uint8Array(OR_NSIM), maxH = new Uint8Array(OR_NSIM);
-    for (let idx = 0; idx < cand.part.length; idx++) {
-      const spec = cand.part[idx];
-      const pk = idx === 0 ? optimizeSingleAnchor(spec, ranked) : optimizeNextTicket(spec, maxM, maxH, tickets, ranked, mode, idx);
-      tickets.push(pk);
-      const hm = evalHits(OR_SIM_MKT, pk), hh = evalHits(OR_SIM_HYB, pk);
-      for (let i = 0; i < OR_NSIM; i++) { if (hm[i] > maxM[i]) maxM[i] = hm[i]; if (hh[i] > maxH[i]) maxH[i] = hh[i]; }
+  const runForMode = (mMode) => {
+    let bestRes = null;
+    for (const cand of parts) {
+      const tickets = [];
+      let maxM = new Uint8Array(OR_NSIM), maxH = new Uint8Array(OR_NSIM);
+      for (let idx = 0; idx < cand.part.length; idx++) {
+        const spec = cand.part[idx];
+        const pk = idx === 0 ? optimizeSingleAnchor(spec, ranked) : optimizeNextTicket(spec, maxM, maxH, tickets, ranked, mMode, idx);
+        tickets.push(pk);
+        const hm = evalHits(OR_SIM_MKT, pk), hh = evalHits(OR_SIM_HYB, pk);
+        for (let i = 0; i < OR_NSIM; i++) { if (hm[i] > maxM[i]) maxM[i] = hm[i]; if (hh[i] > maxH[i]) maxH[i] = hh[i]; }
+      }
+      const refined = refinePortfolioOR(tickets, ranked, mMode);
+      if (!bestRes || refined.obj > bestRes.obj) bestRes = refined;
     }
-    const refined = refinePortfolioOR(tickets, ranked, mode);
-    if (!bestRes || refined.obj > bestRes.obj) bestRes = refined;
+    return bestRes;
+  };
+
+  let bestRes = runForMode(mode);
+  // Guarantee: 'Yüksek İhtimal' (maxp) NEVER yields lower 12+ probability than 'Dengeli' (balanced)!
+  if (mode === 'maxp') {
+    const balRes = runForMode('balanced');
+    const p12Of = (tks) => {
+      const mx = new Uint8Array(OR_NSIM);
+      for (const pk of tks) { const hh = evalHits(OR_SIM_HYB, pk); for (let i = 0; i < OR_NSIM; i++) if (hh[i] > mx[i]) mx[i] = hh[i]; }
+      let c = 0; for (let i = 0; i < OR_NSIM; i++) if (mx[i] >= 12) c++;
+      return c;
+    };
+    if (p12Of(balRes.tickets) > p12Of(bestRes.tickets)) bestRes = balRes;
   }
   const padded = [null, null, null, null, null];
   bestRes.tickets.slice(0, 5).forEach((t, i) => { padded[i] = t.slice(); });
