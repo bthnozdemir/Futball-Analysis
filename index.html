@@ -276,15 +276,22 @@
   .brand-name { font-size: var(--t-20); font-weight: 700; letter-spacing: 0.06em; }
   .brand-sub { font-size: var(--t-12); font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
   .hdr-update {
-    border: none; background: transparent; color: var(--muted);
+    border: 1px solid transparent; background: transparent; color: var(--muted);
     font-size: var(--t-12); font-weight: 600;
-    padding: var(--s2) var(--s3); border-radius: var(--r-cell);
+    padding: var(--s1) var(--s3); border-radius: var(--r-cell);
     cursor: pointer; white-space: nowrap;
     display: inline-flex; align-items: center; gap: var(--s2);
-    transition: background-color .15s var(--ease), color .15s var(--ease);
+    transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease);
   }
   .hdr-update:hover { background: var(--surface-subtle); color: var(--ink); }
+  .hdr-update.unread {
+    background: var(--good-tint); border-color: var(--good); color: var(--good);
+    animation: notifGlow 2.2s ease-in-out infinite;
+  }
   .update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex-shrink: 0; }
+  .hdr-update.unread .update-dot { animation: dotPulse 1.4s ease-in-out infinite; }
+  @keyframes dotPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.45; } }
+  @keyframes notifGlow { 0%, 100% { opacity: 1; } 50% { opacity: 0.78; } }
 
   /* ===== 6. MAIN WORKSPACE ===== */
   main {
@@ -406,14 +413,32 @@
   .pseg.a { background: var(--away); }
 
   .hero-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
     padding-top: var(--s2); border-top: 1px solid var(--line); flex-wrap: wrap;
   }
-  .hero-verdict { font-size: var(--t-12); color: var(--muted); }
-  .hero-verdict strong { color: var(--ink); font-weight: 600; }
-  .hero-btns { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .hero-verdict {
+    font-size: var(--t-12); color: var(--muted);
+    display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-width: 0;
+  }
+  .hero-verdict strong { color: var(--ink); font-weight: 700; }
+  .conf-chip {
+    display: inline-flex; align-items: center; gap: var(--s1);
+    padding: 2px var(--s2); border-radius: var(--r-cell);
+    font-size: var(--t-12); font-weight: 700; border: 1px solid var(--line);
+    background: var(--surface-subtle); color: var(--ink); white-space: nowrap;
+  }
+  .conf-chip.high { background: var(--good-tint); border-color: var(--good); color: var(--good); }
+  .conf-chip.mid { background: var(--home-tint); border-color: var(--home); color: var(--home); }
+  .driver-chip {
+    display: inline-flex; align-items: center; gap: var(--s1);
+    padding: 2px var(--s2); border-radius: var(--r-cell);
+    font-size: var(--t-12); font-weight: 600;
+    background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .hero-btns { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; flex-shrink: 0; }
 
-  /* TACTICAL PITCH PANEL (FLUID FIT — 100% VISIBLE ABOVE THE FOLD, ZERO SCROLL!) */
+  /* TACTICAL PITCH PANEL (FLUID FIT + EDITORIAL SPONSOR BOARDS ON WIDE DESKTOP) */
   .pitch-panel { flex: 1 1 0; min-height: 0; overflow: hidden; }
   .pitch-toolbar {
     padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line);
@@ -423,12 +448,48 @@
   .pitch-ctrls { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
   .pitch-status { font-size: var(--t-12); color: var(--muted); font-weight: 600; }
 
-  .pitch-body {
-    position: relative; width: 100%;
+  .pitch-stage {
     flex: 1 1 0; min-height: 0;
-    display: flex; align-items: center; justify-content: center;
+    display: grid; grid-template-columns: 152px minmax(0, 1fr) 152px;
     background: var(--pitch);
     border-radius: 0 0 var(--r-panel) var(--r-panel);
+    overflow: hidden;
+  }
+  .sp-board {
+    background: var(--surface-subtle);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: var(--s4) var(--s2); text-align: center; gap: var(--s2);
+    user-select: none; min-width: 0;
+  }
+  .sp-board.sp-left { border-right: 1px solid var(--line); }
+  .sp-board.sp-right { border-left: 1px solid var(--line); }
+  .sp-tag { font-size: var(--t-12); font-weight: 600; color: var(--muted); }
+  .sp-emblem {
+    width: 44px; height: 44px; border-radius: var(--r-panel);
+    display: grid; place-items: center; border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--ink); flex-shrink: 0;
+  }
+  .sp-board.sp-left .sp-emblem { color: var(--warn); border-color: var(--warn); background: var(--warn-tint); }
+  .sp-board.sp-right .sp-emblem { color: var(--ink); border-color: var(--ink); background: var(--surface); }
+  .sp-brand { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
+  .sp-name { font-size: var(--t-14); font-weight: 700; color: var(--ink); line-height: 1.2; }
+  .sp-desc { font-size: var(--t-12); color: var(--muted); line-height: 1.3; }
+  .sp-code {
+    font-size: var(--t-14); font-weight: 700; letter-spacing: 0.06em;
+    padding: 2px var(--s2); border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  }
+  .sp-stripe {
+    width: 36px; height: 4px; border-radius: var(--r-cell);
+    background: var(--ink);
+  }
+  .sp-board.sp-left .sp-stripe { background: var(--good); }
+
+  .pitch-body {
+    position: relative; width: 100%; height: 100%;
+    min-width: 0; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--pitch);
     overflow: hidden;
   }
   .pitch-svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: block; user-select: none; }
@@ -672,9 +733,44 @@
   .tf-p span { font-size: var(--t-12); color: var(--muted); }
   .tf-p b { font-size: var(--t-16); font-weight: 700; color: var(--ink); }
   .tf-p.primary b { color: var(--good); }
-  .tf-delta { font-size: var(--t-12); font-weight: 600; color: var(--muted); }
-  .tf-delta.pos { color: var(--good); }
-  .tf-delta.neg { color: var(--bad); }
+  .tf-delta {
+    font-size: var(--t-12); font-weight: 600; color: var(--muted);
+    display: inline-flex; align-items: center; gap: var(--s2);
+    padding: var(--s2) var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--line); background: var(--surface-subtle);
+  }
+  .tf-delta.pos {
+    background: var(--good-tint); border-color: var(--good); color: var(--good);
+  }
+  .tf-delta.neg {
+    background: var(--bad-tint); border-color: var(--bad); color: var(--bad);
+  }
+  .tf-delta-main { font-size: var(--t-14); font-weight: 700; }
+  .tf-delta-sub { font-size: var(--t-12); font-weight: 600; color: var(--ink); }
+
+  /* Mobile 5s Interstitial Sponsor Card */
+  .ad-card {
+    background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: var(--r-panel); width: min(360px, 100%);
+    padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3);
+  }
+  .ad-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+  .ad-close-btn {
+    height: 32px; padding: 0 var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface-subtle); color: var(--muted);
+    font-size: var(--t-12); font-weight: 700; display: inline-flex; align-items: center; gap: var(--s1);
+    cursor: not-allowed;
+  }
+  .ad-close-btn.ready {
+    background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); cursor: pointer;
+  }
+  .ad-grid { display: flex; flex-direction: column; gap: var(--s2); }
+  .ad-item {
+    display: flex; align-items: center; gap: var(--s3);
+    padding: var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--line); background: var(--surface-subtle);
+  }
+  .ad-item-body { display: flex; flex-direction: column; gap: 2px; text-align: left; }
 
   /* ===== 9. MODALS & MOBILE BOTTOM SHEET (SAME CLEAN WHITE SYSTEM) ===== */
   .modal-card {
@@ -722,11 +818,19 @@
   @media (max-width: 1440px) and (min-width: 961px) {
     .cockpit { grid-template-columns: 286px minmax(0, 1fr) 326px; gap: var(--s2); }
     .center-stack { gap: var(--s2); }
+    .pitch-stage { grid-template-columns: 98px minmax(0, 1fr) 98px; }
+    .sp-board { padding: var(--s2) var(--s1); }
+    .sp-name { font-size: var(--t-12); }
     .toto-tbl thead th, .toto-tbl tbody td { padding: var(--s1) var(--s1); }
     .toto-tbl thead th.th-left, .toto-tbl tbody td.td-left { padding-left: var(--s3); }
     .pick-grp { grid-template-columns: repeat(3, 28px); gap: 3px; }
     .pick-btn { width: 28px; height: 28px; }
     .tri-nums { grid-template-columns: repeat(3, 28px); }
+  }
+
+  @media (max-width: 1180px) and (min-width: 961px) {
+    .pitch-stage { display: flex; }
+    .sp-board { display: none; }
   }
 
   @media (max-height: 820px) and (min-width: 961px) {
@@ -777,9 +881,12 @@
     .right-panel { position: static; height: auto; max-height: none; width: 100%; max-width: 100%; margin-top: var(--s3); }
     .panel { width: 100%; max-width: 100%; }
     .pitch-panel { flex: none; }
+    .pitch-stage { display: block; flex: none; }
+    .sp-board { display: none; }
     .pitch-body { flex: none; display: block; width: 100%; max-width: 100%; }
     .pitch-svg { width: 100%; height: auto; max-width: 100%; max-height: none; }
     .chart-box { height: 164px; }
+    .tf-delta { width: 100%; justify-content: flex-start; }
 
     .mob-match-picker {
       display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: var(--s1);
@@ -929,9 +1036,9 @@
     </div>
   </div>
 
-  <button class="hdr-update" onclick="openChangesModal()" title="Son oran, kadro ve model güncellemelerini gör">
+  <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son oran, kadro ve model güncellemelerini gör">
     <span class="update-dot"></span>
-    <span id="hdr-update-txt">Son güncelleme 16:40</span>
+    <span id="hdr-update-txt">Son güncelleme 18:10</span>
   </button>
 </header>
 
@@ -1010,10 +1117,46 @@
             </div>
           </div>
 
-          <div id="pitch-body" class="pitch-body" onclick="if(event.target.id==='pitch-svg' || event.target.tagName==='rect') clearPlayerSelection()">
-            <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1050 680" preserveAspectRatio="xMidYMid meet"></svg>
-            <div id="xg-pop" class="xg-pop"></div>
-            <div id="player-card" class="player-card"></div>
+          <div class="pitch-stage">
+            <aside class="sp-board sp-left" aria-label="Çotanak Fındık Kreması Sponsor Alanı">
+              <span class="sp-tag">Sponsor</span>
+              <div class="sp-brand">
+                <div class="sp-emblem">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 4C8.2 4 5.5 7 5.5 11.2C5.5 15.8 8.4 19.5 12 20.5C15.6 19.5 18.5 15.8 18.5 11.2C18.5 7 15.8 4 12 4Z" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M6 10.5C8.5 9.2 15.5 9.2 18 10.5" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M12 4C12.8 2.5 14.4 2 15.8 2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="sp-stripe"></div>
+                <span class="sp-name">Çotanak</span>
+                <span class="sp-desc">Fındık Kreması · Doğal Enerji</span>
+              </div>
+              <span class="sp-code">28</span>
+            </aside>
+
+            <div id="pitch-body" class="pitch-body" onclick="if(event.target.id==='pitch-svg' || event.target.tagName==='rect') clearPlayerSelection()">
+              <svg id="pitch-svg" class="pitch-svg" viewBox="0 0 1050 680" preserveAspectRatio="xMidYMid meet"></svg>
+              <div id="xg-pop" class="xg-pop"></div>
+              <div id="player-card" class="player-card"></div>
+            </div>
+
+            <aside class="sp-board sp-right" aria-label="Kartal Yuvası Sponsor Alanı">
+              <span class="sp-tag">Sponsor</span>
+              <div class="sp-brand">
+                <div class="sp-emblem">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 9L12 13L21 9L18 15L12 19L6 15L3 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M8 7L12 10L16 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="12" y1="13" x2="12" y2="19" stroke="currentColor" stroke-width="1.6"/>
+                  </svg>
+                </div>
+                <div class="sp-stripe"></div>
+                <span class="sp-name">Kartal Yuvası</span>
+                <span class="sp-desc">Siyah & Beyaz · Resmi Koleksiyon</span>
+              </div>
+              <span class="sp-code">1903</span>
+            </aside>
           </div>
         </div>
 
@@ -1196,6 +1339,42 @@
   </div>
 </div>
 
+<!-- MOBILE 5-SECOND COUNTDOWN SPONSOR INTERSTITIAL -->
+<div id="mob-ad-modal" class="overlay-mask" role="dialog" aria-modal="true" aria-label="ICTUS Sponsorlar">
+  <div class="ad-card">
+    <div class="ad-top">
+      <span class="sp-tag">ICTUS · İş Ortakları</span>
+      <button id="mob-ad-close" class="ad-close-btn" disabled onclick="closeMobAd()">5 sn</button>
+    </div>
+    <div class="ad-grid">
+      <div class="ad-item">
+        <div class="sp-emblem" style="color:var(--warn);border-color:var(--warn);background:var(--warn-tint)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 4C8.2 4 5.5 7 5.5 11.2C5.5 15.8 8.4 19.5 12 20.5C15.6 19.5 18.5 15.8 18.5 11.2C18.5 7 15.8 4 12 4Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M6 10.5C8.5 9.2 15.5 9.2 18 10.5" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <div class="ad-item-body">
+          <span class="sp-name">Çotanak Fındık Kreması · 28</span>
+          <span class="sp-desc">Giresun'dan sofralara doğal fındık enerjisi</span>
+        </div>
+      </div>
+      <div class="ad-item">
+        <div class="sp-emblem" style="color:var(--ink);border-color:var(--ink);background:var(--surface)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M3 9L12 13L21 9L18 15L12 19L6 15L3 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M8 7L12 10L16 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="ad-item-body">
+          <span class="sp-name">Kartal Yuvası · 1903</span>
+          <span class="sp-desc">Siyah & Beyaz yeni sezon taraftar koleksiyonu</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- GLOBAL TOOLTIP POPOVER & UNDO TOAST -->
 <div id="tip-popover" class="tip-popover" role="tooltip"></div>
 <div id="toast" class="toast">
@@ -1235,6 +1414,21 @@ function surname(full) {
 }
 function shortLg(lg) {
   return lg === 'eng.1' ? 'PL' : (lg === 'eng.2' ? 'CH' : (lg === 'por.1' ? 'POR' : 'BEL'));
+}
+function fmtKickoff(k) {
+  if (!k) return '';
+  const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  const s = String(k).trim();
+  if (s.includes('T')) {
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      const trt = new Date(d.getTime() + 3 * 3600000);
+      return `${trt.getUTCDate()} ${months[trt.getUTCMonth()]} ${String(trt.getUTCHours()).padStart(2,'0')}:${String(trt.getUTCMinutes()).padStart(2,'0')}`;
+    }
+  }
+  const m = s.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+  if (m) return `${parseInt(m[3], 10)} ${months[parseInt(m[2], 10) - 1]} ${m[4]}`;
+  return s;
 }
 
 /* ===== STATE ===== */
@@ -1312,6 +1506,8 @@ function mobSwitch(tab) {
 }
 
 function openChangesModal() {
+  const hdrBtn = document.getElementById('hdr-update');
+  if (hdrBtn) hdrBtn.classList.remove('unread');
   const lc = OV.live_changes;
   document.getElementById('modal-title').textContent = `Son Güncellemeler (${lc ? lc.updated_trt : '28 Aralık 16:40'})`;
   const bodyEl = document.getElementById('modal-body');
@@ -1443,8 +1639,43 @@ async function init() {
   } catch (err) {
     document.getElementById('hero-short-verdict').textContent = 'Veriler yüklenemedi. Lütfen sayfayı yenileyin.';
   } finally {
-    setTimeout(() => document.getElementById('app-loader').classList.add('hide'), 180);
+    setTimeout(() => {
+      document.getElementById('app-loader').classList.add('hide');
+      maybeShowMobAd();
+    }, 180);
   }
+}
+
+let MOB_AD_TIMER = null;
+function maybeShowMobAd() {
+  if (window.innerWidth > 960) return;
+  try { if (sessionStorage.getItem('ictus_ad_seen')) return; } catch (_) {}
+  const modal = document.getElementById('mob-ad-modal');
+  const btn = document.getElementById('mob-ad-close');
+  if (!modal || !btn) return;
+  let sec = 5;
+  btn.disabled = true;
+  btn.classList.remove('ready');
+  btn.textContent = `${sec} sn`;
+  modal.classList.add('show');
+  if (MOB_AD_TIMER) clearInterval(MOB_AD_TIMER);
+  MOB_AD_TIMER = setInterval(() => {
+    sec--;
+    if (sec <= 0) {
+      clearInterval(MOB_AD_TIMER); MOB_AD_TIMER = null;
+      btn.disabled = false;
+      btn.classList.add('ready');
+      btn.innerHTML = `<span class="ms">close</span> Kapat`;
+    } else {
+      btn.textContent = `${sec} sn`;
+    }
+  }, 1000);
+}
+function closeMobAd() {
+  const btn = document.getElementById('mob-ad-close');
+  if (btn && btn.disabled) return;
+  document.getElementById('mob-ad-modal').classList.remove('show');
+  try { sessionStorage.setItem('ictus_ad_seen', '1'); } catch (_) {}
 }
 
 let LAST_MOB_PITCH = isMobilePitch();
@@ -1482,7 +1713,7 @@ function renderMatchList() {
         <div class="mrow-teams">
           <span class="mrow-name">${m.home}</span>
           <span class="mrow-name">${m.away}</span>
-          <span class="mrow-sub">${m.is_sportoto ? `Maç ${m.sportoto_no} · ` : ''}${shortLg(m.league)}</span>
+          <span class="mrow-sub">${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}${m.kickoff_utc ? ` · ${fmtKickoff(m.kickoff_utc)}` : ''}</span>
         </div>
         <div class="mrow-probs" aria-label="1 X 2 yüzdeleri">
           <span class="${p1===mx?'fav':''}">${p1}</span>
@@ -2210,7 +2441,20 @@ function renderRightPanel() {
 
   document.getElementById('pred-big-score').textContent = (predicted_score || '1-1').replace('-', ' – ');
   document.getElementById('pred-score-prob').textContent = `%${fmtNum(predicted_score_prob || 10, 1)}`;
-  document.getElementById('hero-short-verdict').innerHTML = `<strong>${humanVerdictHeadline(m)}</strong> · 2+ fark %${Math.round(mc.blowout2_pct || 35)}, 0–0 %${Math.round(mc.p00_pct || 6)}`;
+  const favProb = Math.max(m.Hyb1, m.HybX, m.Hyb2);
+  const gapProb = Math.abs(m.Hyb1 - m.Hyb2);
+  const confCls = favProb >= 52 ? 'high' : (gapProb >= 8 ? 'mid' : '');
+  const confLbl = favProb >= 52 ? 'Yüksek Güven' : (gapProb >= 8 ? 'Net Eğilim' : 'Dengeli');
+  const pinArr = m.pinnacle_t1;
+  const pinChip = (pinArr && pinArr.length === 3) ? `<span class="driver-chip">Pinnacle ${fmtNum(pinArr[favIdx])}</span>` : '';
+  const valChip = (m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">Değer ${fmtNum(m.pq_fav)}×</span>` : '';
+  document.getElementById('hero-short-verdict').innerHTML = `
+    <span class="conf-chip ${confCls}">${confLbl}</span>
+    <strong>${humanVerdictHeadline(m)}</strong>
+    ${pinChip}${valChip}
+    <span class="driver-chip">2+ Fark %${Math.round(mc.blowout2_pct || 35)} · 0–0 %${Math.round(mc.p00_pct || 6)}</span>
+    <button class="tip-btn" data-tip="ICTUS tahmini; Rakip Güçlü Elo (OA-Elo), 18 adımlı oyun-durumu Markov modeli ve canlı Pinnacle piyasa akışının kalibre birleşiminden üretilir." aria-label="Model güven açıklaması">?</button>
+  `;
 
   const hasInj = m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik');
   document.getElementById('btn-open-injury').style.display = hasInj ? 'inline-flex' : 'none';
@@ -2855,11 +3099,12 @@ function renderCouponStudio() {
   if (modified && REC_STATS) {
     const d12 = stats.p12m - REC_STATS.p12m;
     noteEl.className = `tf-delta ${d12 >= 0.05 ? 'pos' : (d12 <= -0.05 ? 'neg' : '')}`;
-    noteEl.textContent = `Öneriye göre 12+: ${d12 >= 0 ? '+' : ''}${fmtNum(d12, 1)} puan`;
+    noteEl.innerHTML = `<span class="ms">${d12 >= 0 ? 'trending_up' : 'trending_down'}</span><span><span class="tf-delta-main">${d12 >= 0 ? '+' : ''}${fmtNum(d12, 1)} puan</span> <span class="tf-delta-sub">ICTUS önerisine göre (12+)</span></span>`;
   } else {
     const clsDiff = stats.p12m - stats.classic12m;
+    const relLift = stats.classic12m > 0.1 ? Math.round((clsDiff / stats.classic12m) * 100) : 0;
     noteEl.className = `tf-delta ${clsDiff >= 0 ? 'pos' : ''}`;
-    noteEl.textContent = `Klasik tek kupon (%${fmtNum(stats.classic12m, 1)}) karşısında ${clsDiff >= 0 ? '+' : ''}${fmtNum(clsDiff, 1)} puan`;
+    noteEl.innerHTML = `<span class="ms">trending_up</span><span><span class="tf-delta-main">${clsDiff >= 0 ? '+' : ''}${fmtNum(clsDiff, 1)} puan 12+ avantajı${relLift >= 3 ? ` (%${relLift} daha yüksek)` : ''}</span> · <span class="tf-delta-sub">Klasik tek kupon %${fmtNum(stats.classic12m, 1)} → %${fmtNum(stats.p12m, 1)}</span></span>`;
   }
 }
 
