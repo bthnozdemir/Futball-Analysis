@@ -694,8 +694,36 @@
   }
   .preset-btn:hover { background: var(--surface-subtle); border-color: var(--ink); }
   .preset-btn.active { background: var(--ink); color: var(--ink-inverse); border-color: var(--ink); }
-  .preset-btn.best-pick { border-color: var(--good); color: var(--good); background: var(--good-tint); }
-  .preset-btn.best-pick.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
+
+  /* Dynamic F/P & +10..40 TL Smart Opportunity Ribbon (Hidden when idle!) */
+  .toto-fp-strip {
+    display: none; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    padding: var(--s2) var(--s4);
+    background: var(--good-tint); border-bottom: 1px solid var(--line);
+    font-size: var(--t-12); color: var(--ink);
+  }
+  .toto-fp-strip.show { display: flex; }
+  .toto-fp-strip.nudge { background: var(--home-tint); }
+  .fp-left { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-width: 0; }
+  .fp-left .ms { font-size: 18px; color: var(--good); flex-shrink: 0; }
+  .toto-fp-strip.nudge .fp-left .ms { color: var(--home); }
+  .fp-main { font-weight: 700; color: var(--ink); }
+  .fp-sub { color: var(--muted); }
+  .fp-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; flex-shrink: 0; }
+  .fp-nudge-btn {
+    height: 30px; padding: 0 var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--home); background: var(--surface); color: var(--home);
+    font-size: var(--t-12); font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    transition: all .14s var(--ease);
+  }
+  .fp-nudge-btn:hover { background: var(--home); color: var(--ink-inverse); }
+  .fp-alt-btn {
+    height: 30px; padding: 0 var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: var(--t-12); font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .fp-alt-btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
 
   /* Mobile Compact Summary Bar (Hidden on Desktop) */
   .mob-toto-summary { display: none; }
@@ -1387,6 +1415,10 @@
             <span>TL</span>
           </div>
           <button class="btn btn-primary" onclick="runORFromInput()">Kupon Oluştur</button>
+          <div class="seg" title="Tam Bütçe girdiğin tutarın tamamını kullanır; En İyi F/P ise girdiğin tutar tavanının altında TL başına en yüksek 12+ verimini veren kuponu otomatik seçer">
+            <button id="or-bm-exact" class="seg-btn active" onclick="setORBudgetMode('exact', this)">Tam Bütçe</button>
+            <button id="or-bm-fp" class="seg-btn" onclick="setORBudgetMode('fp', this)">En İyi F/P</button>
+          </div>
           <button id="btn-reset-rec" class="btn btn-secondary" onclick="resetToRecommended()" style="display:none">Öneriye Dön</button>
         </div>
 
@@ -1394,7 +1426,7 @@
           <button class="preset-btn" onclick="setORBudget(240)">240 TL</button>
           <button class="preset-btn active" onclick="setORBudget(480)">480 TL</button>
           <button class="preset-btn" onclick="setORBudget(720)">720 TL</button>
-          <button class="preset-btn best-pick" onclick="setORBudget(1000)" title="12+ ihtimalinde bütçe başına en yüksek çoklu kolon avantajı">1.000 TL · Önerilen</button>
+          <button class="preset-btn" onclick="setORBudget(1000)">1.000 TL</button>
           <button class="preset-btn" onclick="setORBudget(1500)">1.500 TL</button>
           <button class="preset-btn" onclick="setORBudget(2500)">2.500 TL</button>
           <button class="preset-btn" onclick="setORBudget(5000)">5.000 TL</button>
@@ -1414,6 +1446,7 @@
         </div>
         <button class="btn btn-secondary btn-sm" onclick="openMobBudgetSheet()">Değiştir</button>
       </div>
+      <div id="toto-fp-strip" class="toto-fp-strip"></div>
       <div id="mob-col-tabs" class="mob-col-tabs"></div>
       <div id="mob-col-bar" class="mob-col-bar"></div>
       <div id="mob-toto-list" class="mob-toto-list"></div>
@@ -1475,6 +1508,10 @@
       <button class="preset-btn" onclick="pickMobPreset(1500)">1.500 TL</button>
       <button class="preset-btn" onclick="pickMobPreset(2500)">2.500 TL</button>
       <button class="preset-btn" onclick="pickMobPreset(5000)">5.000 TL</button>
+    </div>
+    <div class="seg seg-fill">
+      <button id="mob-bm-exact" class="seg-btn active" onclick="pickMobBudgetMode('exact')">Tam Bütçe</button>
+      <button id="mob-bm-fp" class="seg-btn" onclick="pickMobBudgetMode('fp')">En İyi F/P (≤ Tavan)</button>
     </div>
     <div class="seg seg-fill">
       <button id="mob-m-bal" class="seg-btn active" onclick="pickMobMode('balanced')">Dengeli</button>
@@ -1855,10 +1892,19 @@ function openMobBudgetSheet() {
     const id = ['mob-m-bal', 'mob-m-ev'][i];
     document.getElementById(id).classList.toggle('active', OR_MODE === m);
   });
+  ['exact', 'fp'].forEach((bm, i) => {
+    const id = ['mob-bm-exact', 'mob-bm-fp'][i];
+    document.getElementById(id).classList.toggle('active', OR_BUDGET_MODE === bm);
+  });
   document.getElementById('mob-sheet').classList.add('show');
 }
 function closeMobBudgetSheet() { document.getElementById('mob-sheet').classList.remove('show'); }
 function pickMobPreset(tl) { closeMobBudgetSheet(); setORBudget(tl); }
+function pickMobBudgetMode(bm) {
+  closeMobBudgetSheet();
+  const id = bm === 'fp' ? 'or-bm-fp' : 'or-bm-exact';
+  setORBudgetMode(bm, document.getElementById(id));
+}
 function pickMobMode(mode) {
   closeMobBudgetSheet();
   const map = { balanced: 'or-m-bal', contrarian: 'or-m-ev' };
@@ -3030,6 +3076,7 @@ function renderRightPanel() {
 /* ===== SPOR TOTO v6.3 OPERATIONS RESEARCH ENGINE (EXACT P15 INCLUSION-EXCLUSION + DP ANCHOR + JOINT COORDINATE-ASCENT!) ===== */
 let TOTO_ROWS = [];
 let OR_BUDGET_TL = 480;
+let OR_BUDGET_MODE = 'exact'; // 'exact' = full budget | 'fp' = best F/P at or under cap
 let OR_MODE = 'balanced';
 let OR_SIM_MKT = null;
 let OR_SIM_HYB = null;
@@ -3037,6 +3084,8 @@ const OR_NSIM = 8000;
 let REC_TICKETS = [null, null, null, null, null];
 let USER_TICKETS = [null, null, null, null, null];
 let REC_STATS = null;
+let FP_REPORT = null;
+let STEP_UP_TIP = null;
 let MOB_ACTIVE_COL = 0;
 
 function validTicketSizes(maxCols) {
@@ -3304,7 +3353,7 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
 }
 
 /* Joint Coordinate-Ascent Refinement across ALL active tickets with EXACT P(15/15) + strict cost preservation */
-function refinePortfolioOR(tickets, ranked, mode) {
+function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2) {
   const K = tickets.length;
   const { w12, w13, w14, w15, wEV } = getModeWeights(mode);
   const invN = 1.0 / OR_NSIM;
@@ -3335,7 +3384,7 @@ function refinePortfolioOR(tickets, ranked, mode) {
     return (w12 * c12 + w13 * c13 + w14 * c14) * invN + w15 * exactP15Union(cur, 'hyb') + evBonusAll();
   };
 
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < maxPasses; pass++) {
     let improved = false;
     for (let k = 0; k < K; k++) {
       const otherMax = new Uint8Array(OR_NSIM);
@@ -3455,10 +3504,11 @@ function evaluatePortfolioArray(tickets) {
   };
 }
 
-function solveORPortfolio(budgetTL, mode) {
+function solveORPortfolio(budgetTL, mode, fastScan = false) {
   const bCols = Math.max(4, Math.floor(budgetTL / 10));
   const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
-  const parts = chooseORPartitions(bCols);
+  const allParts = chooseORPartitions(bCols);
+  const parts = fastScan ? allParts.slice(0, 2) : allParts;
   const runForMode = (mMode) => {
     let bestRes = null;
     for (const cand of parts) {
@@ -3471,7 +3521,7 @@ function solveORPortfolio(budgetTL, mode) {
         const hm = evalHits(OR_SIM_MKT, pk), hh = evalHits(OR_SIM_HYB, pk);
         for (let i = 0; i < OR_NSIM; i++) { if (hm[i] > maxM[i]) maxM[i] = hm[i]; if (hh[i] > maxH[i]) maxH[i] = hh[i]; }
       }
-      const refined = refinePortfolioOR(tickets, ranked, mMode);
+      const refined = refinePortfolioOR(tickets, ranked, mMode, fastScan ? 1 : 2);
       if (!bestRes || refined.obj > bestRes.obj) bestRes = refined;
     }
     return bestRes;
@@ -3481,6 +3531,87 @@ function solveORPortfolio(budgetTL, mode) {
   const padded = [null, null, null, null, null];
   bestRes.tickets.slice(0, 5).forEach((t, i) => { padded[i] = t.slice(); });
   return padded;
+}
+
+/* Real Combinatorial F/P Score (balances 12+ probability per cost elasticity + genuine 5-col uplift vs classic ticket) */
+function computeFPScore(st) {
+  if (!st || st.usedTL <= 0) return -1;
+  const lift = Math.max(0, st.p12m - st.classic12m);
+  return (st.p12m / Math.pow(st.usedTL / 100.0, 0.34)) + 0.85 * lift;
+}
+
+/* Scans real combinatorial breakpoints <= capTL to find the highest F/P coupon at or under user's price ceiling */
+function findBestValueUnderCap(capTL, mode) {
+  const milestones = [80, 120, 180, 240, 300, 360, 420, 480, 540, 600, 720, 810, 900, 1000, 1080, 1200, 1350, 1500, 1800, 2160, 2500, 3000, 3600, 4200, 5000, 7500, 10000, 15000];
+  const minFloor = Math.max(40, Math.floor((capTL * 0.48) / 10) * 10);
+  let cands = milestones.filter(x => x >= minFloor && x < capTL);
+  const mid75 = Math.floor((capTL * 0.75) / 10) * 10;
+  if (mid75 >= minFloor && mid75 < capTL && !cands.includes(mid75)) cands.push(mid75);
+  cands = Array.from(new Set(cands)).sort((a, b) => a - b);
+  if (cands.length > 5) {
+    // Keep 5 well-spaced candidates below capTL + capTL itself
+    const picked = [];
+    for (let i = 0; i < 5; i++) picked.push(cands[Math.round(i * (cands.length - 1) / 4)]);
+    cands = Array.from(new Set(picked));
+  }
+  cands.push(capTL);
+
+  let best = null, capEval = null;
+  for (const bTL of cands) {
+    const tk = solveORPortfolio(bTL, mode, true);
+    const st = evaluatePortfolioArray(tk);
+    const score = computeFPScore(st);
+    const rec = { bTL, tk, st, score };
+    if (bTL === capTL) capEval = rec;
+    if (!best || score > best.score + 0.05) best = rec;
+  }
+  // Full-precision solve on the winning F/P budget
+  const finalTk = solveORPortfolio(best.bTL, mode, false);
+  const finalSt = evaluatePortfolioArray(finalTk);
+  return {
+    tickets: finalTk,
+    stats: finalSt,
+    report: {
+      capTL,
+      chosenTL: finalSt.usedTL,
+      savedTL: Math.max(0, capTL - finalSt.usedTL),
+      capP12: capEval ? capEval.st.p12m : finalSt.p12m,
+      chosenP12: finalSt.p12m,
+      lift: finalSt.p12m - finalSt.classic12m,
+      retainPct: (capEval && capEval.st.p12m > 0.1) ? Math.min(100, Math.round((finalSt.p12m / capEval.st.p12m) * 100)) : 100,
+    }
+  };
+}
+
+/* Checks tiny +10..+40 TL step-ups right above current budget to catch combinatorial jumps without locking user to fixed presets! */
+function findSmallStepUpgrade(baseTL, baseStats, mode) {
+  if (!baseStats || baseTL >= 24960) return null;
+  const maxStep = baseTL >= 700 ? 40 : (baseTL >= 300 ? 30 : 20);
+  const probes = [];
+  for (let d = 10; d <= maxStep; d += 10) {
+    const target = baseTL + d;
+    if (target <= 25000) probes.push(target);
+  }
+  // Probe at most 3 increments (+10, +20, and maxStep) for snappy UX
+  const selected = Array.from(new Set([probes[0], probes[1], probes[probes.length - 1]].filter(Boolean)));
+  const baseLift = baseStats.p12m - baseStats.classic12m;
+  let bestTip = null;
+  for (const tTL of selected) {
+    const tk = solveORPortfolio(tTL, mode, true);
+    const st = evaluatePortfolioArray(tk);
+    const dTL = st.usedTL - baseStats.usedTL;
+    if (dTL <= 0 || dTL > 40) continue;
+    const gainP12 = st.p12m - baseStats.p12m;
+    const gainLift = (st.p12m - st.classic12m) - baseLift;
+    const worthIt = (gainP12 >= 0.25) || (gainP12 >= 0.12 && gainLift >= 0.35);
+    if (worthIt) {
+      const roi = gainP12 / (dTL / 10);
+      if (!bestTip || roi > bestTip.roi) {
+        bestTip = { targetTL: st.usedTL, deltaTL: dTL, newP12: st.p12m, gainP12, gainLift, roi };
+      }
+    }
+  }
+  return bestTip;
 }
 
 /* ===== SPOR TOTO UI INTERACTION ===== */
@@ -3495,11 +3626,43 @@ function runWithCalcOverlay(title, sub, fn) {
   requestAnimationFrame(() => {
     setTimeout(() => {
       try { fn(); } finally {
-        const wait = Math.max(0, 280 - (performance.now() - t0));
+        const wait = Math.max(0, 260 - (performance.now() - t0));
         setTimeout(() => ov.classList.remove('show'), wait);
       }
     }, 40);
   });
+}
+
+function setORBudgetMode(bm, btn) {
+  OR_BUDGET_MODE = bm;
+  if (btn && btn.parentElement) {
+    btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const msg = bm === 'fp'
+    ? `${fmtInt(OR_BUDGET_TL)} TL Tavan · En İyi F/P`
+    : `${fmtInt(OR_BUDGET_TL)} TL · Tam Bütçe`;
+  const sub = bm === 'fp'
+    ? 'Tavan altında TL başına en verimli kupon taranıyor'
+    : `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`;
+  runWithCalcOverlay(msg, sub, () => generateRecommendedCoupon());
+}
+
+function applyBudgetDirectly(tl, forceExact = true) {
+  OR_BUDGET_TL = tl;
+  if (forceExact) {
+    OR_BUDGET_MODE = 'exact';
+    const exBtn = document.getElementById('or-bm-exact');
+    const fpBtn = document.getElementById('or-bm-fp');
+    if (exBtn) exBtn.classList.add('active');
+    if (fpBtn) fpBtn.classList.remove('active');
+  }
+  document.getElementById('or-budget-input').value = tl;
+  document.querySelectorAll('.toto-bar .preset-btn').forEach(b => {
+    const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
+    b.classList.toggle('active', val === tl);
+  });
+  runWithCalcOverlay(`${fmtInt(tl)} TL Kupon`, `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`, () => generateRecommendedCoupon());
 }
 
 function setORMode(mode, btn) {
@@ -3516,7 +3679,10 @@ function setORBudget(tl) {
     const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
     b.classList.toggle('active', val === tl);
   });
-  runWithCalcOverlay(`${fmtInt(tl)} TL Kupon`, `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`, () => generateRecommendedCoupon());
+  const sub = OR_BUDGET_MODE === 'fp'
+    ? `${fmtInt(tl)} TL tavan altında en yüksek F/P kuponu aranıyor`
+    : `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`;
+  runWithCalcOverlay(`${fmtInt(tl)} TL Kupon`, sub, () => generateRecommendedCoupon());
 }
 
 function runORFromInput() {
@@ -3527,14 +3693,27 @@ function runORFromInput() {
     const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
     b.classList.toggle('active', val === OR_BUDGET_TL);
   });
-  runWithCalcOverlay(`${fmtInt(OR_BUDGET_TL)} TL Kupon`, `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`, () => generateRecommendedCoupon());
+  const sub = OR_BUDGET_MODE === 'fp'
+    ? `${fmtInt(OR_BUDGET_TL)} TL tavan altında en yüksek F/P kuponu aranıyor`
+    : `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`;
+  runWithCalcOverlay(`${fmtInt(OR_BUDGET_TL)} TL Kupon`, sub, () => generateRecommendedCoupon());
 }
 
 function generateRecommendedCoupon() {
   if (!TOTO_ROWS.length) return;
-  REC_TICKETS = solveORPortfolio(OR_BUDGET_TL, OR_MODE);
+  FP_REPORT = null;
+  STEP_UP_TIP = null;
+  if (OR_BUDGET_MODE === 'fp') {
+    const fp = findBestValueUnderCap(OR_BUDGET_TL, OR_MODE);
+    REC_TICKETS = fp.tickets;
+    REC_STATS = fp.stats;
+    FP_REPORT = fp.report;
+  } else {
+    REC_TICKETS = solveORPortfolio(OR_BUDGET_TL, OR_MODE, false);
+    REC_STATS = evaluatePortfolioArray(REC_TICKETS);
+  }
   USER_TICKETS = REC_TICKETS.map(t => t ? t.slice() : null);
-  REC_STATS = evaluatePortfolioArray(REC_TICKETS);
+  STEP_UP_TIP = findSmallStepUpgrade(REC_STATS.usedTL, REC_STATS, OR_MODE);
   MOB_ACTIVE_COL = 0;
   renderCouponStudio();
 }
@@ -3614,8 +3793,37 @@ function renderCouponStudio() {
   const modified = isUserModified();
 
   document.getElementById('btn-reset-rec').style.display = modified ? 'inline-flex' : 'none';
+  const bmTag = OR_BUDGET_MODE === 'fp' ? ` · F/P ≤${fmtInt(OR_BUDGET_TL)}` : '';
   document.getElementById('mob-sum-main').textContent = `${fmtInt(stats.usedTL)} TL, ${MODE_LABELS[OR_MODE]}`;
-  document.getElementById('mob-sum-sub').textContent = `· ${stats.activeCount} kolon${modified ? ' · Özel' : ''}`;
+  document.getElementById('mob-sum-sub').textContent = `${bmTag} · ${stats.activeCount} kolon${modified ? ' · Özel' : ''}`;
+
+  // Dynamic F/P & +10..+40 TL Step-Up Opportunity Ribbon
+  const fpEl = document.getElementById('toto-fp-strip');
+  if (fpEl) {
+    if (!modified && (FP_REPORT || STEP_UP_TIP)) {
+      const hasFP = Boolean(FP_REPORT);
+      const isNudgeOnly = !hasFP && Boolean(STEP_UP_TIP);
+      fpEl.className = `toto-fp-strip show${isNudgeOnly ? ' nudge' : ''}`;
+      let leftHtml = '', actHtml = '';
+      if (hasFP) {
+        if (FP_REPORT.savedTL > 0) {
+          leftHtml = `<span class="ms">savings</span><span class="fp-main">En İyi F/P: ${fmtInt(FP_REPORT.chosenTL)} TL</span><span class="fp-sub">${fmtInt(FP_REPORT.capTL)} TL tavan altında ${fmtInt(FP_REPORT.savedTL)} TL tasarruf · 12+ şansının %${FP_REPORT.retainPct}'i korundu</span>`;
+          actHtml += `<button class="fp-alt-btn" onclick="applyBudgetDirectly(${FP_REPORT.capTL}, true)">Tam ${fmtInt(FP_REPORT.capTL)} TL Kullan</button>`;
+        } else {
+          leftHtml = `<span class="ms">verified</span><span class="fp-main">En İyi F/P: ${fmtInt(FP_REPORT.chosenTL)} TL</span><span class="fp-sub">${fmtInt(FP_REPORT.capTL)} TL tavanı bu hafta en verimli kombinezon noktası</span>`;
+        }
+      } else if (STEP_UP_TIP) {
+        leftHtml = `<span class="ms">north_east</span><span class="fp-main">+${fmtInt(STEP_UP_TIP.deltaTL)} TL ile ${fmtInt(STEP_UP_TIP.targetTL)} TL fırsatı</span><span class="fp-sub">Küçük farkla 12+ şansı +${fmtNum(STEP_UP_TIP.gainP12, 2)} puan artar (%${fmtNum(stats.p12m, 1)} → %${fmtNum(STEP_UP_TIP.newP12, 1)})</span>`;
+      }
+      if (STEP_UP_TIP) {
+        actHtml += `<button class="fp-nudge-btn" onclick="applyBudgetDirectly(${STEP_UP_TIP.targetTL}, true)"><span class="ms">add</span> +${fmtInt(STEP_UP_TIP.deltaTL)} TL (${fmtInt(STEP_UP_TIP.targetTL)} TL)</button>`;
+      }
+      fpEl.innerHTML = `<div class="fp-left">${leftHtml}</div><div class="fp-actions">${actHtml}</div>`;
+    } else {
+      fpEl.className = 'toto-fp-strip';
+      fpEl.innerHTML = '';
+    }
+  }
 
   // Mobile A..E Tabs (Uniform "A Kolonu" & "TL")
   document.getElementById('mob-col-tabs').innerHTML = colLetters.map((ltr, c) => {
