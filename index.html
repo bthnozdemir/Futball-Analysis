@@ -865,11 +865,12 @@
   }
 
   @media (max-width: 960px) {
-    header { height: 54px; padding: 0 var(--s3); }
+    header { height: 54px; padding: 0 var(--s3); gap: var(--s2); }
     .hdr-nav { display: none; }
     .brand-sep, .brand-sub { display: none; }
-    .brand-mark { width: 34px; height: 34px; }
-    .brand-name { font-size: 20px; }
+    .brand-mark { width: 32px; height: 32px; }
+    .brand-name { font-size: var(--t-16); letter-spacing: 0.14em; }
+    .hdr-update { padding: var(--s1) var(--s2); gap: var(--s1); font-size: var(--t-12); white-space: nowrap; }
     main { padding: var(--s2) var(--s3); padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-width: 100vw; overflow-x: clip; }
     footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
@@ -910,7 +911,14 @@
     .center-stack { display: flex; flex-direction: column; height: auto; gap: var(--s3); width: 100%; max-width: 100%; min-width: 0; }
     .right-panel { position: static; height: auto; max-height: none; width: 100%; max-width: 100%; margin-top: var(--s3); }
     .panel { width: 100%; max-width: 100%; }
-    .pitch-panel { flex: none; }
+    .pitch-panel { flex: none; overflow: visible; }
+    .pitch-toolbar {
+      position: sticky; top: 54px; z-index: 22;
+      background: var(--surface); border-radius: var(--r-panel) var(--r-panel) 0 0;
+      padding: var(--s2); gap: var(--s2); flex-direction: column; align-items: stretch;
+    }
+    .pitch-ctrls { flex-wrap: nowrap; justify-content: space-between; gap: var(--s1); width: 100%; }
+    .pitch-ctrls .btn-sm { flex: 1; height: 32px; padding: 0 var(--s2); font-size: var(--t-12); gap: 3px; }
     .pitch-stage { display: block; flex: none; }
     .sp-board { display: none; }
     .pitch-body { flex: none; display: block; width: 100%; max-width: 100%; }
@@ -932,13 +940,17 @@
     }
     .mmp-btn.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
 
-    .match-hero { padding: var(--s4); }
+    .match-hero { padding: var(--s3); gap: var(--s2); }
     .hero-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--s2); align-items: start; }
     .hero-tname { font-size: var(--t-16); white-space: normal; }
     .hero-score { font-size: var(--t-28); }
     .hero-xg { font-size: var(--t-12); max-width: 96px; margin: var(--s1) auto 0; line-height: 1.25; }
     .hero-meta-row { flex-direction: column; align-items: flex-start; gap: var(--s1); }
     .hero-team.away .hero-meta-row { align-items: flex-end; }
+    .prob-top-row { flex-direction: column; align-items: stretch; gap: var(--s2); }
+    .prob-labels { width: 100%; justify-content: space-between; gap: var(--s2); flex-wrap: nowrap; }
+    .prob-top-row .seg { width: 100%; display: flex; }
+    .prob-top-row .seg .seg-btn { flex: 1; }
 
     /* Mobile Spor Toto: Compact 1-Line Summary + Sticky A..E Tabs -> Match #1 Strictly Inside Top 200px! */
     .toto-panel { min-height: auto; border: none; background: transparent; }
@@ -1072,9 +1084,9 @@
     </div>
   </div>
 
-  <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son oran, kadro ve model güncellemelerini gör">
+  <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son manuel oran, kadro ve model güncellemelerini gör">
     <span class="update-dot"></span>
-    <span id="hdr-update-txt">Son güncelleme 19:05</span>
+    <span id="hdr-update-txt">Son manuel güncelleme 19:05</span>
   </button>
 </header>
 
@@ -1139,9 +1151,9 @@
           <div class="pitch-toolbar">
             <div class="pitch-ctrls">
               <button id="flow-btn" class="btn btn-primary btn-sm" onclick="toggleFlow()"><span class="ms">play_arrow</span> Oynat</button>
-              <button class="btn btn-secondary btn-sm" onclick="rerollScenario()">Sürpriz Senaryo</button>
+              <button class="btn btn-secondary btn-sm" onclick="rerollScenario()">Sürpriz</button>
               <button class="btn btn-secondary btn-sm" onclick="selectInterval(null)">Diziliş</button>
-              <button id="kademe-btn" class="btn btn-secondary btn-sm" onclick="toggleKademe()">Kademe</button>
+              <button id="kademe-btn" class="btn btn-secondary btn-sm" onclick="toggleKademe()">Eşleşme</button>
             </div>
             <div class="pitch-ctrls">
               <span id="pitch-hud" class="pitch-status">Diziliş görünümü</span>
@@ -1232,14 +1244,6 @@
 
         <div class="rsec">
           <div class="rsec-hd">
-            <span class="rsec-title">En Olası Skorlar</span>
-            <span class="rsec-sub">Tekil olasılıklar</span>
-          </div>
-          <div id="scores-strip" class="score-list"></div>
-        </div>
-
-        <div class="rsec">
-          <div class="rsec-hd">
             <span class="rsec-title">Gol Beklentisi ve Bitiricilik</span>
             <button class="tip-btn" data-tip="Şut xGOT isabetli şutların kalitesini, Bitiricilik ise atılan gol ile üretilen xG farkını ölçer." aria-label="Bitiricilik açıklaması">?</button>
           </div>
@@ -1252,7 +1256,7 @@
             <div class="seg">
               <button class="seg-btn active" onclick="setRightMode('stats', this)">Genel</button>
               <button class="seg-btn" onclick="setRightMode('corridors', this)">Kanat</button>
-              <button class="seg-btn" onclick="setRightMode('kademe', this)">Kademe</button>
+              <button class="seg-btn" onclick="setRightMode('kademe', this)">Eşleşme</button>
             </div>
           </div>
           <div id="right-stats" class="cmp-list"></div>
@@ -1670,7 +1674,7 @@ async function init() {
     OV = ovRes;
     if (OV.live_changes && OV.live_changes.updated_trt) {
       const tm = OV.live_changes.updated_trt.split('·').pop().trim();
-      document.getElementById('hdr-update-txt').textContent = `Son güncelleme ${tm}`;
+      document.getElementById('hdr-update-txt').textContent = `Son manuel güncelleme ${tm}`;
     }
     renderMatchList();
     if (MATCHES.length > 0) await selectMatch(MATCHES[0].id);
@@ -1851,8 +1855,8 @@ function renderHero() {
         <span class="team-swatch a"></span>
       </div>
       <div class="hero-meta-row">
-        <span class="form-sq-row">${fsq(at.recent_form)}</span>
         <span class="hero-form-txt">${at.primary_formation}</span>
+        <span class="form-sq-row">${fsq(at.recent_form)}</span>
       </div>
     </div>
   `;
@@ -1879,8 +1883,8 @@ function renderProbBar() {
   }
   document.getElementById('prob-labels').innerHTML = `
     <span class="plbl"><span class="pdot h"></span><span>Ev</span><b>%${Math.round(p1)}</b></span>
-    <span class="plbl"><span class="pdot x"></span><span>Beraberlik</span><b>%${Math.round(px)}</b></span>
-    <span class="plbl"><span class="pdot a"></span><span>Deplasman</span><b>%${Math.round(p2)}</b></span>
+    <span class="plbl"><span class="pdot x"></span><span>Berabere</span><b>%${Math.round(px)}</b></span>
+    <span class="plbl"><span class="pdot a"></span><span>Dep</span><b>%${Math.round(p2)}</b></span>
   `;
   document.getElementById('prob-track').innerHTML = `
     <div class="pseg h" style="width:${p1}%"></div>
@@ -2154,7 +2158,7 @@ function showPlayerCard(side, idx) {
           <div class="pc-role">${p.role_badge_tr || p.slot_role} · ${isH ? CURRENT_DETAIL.match.home : CURRENT_DETAIL.match.away}</div>
         </div>
       </div>
-      ${ds ? `<div class="pc-note ${ds.needs_cover ? 'cov' : ''}"><strong>${ds.rule_tag}:</strong> ${ds.verdict_tr}</div>` : `<div class="pc-note">Sahada boş alana veya × düğmesine tıklayarak kapatın.</div>`}
+      ${ds ? `<div class="pc-note ${ds.needs_cover ? 'cov' : ''}"><strong>${ds.needs_cover ? '2v1 Destek' : '1v1 Dengeli'}:</strong> ${ds.verdict_tr}</div>` : `<div class="pc-note">Sahada boş alana veya × düğmesine tıklayarak kapatın.</div>`}
     </div>
     <div class="pc-stats">
       <div class="pc-stat"><b>${p.goals}</b><span>Gol</span></div>
@@ -2579,14 +2583,6 @@ function renderRightPanel() {
     <div class="kpi-cell"><b>${valMain}</b><span>${valLbl} <button class="tip-btn" data-tip="${valTip}" aria-label="Açıklama">?</button></span></div>
   `;
 
-  // Simple Clean Top 4 Scores List (marks the predicted score clearly!)
-  document.getElementById('scores-strip').innerHTML = sim.top_scores.slice(0, 4).map(s => `
-    <div class="sc-row ${s.score === predicted_score ? 'picked' : ''}">
-      <strong>${s.score.replace('-', ' – ')}</strong>
-      <span>%${fmtNum(s.prob_pct, 1)}</span>
-    </div>
-  `).join('');
-
   const cmpRow = (lbl, hv, av, hn, an, tip = '') => {
     const hp = (100 * Math.max(hn, 0.01) / Math.max(Math.max(hn, 0.01) + Math.max(an, 0.01), 0.02)).toFixed(1);
     const tipBtn = tip ? `<button class="tip-btn" data-tip="${tip}" aria-label="${lbl} açıklaması">?</button>` : '';
@@ -2610,30 +2606,33 @@ function renderRightPanel() {
     ].join('');
   }
 
-  // Fixed Section 8.2: explicitly label season-average possession!
+  // Balanced Tactical Overview (Possession, Shots, Shot Accuracy, Pressing Tempo, Set-Piece xG Share)
+  const hPpda = ht.stats.ppda_proxy || 11.0, aPpda = at.stats.ppda_proxy || 11.0;
+  const hSp = ht.stats.sp_xg_share_pct || 25, aSp = at.stats.sp_xg_share_pct || 25;
   document.getElementById('right-stats').innerHTML = [
     cmpRow('Topa sahip (sezon ort.)', `%${Math.round(ht.stats.possession_pct)}`, `%${Math.round(at.stats.possession_pct)}`, ht.stats.possession_pct, at.stats.possession_pct, 'Her takımın bu sezonki ortalama topa sahip olma yüzdesi (maç içi toplamı %100 değildir).'),
     cmpRow('Şut / maç', fmtNum(ht.stats.shots_pm, 1), fmtNum(at.stats.shots_pm, 1), ht.stats.shots_pm, at.stats.shots_pm),
     cmpRow('Şut isabeti', `%${Math.round(ht.stats.shot_acc_pct || 35)}`, `%${Math.round(at.stats.shot_acc_pct || 35)}`, ht.stats.shot_acc_pct || 35, at.stats.shot_acc_pct || 35, 'Toplam şutların kaleyi bulma yüzdesi (İsabetli Şut / Toplam Şut).'),
-    cmpRow('Kademe yükü', String(dd ? dd.home_cover_load : 2), String(dd ? dd.away_cover_load : 2), (dd ? dd.home_cover_load : 2) + 0.5, (dd ? dd.away_cover_load : 2) + 0.5, 'Rakibin birebirde etkili hücumcularına karşı 2v1 kademe yardımı gereken bölge sayısı.'),
+    cmpRow('Ön alan baskısı (PPDA)', fmtNum(hPpda, 1), fmtNum(aPpda, 1), Math.max(1, 22 - hPpda), Math.max(1, 22 - aPpda), 'Rakip savunmaya izin verilen pas sayısı; düşük değer daha sert ön alan presi demektir.'),
+    cmpRow('Duran top xG payı', `%${Math.round(hSp)}`, `%${Math.round(aSp)}`, hSp, aSp, 'Takımın ürettiği toplam xG içinde korner ve serbest vuruşların payı.'),
   ].join('');
 
   document.getElementById('right-corridors').innerHTML = cb.map(b => {
-    const zone = b.zone.includes('Sol') ? 'Üst kanat' : (b.zone.includes('Sağ') ? 'Alt kanat' : 'Orta saha');
+    const zone = b.zone.includes('Sol') ? 'Sol / Üst koridor' : (b.zone.includes('Sağ') ? 'Sağ / Alt koridor' : 'Merkez koridor');
     return cmpRow(zone, fmtNum(b.home_rating, 0), fmtNum(b.away_rating, 0), b.home_rating, b.away_rating);
   }).join('');
 
   const kEl = document.getElementById('right-kademe');
   if (kEl && dd && dd.duels) {
     const sortedDuels = dd.duels.slice().sort((a, b) => (b.needs_cover ? 1 : 0) - (a.needs_cover ? 1 : 0));
-    const sumHtml = `<div class="kademe-summary">${cmpRow('Kademe yardımı gereken bölge', `${dd.home_cover_load} bölge`, `${dd.away_cover_load} bölge`, dd.home_cover_load + 0.5, dd.away_cover_load + 0.5, 'Satıra tıklayarak sahada 2v1 kademe üçgenini ve oyuncu etkileşimini inceleyin.')}</div>`;
+    const sumHtml = `<div class="kademe-summary">${cmpRow('Yardım gereken birebir', `${dd.home_cover_load} bölge`, `${dd.away_cover_load} bölge`, dd.home_cover_load + 0.5, dd.away_cover_load + 0.5, 'Satıra tıklayarak sahada birebir eşleşmeyi ve destek savunmacısını inceleyin.')}</div>`;
     kEl.innerHTML = sumHtml + sortedDuels.map(dl => `
       <div class="kademe-row ${dl.needs_cover ? 'cov-row' : ''}" data-att="${dl.att_side}-${dl.att_idx}" data-def="${dl.def_side}-${dl.def_idx}" onclick="event.stopPropagation();pinPlayer('${dl.att_side}',${dl.att_idx})">
         <div class="kr-top">
           <span><strong>${surname(dl.att_name)}</strong> → ${surname(dl.def_name)}</span>
-          <span class="kr-tag ${dl.needs_cover ? 'cov' : ''}">${dl.rule_tag}</span>
+          <span class="kr-tag ${dl.needs_cover ? 'cov' : ''}">${dl.needs_cover ? '2v1 Destek' : '1v1 Dengeli'}</span>
         </div>
-        <div class="kr-sub">${dl.needs_cover && dl.cover_name ? `Kademe: ${surname(dl.cover_name)} 2v1 desteğe kayar` : '1v1 birebir dengeli — tek savunmacı yeterli'}</div>
+        <div class="kr-sub">${dl.needs_cover && dl.cover_name ? `${surname(dl.cover_name)} yardıma kayarak alanı daraltır` : 'Tek savunmacı ile dengeli birebir eşleşme'}</div>
       </div>`).join('');
   }
 }
