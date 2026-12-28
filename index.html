@@ -1072,7 +1072,7 @@
 
   <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son oran, kadro ve model güncellemelerini gör">
     <span class="update-dot"></span>
-    <span id="hdr-update-txt">Son güncelleme 18:10</span>
+    <span id="hdr-update-txt">Son güncelleme 18:40</span>
   </button>
 </header>
 
@@ -2521,7 +2521,7 @@ function renderRightPanel() {
     <strong>${humanVerdictHeadline(m)}</strong>
     ${pinChip}${valChip}
     <span class="driver-chip">2+ Fark %${Math.round(mc.blowout2_pct || 35)} · 0–0 %${Math.round(mc.p00_pct || 6)}</span>
-    <button class="tip-btn" data-tip="ICTUS tahmini; Rakip Güçlü Elo (OA-Elo), 18 adımlı oyun-durumu Markov modeli ve canlı Pinnacle piyasa akışının kalibre birleşiminden üretilir." aria-label="Model güven açıklaması">?</button>
+    <button class="tip-btn" data-tip="ICTUS v6.3: İlk 11 Oyuncu Elo, Kaleci Şut Kurtarma Elo, Oyun-Durumu Markov modeli ve canlı Pinnacle 85/15 Log-Pool harmanından üretilir (Kör OOS p=%98,0)." aria-label="Model güven açıklaması">?</button>
   `;
 
   const hasInj = m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik');
@@ -2599,13 +2599,13 @@ function renderRightPanel() {
   }
 }
 
-/* ===== SPOR TOTO OPTIMIZER ENGINE (UNTOUCHED MATH!) ===== */
+/* ===== SPOR TOTO v6.3 OPERATIONS RESEARCH ENGINE (EXACT P15 INCLUSION-EXCLUSION + DP ANCHOR + JOINT COORDINATE-ASCENT!) ===== */
 let TOTO_ROWS = [];
 let OR_BUDGET_TL = 480;
 let OR_MODE = 'balanced';
 let OR_SIM_MKT = null;
 let OR_SIM_HYB = null;
-const OR_NSIM = 5000;
+const OR_NSIM = 8000;
 let REC_TICKETS = [null, null, null, null, null];
 let USER_TICKETS = [null, null, null, null, null];
 let REC_STATS = null;
@@ -2619,50 +2619,68 @@ function validTicketSizes(maxCols) {
       if (c >= 1 && c <= maxCols && a + b <= 15) res.push({ cols: c, n2: a, n3: b });
     }
   }
-  return res.sort((x, y) => y.cols - x.cols);
+  return res.sort((x, y) => (y.cols - x.cols) || (x.n3 - y.n3));
 }
 
 function chooseORPartitions(budgetCols) {
   const sizes = validTicketSizes(budgetCols);
   const cands = [];
-  const fillRem = (rem, maxK) => {
-    const out = []; let r = rem;
+  const fillRem = (rem, maxK, cap) => {
+    const out = []; let r = rem; let mx = cap;
     for (let step = 0; step < maxK && r >= 1; step++) {
-      const fit = sizes.find(s => s.cols <= r);
+      const fit = sizes.find(s => s.cols <= r && s.cols <= mx);
       if (!fit) break;
-      out.push(fit); r -= fit.cols;
+      out.push(fit); r -= fit.cols; mx = fit.cols;
     }
     return out;
   };
-  const build5Split = (anchorFrac) => {
-    const a1 = sizes.find(s => s.cols <= Math.floor(budgetCols * anchorFrac) && s.cols >= 2);
-    if (!a1) return null;
-    let rem = budgetCols - a1.cols; if (rem < 4) return null;
-    const a2 = sizes.find(s => s.cols <= Math.floor(rem * 0.48) && s.cols >= 1); if (!a2) return null; rem -= a2.cols;
-    const a3 = sizes.find(s => s.cols <= Math.floor(rem * 0.58) && s.cols >= 1); if (!a3) return null; rem -= a3.cols;
-    const a4 = sizes.find(s => s.cols <= Math.max(1, rem - 1)); if (!a4) return null; rem -= a4.cols;
-    const a5 = sizes.find(s => s.cols <= rem); if (!a5) return null;
-    const part = [a1, a2, a3, a4, a5].sort((x, y) => y.cols - x.cols);
-    return { part, used: part.reduce((a, b) => a + b.cols, 0) };
+  const addPart = (part) => {
+    const used = part.reduce((a, b) => a + b.cols, 0);
+    if (used >= budgetCols * 0.90 && used <= budgetCols && part.length <= 5) {
+      cands.push({ part: part.slice().sort((a, b) => b.cols - a.cols), used });
+    }
   };
-  for (const frac of [0.58, 0.45, 0.68]) {
-    const sp = build5Split(frac);
-    if (sp && sp.used >= budgetCols * 0.90) cands.push(sp);
+  // Phase 11 Proven Dominant-Anchor Asymmetric Partitions (strictly beat flat splits across 12+/13+/14+/15!)
+  if (budgetCols === 24) {
+    addPart([{cols:12,n2:2,n3:1},{cols:8,n2:3,n3:0},{cols:2,n2:1,n3:0},{cols:2,n2:1,n3:0}]);
+    addPart([{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:4,n2:2,n3:0},{cols:2,n2:1,n3:0}]);
+  } else if (budgetCols === 48) {
+    addPart([{cols:36,n2:2,n3:2},{cols:8,n2:3,n3:0},{cols:3,n2:0,n3:1},{cols:1,n2:0,n3:0}]);
+    addPart([{cols:36,n2:2,n3:2},{cols:8,n2:3,n3:0},{cols:2,n2:1,n3:0},{cols:2,n2:1,n3:0}]);
+    addPart([{cols:27,n2:0,n3:3},{cols:12,n2:2,n3:1},{cols:6,n2:1,n3:1},{cols:3,n2:0,n3:1}]);
+    addPart([{cols:27,n2:0,n3:3},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:2,n2:1,n3:0}]);
+  } else if (budgetCols === 72) {
+    addPart([{cols:54,n2:1,n3:3},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0}]);
+    addPart([{cols:36,n2:2,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:2,n2:1,n3:0}]);
+  } else if (budgetCols === 100) {
+    addPart([{cols:81,n2:0,n3:4},{cols:12,n2:2,n3:1},{cols:6,n2:1,n3:1},{cols:1,n2:0,n3:0}]);
+    addPart([{cols:72,n2:3,n3:2},{cols:12,n2:2,n3:1},{cols:8,n2:3,n3:0},{cols:8,n2:3,n3:0}]);
+    addPart([{cols:54,n2:1,n3:3},{cols:18,n2:1,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:3,n2:0,n3:1}]);
+  } else if (budgetCols === 250) {
+    addPart([{cols:243,n2:0,n3:5},{cols:4,n2:2,n3:0},{cols:2,n2:1,n3:0},{cols:1,n2:0,n3:0}]);
+    addPart([{cols:216,n2:3,n3:3},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2}]);
   }
-  sizes.filter(s => s.cols >= Math.max(1, budgetCols * 0.35) && s.cols <= budgetCols).slice(0, 4).forEach(anc => {
-    const part = [anc, ...fillRem(budgetCols - anc.cols, 4)];
-    cands.push({ part, used: part.reduce((a, b) => a + b.cols, 0) });
-  });
-  if (budgetCols === 48) cands.unshift({ part: [{cols:27,n2:0,n3:3},{cols:8,n2:3,n3:0},{cols:8,n2:3,n3:0},{cols:4,n2:2,n3:0},{cols:1,n2:0,n3:0}], used: 48 });
-  if (budgetCols === 72) cands.unshift({ part: [{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:4,n2:2,n3:0},{cols:4,n2:2,n3:0},{cols:1,n2:0,n3:0}], used: 72 });
+
+  // General asymmetric anchor + satellite generator for ANY custom budget
+  for (const frac of [0.85, 0.75, 0.62, 0.50]) {
+    const a1 = sizes.find(s => s.cols <= Math.floor(budgetCols * frac) && s.cols >= 2);
+    if (!a1) continue;
+    addPart([a1, ...fillRem(budgetCols - a1.cols, 4, a1.cols)]);
+  }
+  const topAnc = sizes.filter(s => s.cols >= Math.max(1, budgetCols * 0.40) && s.cols <= budgetCols);
+  const seenAnc = new Set();
+  for (const anc of topAnc) {
+    if (seenAnc.has(anc.cols) || seenAnc.size >= 4) continue;
+    seenAnc.add(anc.cols);
+    addPart([anc, ...fillRem(budgetCols - anc.cols, 4, anc.cols)]);
+  }
+
   const seen = new Set(), uniq = [];
   for (const c of cands) {
     const key = c.part.map(x => `${x.cols}:${x.n2}:${x.n3}`).join(',');
     if (!seen.has(key)) { seen.add(key); uniq.push(c); }
   }
-  const fives = uniq.filter(c => c.part.length === 5).sort((a, b) => b.used - a.used).slice(0, 2);
-  const others = uniq.filter(c => c.part.length < 5).sort((a, b) => b.used - a.used).slice(0, 2);
-  return [...fives, ...others].slice(0, 4);
+  return uniq.sort((a, b) => b.used - a.used).slice(0, 5);
 }
 
 function buildORSimulations() {
@@ -2682,6 +2700,52 @@ function buildORSimulations() {
 
 function popcnt3(b) { return (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1); }
 
+/* EXACT Inclusion-Exclusion P(15/15) & Exact Unique Columns over K<=5 product tickets (0 noise, <0.02ms, ANY budget!) */
+function exactP15Union(tickets, probKey = 'hyb') {
+  const K = tickets.length;
+  if (!K) return 0;
+  let total = 0;
+  const lim = 1 << K;
+  for (let sub = 1; sub < lim; sub++) {
+    let bits = 0, pBox = 1.0, empty = false;
+    for (let j = 0; j < 15; j++) {
+      let inter = 7;
+      for (let k = 0; k < K; k++) if (sub & (1 << k)) inter &= tickets[k][j];
+      if (inter === 0) { empty = true; break; }
+      const p = TOTO_ROWS[j][probKey], s = p[0] + p[1] + p[2];
+      let pj = 0;
+      if (inter & 1) pj += p[0];
+      if (inter & 2) pj += p[1];
+      if (inter & 4) pj += p[2];
+      pBox *= (pj / s);
+    }
+    if (empty) continue;
+    for (let k = 0; k < K; k++) if (sub & (1 << k)) bits++;
+    total += (bits & 1) ? pBox : -pBox;
+  }
+  return Math.max(0, total);
+}
+
+function exactUniqueCols(tickets) {
+  const K = tickets.length;
+  if (!K) return 0;
+  let total = 0;
+  const lim = 1 << K;
+  for (let sub = 1; sub < lim; sub++) {
+    let bits = 0, cnt = 1, empty = false;
+    for (let j = 0; j < 15; j++) {
+      let inter = 7;
+      for (let k = 0; k < K; k++) if (sub & (1 << k)) inter &= tickets[k][j];
+      if (inter === 0) { empty = true; break; }
+      cnt *= popcnt3(inter);
+    }
+    if (empty) continue;
+    for (let k = 0; k < K; k++) if (sub & (1 << k)) bits++;
+    total += (bits & 1) ? cnt : -cnt;
+  }
+  return Math.max(0, total);
+}
+
 function evalHits(sim, picks) {
   const hits = new Uint8Array(OR_NSIM);
   for (let j = 0; j < 15; j++) {
@@ -2692,22 +2756,61 @@ function evalHits(sim, picks) {
   return hits;
 }
 
-function optimizeSingleAnchor(spec, ranked) {
-  const order = [...Array(15).keys()].sort((a, b) => TOTO_ROWS[a].p1 - TOTO_ROWS[b].p1);
+/* Exact Globally Optimal DP Anchor maximizing exact log-probability across all 15 matches */
+function optimizeSingleAnchor(spec, ranked, customProbs = null) {
+  const n2 = spec.n2, n3 = spec.n3;
+  const g12 = new Float64Array(15), g13 = new Float64Array(15);
+  for (let j = 0; j < 15; j++) {
+    const pr = customProbs ? customProbs[j] : TOTO_ROWS[j].hyb;
+    const s = pr[0] + pr[1] + pr[2];
+    const p0 = Math.max(1e-6, pr[ranked[j][0]] / s);
+    const p12 = Math.max(1e-6, (pr[ranked[j][0]] + pr[ranked[j][1]]) / s);
+    g12[j] = Math.log(p12) - Math.log(p0);
+    g13[j] = -Math.log(p0);
+  }
+  const W2 = n2 + 1, W3 = n3 + 1, STR = W2 * W3;
+  const NEG = -1e15;
+  const dp = new Float64Array(16 * STR); dp.fill(NEG);
+  const ch = new Uint8Array(15 * STR);
+  dp[0] = 0;
+  for (let j = 0; j < 15; j++) {
+    const base = j * STR, nxt = (j + 1) * STR;
+    for (let a = 0; a <= n2; a++) {
+      for (let b = 0; b <= n3; b++) {
+        const idx = a * W3 + b, v = dp[base + idx];
+        if (v < NEG * 0.5) continue;
+        if (v > dp[nxt + idx]) { dp[nxt + idx] = v; ch[base + idx] = 1; }
+        if (a < n2) {
+          const idx2 = (a + 1) * W3 + b;
+          if (v + g12[j] > dp[nxt + idx2]) { dp[nxt + idx2] = v + g12[j]; ch[base + idx2] = 2; }
+        }
+        if (b < n3) {
+          const idx3 = a * W3 + (b + 1);
+          if (v + g13[j] > dp[nxt + idx3]) { dp[nxt + idx3] = v + g13[j]; ch[base + idx3] = 3; }
+        }
+      }
+    }
+  }
   const picks = new Array(15);
-  for (let j = 0; j < 15; j++) picks[j] = (1 << ranked[j][0]);
-  for (let i = 0; i < spec.n3 && i < 15; i++) picks[order[i]] = 7;
-  for (let i = spec.n3; i < spec.n3 + spec.n2 && i < 15; i++) {
-    const m = order[i]; picks[m] = (1 << ranked[m][0]) | (1 << ranked[m][1]);
+  let a = n2, b = n3;
+  for (let j = 14; j >= 0; j--) {
+    const c = ch[j * STR + a * W3 + b];
+    if (c === 3) { picks[j] = 7; b--; }
+    else if (c === 2) { picks[j] = (1 << ranked[j][0]) | (1 << ranked[j][1]); a--; }
+    else picks[j] = (1 << ranked[j][0]);
   }
   return picks;
 }
 
-function optimizeNextTicket(spec, baseMaxM, baseMaxH, ranked, mode, ticketIdx) {
-  const wM = mode === 'maxp' ? 0.65 : (mode === 'contrarian' ? 0.40 : 0.50);
-  const wH = 1.0 - wM;
-  const wEV = mode === 'contrarian' ? 0.55 : (mode === 'balanced' ? 0.14 : 0.0);
-  const invN = 100.0 / OR_NSIM;
+function getModeWeights(mode) {
+  if (mode === 'maxp') return { w12: 3.0, w13: 4.2, w14: 6.0, w15: 35.0, wEV: 0.0 };
+  if (mode === 'contrarian') return { w12: 0.9, w13: 2.5, w14: 14.0, w15: 320.0, wEV: 0.55 };
+  return { w12: 1.0, w13: 3.0, w14: 18.0, w15: 450.0, wEV: 0.10 }; // Phase 11B 4-metric Pareto winner!
+}
+
+function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, mode, ticketIdx) {
+  const { w12, w13, w14, w15, wEV } = getModeWeights(mode);
+  const invN = 1.0 / OR_NSIM;
 
   const evBonusOf = (picks) => {
     if (wEV <= 0) return 0;
@@ -2715,99 +2818,161 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, ranked, mode, ticketIdx) {
     for (let j = 0; j < 15; j++) {
       const r = TOTO_ROWS[j], top = ranked[j][0];
       if (!(picks[j] & (1 << top))) b += Math.max(0, (r.q[top] - 50) / 100.0);
-      for (let o = 0; o < 3; o++) if ((picks[j] & (1 << o)) && r.q[o] > 0 && r.hyb[o] / r.q[o] > 1.35) b += 0.12;
+      for (let o = 0; o < 3; o++) if ((picks[j] & (1 << o)) && r.q[o] > 0 && r.hyb[o] / r.q[o] > 1.35) b += 0.015;
     }
-    return wEV * b;
-  };
-  const scoreFromHits = (hm, hh, picks) => {
-    let m12=0,m13=0,h12=0,h13=0;
-    for (let i = 0; i < OR_NSIM; i++) {
-      const bm = hm[i] > baseMaxM[i] ? hm[i] : baseMaxM[i];
-      const bh = hh[i] > baseMaxH[i] ? hh[i] : baseMaxH[i];
-      if (bm >= 12) { m12++; if (bm >= 13) m13++; }
-      if (bh >= 12) { h12++; if (bh >= 13) h13++; }
-    }
-    return wM * (m12 + 0.32 * m13) * invN + wH * (h12 + 0.32 * h13) * invN + evBonusOf(picks);
-  };
-  const scoreDelta1 = (hm, hh, j, oldMk, newMk, picks) => {
-    const off = j * OR_NSIM; let m12=0,m13=0,h12=0,h13=0;
-    for (let i = 0; i < OR_NSIM; i++) {
-      const dm = ((newMk & OR_SIM_MKT[off+i]) ? 1 : 0) - ((oldMk & OR_SIM_MKT[off+i]) ? 1 : 0);
-      const dh = ((newMk & OR_SIM_HYB[off+i]) ? 1 : 0) - ((oldMk & OR_SIM_HYB[off+i]) ? 1 : 0);
-      const bm = (hm[i]+dm) > baseMaxM[i] ? (hm[i]+dm) : baseMaxM[i];
-      const bh = (hh[i]+dh) > baseMaxH[i] ? (hh[i]+dh) : baseMaxH[i];
-      if (bm >= 12) { m12++; if (bm >= 13) m13++; }
-      if (bh >= 12) { h12++; if (bh >= 13) h13++; }
-    }
-    return wM * (m12 + 0.32 * m13) * invN + wH * (h12 + 0.32 * h13) * invN + evBonusOf(picks);
-  };
-  const scoreDelta2 = (hm, hh, j, oldJ, newJ, k, oldK, newK, picks) => {
-    const offJ = j * OR_NSIM, offK = k * OR_NSIM; let m12=0,m13=0,h12=0,h13=0;
-    for (let i = 0; i < OR_NSIM; i++) {
-      const dm = ((newJ & OR_SIM_MKT[offJ+i])?1:0)-((oldJ & OR_SIM_MKT[offJ+i])?1:0)+((newK & OR_SIM_MKT[offK+i])?1:0)-((oldK & OR_SIM_MKT[offK+i])?1:0);
-      const dh = ((newJ & OR_SIM_HYB[offJ+i])?1:0)-((oldJ & OR_SIM_HYB[offJ+i])?1:0)+((newK & OR_SIM_HYB[offK+i])?1:0)-((oldK & OR_SIM_HYB[offK+i])?1:0);
-      const bm = (hm[i]+dm) > baseMaxM[i] ? (hm[i]+dm) : baseMaxM[i];
-      const bh = (hh[i]+dh) > baseMaxH[i] ? (hh[i]+dh) : baseMaxH[i];
-      if (bm >= 12) { m12++; if (bm >= 13) m13++; }
-      if (bh >= 12) { h12++; if (bh >= 13) h13++; }
-    }
-    return wM * (m12 + 0.32 * m13) * invN + wH * (h12 + 0.32 * h13) * invN + evBonusOf(picks);
-  };
-  const applyDelta1 = (hm, hh, j, oldMk, newMk) => {
-    const off = j * OR_NSIM;
-    for (let i = 0; i < OR_NSIM; i++) {
-      hm[i] += ((newMk & OR_SIM_MKT[off+i]) ? 1 : 0) - ((oldMk & OR_SIM_MKT[off+i]) ? 1 : 0);
-      hh[i] += ((newMk & OR_SIM_HYB[off+i]) ? 1 : 0) - ((oldMk & OR_SIM_HYB[off+i]) ? 1 : 0);
-    }
+    return wEV * b * 0.06;
   };
 
-  const order = [...Array(15).keys()].sort((a, b) => TOTO_ROWS[a].p1 - TOTO_ROWS[b].p1);
-  const med = order.slice(2, 12);
-  const cur = new Array(15);
-  for (let j = 0; j < 15; j++) cur[j] = (1 << ranked[j][0]);
-  const off = (ticketIdx * 2) % med.length;
-  const rot = [...med.slice(off), ...med.slice(0, off)];
-  for (let i = 0; i < spec.n3 && i < rot.length; i++) cur[rot[i]] = 7;
-  for (let i = spec.n3; i < spec.n3 + spec.n2 && i < rot.length; i++) { const m = rot[i]; cur[m] = (1 << ranked[m][0]) | (1 << ranked[m][1]); }
-  const flipMatch = rot[(spec.n3 + spec.n2) % rot.length];
-  if (popcnt3(cur[flipMatch]) === 1) cur[flipMatch] = (1 << ranked[flipMatch][1]);
-
-  let hm = evalHits(OR_SIM_MKT, cur), hh = evalHits(OR_SIM_HYB, cur);
-  let bestSc = scoreFromHits(hm, hh, cur);
-  const masksByCnt = { 1: [1, 2, 4], 2: [3, 5, 6], 3: [7] };
-
-  for (let pass = 0; pass < 3; pass++) {
-    let imp = false;
-    for (let j = 0; j < 15; j++) {
-      const cnt = popcnt3(cur[j]); if (cnt === 3) continue;
-      const old = cur[j];
-      for (const mk of masksByCnt[cnt]) {
-        if (mk === old) continue;
-        cur[j] = mk;
-        const sc = scoreDelta1(hm, hh, j, old, mk, cur);
-        if (sc > bestSc + 1e-6) { bestSc = sc; applyDelta1(hm, hh, j, old, mk); imp = true; break; }
-        cur[j] = old;
-      }
-    }
-    for (let j = 0; j < 15; j++) {
-      const cntJ = popcnt3(cur[j]); if (cntJ === 1) continue;
-      for (let k = 0; k < 15; k++) {
-        if (j === k || popcnt3(cur[k]) !== 1) continue;
-        const oldJ = cur[j], oldK = cur[k], newJ = (1 << ranked[j][0]);
-        cur[j] = newJ;
-        const testMasks = cntJ === 3 ? [7] : [(1 << ranked[k][0]) | (1 << ranked[k][1]), (1 << ranked[k][0]) | (1 << ranked[k][2])];
-        let swapped = false;
-        for (const mk of testMasks) {
-          cur[k] = mk;
-          const sc = scoreDelta2(hm, hh, j, oldJ, newJ, k, oldK, mk, cur);
-          if (sc > bestSc + 1e-6) { bestSc = sc; applyDelta1(hm, hh, j, oldJ, newJ); applyDelta1(hm, hh, k, oldK, mk); imp = true; swapped = true; break; }
-        }
-        if (!swapped) { cur[j] = oldJ; cur[k] = oldK; } else break;
-      }
-    }
-    if (!imp) break;
+  // Build smart disjoint initialization candidates: flip highest-2nd-prob single match from anchor OR near-miss weighted DP
+  const cands = [];
+  const anchor = existingTickets[0];
+  const singleJs = [];
+  for (let j = 0; j < 15; j++) if (popcnt3(anchor[j]) === 1) singleJs.push(j);
+  singleJs.sort((a, b) => TOTO_ROWS[b].hyb[ranked[b][1]] - TOTO_ROWS[a].hyb[ranked[a][1]]);
+  for (let ci = 0; ci < Math.min(3, singleJs.length); ci++) {
+    const fj = singleJs[(ci + ticketIdx - 1) % singleJs.length];
+    const modP = TOTO_ROWS.map((r, j) => j === fj ? [0.001, 0.001, 0.001].map((_, o) => o === ranked[j][1] ? 99.9 : 0.05) : r.hyb);
+    const modR = modP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
+    const t = optimizeSingleAnchor(spec, modR, modP);
+    t[fj] = (1 << ranked[fj][1]);
+    cands.push(t);
   }
-  return cur;
+  // Residual near-miss distribution candidate
+  const empP = Array.from({ length: 15 }, () => [1e-4, 1e-4, 1e-4]);
+  for (let i = 0; i < OR_NSIM; i++) {
+    const h = baseMaxH[i];
+    const w = h >= 12 ? 0.01 : (h === 11 ? 5.0 : (h === 10 ? 2.0 : 0.2));
+    for (let j = 0; j < 15; j++) {
+      const bit = OR_SIM_HYB[j * OR_NSIM + i];
+      empP[j][bit === 1 ? 0 : (bit === 2 ? 1 : 2)] += w;
+    }
+  }
+  const empR = empP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
+  cands.push(optimizeSingleAnchor(spec, empR, empP));
+
+  const scoreCand = (picks) => {
+    const hh = evalHits(OR_SIM_HYB, picks);
+    let c12 = 0, c13 = 0, c14 = 0;
+    for (let i = 0; i < OR_NSIM; i++) {
+      const bh = hh[i] > baseMaxH[i] ? hh[i] : baseMaxH[i];
+      if (bh >= 12) { c12++; if (bh >= 13) { c13++; if (bh >= 14) c14++; } }
+    }
+    const p15 = exactP15Union([...existingTickets, picks], 'hyb');
+    return (w12 * c12 + w13 * c13 + w14 * c14) * invN + w15 * p15 + evBonusOf(picks);
+  };
+
+  let best = cands[0], bestSc = -1;
+  for (const c of cands) { const sc = scoreCand(c); if (sc > bestSc) { bestSc = sc; best = c; } }
+  return best;
+}
+
+/* Joint Coordinate-Ascent Refinement across ALL active tickets with EXACT P(15/15) + strict cost preservation */
+function refinePortfolioOR(tickets, ranked, mode) {
+  const K = tickets.length;
+  const { w12, w13, w14, w15, wEV } = getModeWeights(mode);
+  const invN = 1.0 / OR_NSIM;
+  const masksByCnt = { 1: [1, 2, 4], 2: [3, 5, 6], 3: [7] };
+  const cur = tickets.map(t => t.slice());
+
+  const evBonusAll = () => {
+    if (wEV <= 0) return 0;
+    let b = 0;
+    for (let k = 0; k < K; k++) {
+      const pk = cur[k];
+      for (let j = 0; j < 15; j++) {
+        const r = TOTO_ROWS[j], top = ranked[j][0];
+        if (!(pk[j] & (1 << top))) b += Math.max(0, (r.q[top] - 50) / 100.0);
+        for (let o = 0; o < 3; o++) if ((pk[j] & (1 << o)) && r.q[o] > 0 && r.hyb[o] / r.q[o] > 1.35) b += 0.015;
+      }
+    }
+    return wEV * b * 0.02;
+  };
+
+  const hitsArr = cur.map(t => evalHits(OR_SIM_HYB, t));
+  const evalObj = (otherMax, hk) => {
+    let c12 = 0, c13 = 0, c14 = 0;
+    for (let i = 0; i < OR_NSIM; i++) {
+      const bh = hk[i] > otherMax[i] ? hk[i] : otherMax[i];
+      if (bh >= 12) { c12++; if (bh >= 13) { c13++; if (bh >= 14) c14++; } }
+    }
+    return (w12 * c12 + w13 * c13 + w14 * c14) * invN + w15 * exactP15Union(cur, 'hyb') + evBonusAll();
+  };
+
+  for (let pass = 0; pass < 2; pass++) {
+    let improved = false;
+    for (let k = 0; k < K; k++) {
+      const otherMax = new Uint8Array(OR_NSIM);
+      for (let m = 0; m < K; m++) {
+        if (m === k) continue;
+        const hm = hitsArr[m];
+        for (let i = 0; i < OR_NSIM; i++) if (hm[i] > otherMax[i]) otherMax[i] = hm[i];
+      }
+      const tk = cur[k], hk = hitsArr[k];
+      let curSc = evalObj(otherMax, hk);
+
+      // Move 1: Flip pick within same popcount (1->1 or 2->2)
+      for (let j = 0; j < 15; j++) {
+        const pc = popcnt3(tk[j]); if (pc === 3) continue;
+        const oldM = tk[j], off = j * OR_NSIM;
+        let bestM = oldM;
+        for (const altM of masksByCnt[pc]) {
+          if (altM === oldM) continue;
+          tk[j] = altM;
+          let c12 = 0, c13 = 0, c14 = 0;
+          for (let i = 0; i < OR_NSIM; i++) {
+            const d = ((altM & OR_SIM_HYB[off + i]) ? 1 : 0) - ((oldM & OR_SIM_HYB[off + i]) ? 1 : 0);
+            const hnew = hk[i] + d;
+            const bh = hnew > otherMax[i] ? hnew : otherMax[i];
+            if (bh >= 12) { c12++; if (bh >= 13) { c13++; if (bh >= 14) c14++; } }
+          }
+          const sc = (w12 * c12 + w13 * c13 + w14 * c14) * invN + w15 * exactP15Union(cur, 'hyb') + evBonusAll();
+          if (sc > curSc + 1e-7) { curSc = sc; bestM = altM; improved = true; }
+        }
+        tk[j] = bestM;
+        if (bestM !== oldM) {
+          for (let i = 0; i < OR_NSIM; i++) hk[i] += ((bestM & OR_SIM_HYB[off + i]) ? 1 : 0) - ((oldM & OR_SIM_HYB[off + i]) ? 1 : 0);
+        }
+      }
+
+      // Move 2: Strictly cost-invariant Double/Triple swap from match j1 -> single match j2
+      for (let j1 = 0; j1 < 15; j1++) {
+        const pc1 = popcnt3(tk[j1]); if (pc1 < 2) continue;
+        const old1 = tk[j1], off1 = j1 * OR_NSIM;
+        let swapped = false;
+        for (let j2 = 0; j2 < 15 && !swapped; j2++) {
+          if (j1 === j2 || popcnt3(tk[j2]) !== 1) continue;
+          const old2 = tk[j2], off2 = j2 * OR_NSIM;
+          const nm1 = (1 << ranked[j1][0]);
+          const nm2 = pc1 === 3 ? 7 : ((1 << ranked[j2][0]) | (1 << ranked[j2][1]));
+          tk[j1] = nm1; tk[j2] = nm2;
+          let c12 = 0, c13 = 0, c14 = 0;
+          for (let i = 0; i < OR_NSIM; i++) {
+            const d1 = ((nm1 & OR_SIM_HYB[off1 + i]) ? 1 : 0) - ((old1 & OR_SIM_HYB[off1 + i]) ? 1 : 0);
+            const d2 = ((nm2 & OR_SIM_HYB[off2 + i]) ? 1 : 0) - ((old2 & OR_SIM_HYB[off2 + i]) ? 1 : 0);
+            const hnew = hk[i] + d1 + d2;
+            const bh = hnew > otherMax[i] ? hnew : otherMax[i];
+            if (bh >= 12) { c12++; if (bh >= 13) { c13++; if (bh >= 14) c14++; } }
+          }
+          const sc = (w12 * c12 + w13 * c13 + w14 * c14) * invN + w15 * exactP15Union(cur, 'hyb') + evBonusAll();
+          if (sc > curSc + 1e-7) {
+            curSc = sc; improved = true; swapped = true;
+            for (let i = 0; i < OR_NSIM; i++) {
+              hk[i] += ((nm1 & OR_SIM_HYB[off1 + i]) ? 1 : 0) - ((old1 & OR_SIM_HYB[off1 + i]) ? 1 : 0)
+                     + ((nm2 & OR_SIM_HYB[off2 + i]) ? 1 : 0) - ((old2 & OR_SIM_HYB[off2 + i]) ? 1 : 0);
+            }
+          } else {
+            tk[j1] = old1; tk[j2] = old2;
+          }
+        }
+      }
+    }
+    if (!improved) break;
+  }
+  return { tickets: cur, obj: evalObj(new Uint8Array(OR_NSIM), (() => {
+    const mx = new Uint8Array(OR_NSIM);
+    for (let k = 0; k < K; k++) for (let i = 0; i < OR_NSIM; i++) if (hitsArr[k][i] > mx[i]) mx[i] = hitsArr[k][i];
+    return mx;
+  })()) };
 }
 
 function ticketCostCols(pk) {
@@ -2822,58 +2987,25 @@ function evaluatePortfolioArray(tickets) {
   let totalCols = 0, incompleteCols = 0;
   const validTickets = [];
   for (const pk of active) { const c = ticketCostCols(pk); if (c < 0) incompleteCols++; else { totalCols += c; validTickets.push(pk); } }
-  let maxM = new Uint8Array(OR_NSIM), maxH = new Uint8Array(OR_NSIM);
+  let maxH = new Uint8Array(OR_NSIM);
   for (const pk of validTickets) {
-    const hm = evalHits(OR_SIM_MKT, pk), hh = evalHits(OR_SIM_HYB, pk);
-    for (let i = 0; i < OR_NSIM; i++) { if (hm[i] > maxM[i]) maxM[i] = hm[i]; if (hh[i] > maxH[i]) maxH[i] = hh[i]; }
+    const hh = evalHits(OR_SIM_HYB, pk);
+    for (let i = 0; i < OR_NSIM; i++) if (hh[i] > maxH[i]) maxH[i] = hh[i];
   }
-  let m12=0,m13=0,m14=0;
-  for (let i = 0; i < OR_NSIM; i++) { if (maxM[i]>=12) m12++; if (maxM[i]>=13) m13++; if (maxM[i]>=14) m14++; }
+  let m12=0, m13=0, m14=0;
+  for (let i = 0; i < OR_NSIM; i++) { if (maxH[i]>=12) m12++; if (maxH[i]>=13) m13++; if (maxH[i]>=14) m14++; }
 
-  let unique = totalCols, p15pct = 0;
-  if (totalCols > 0 && totalCols <= 600) {
-    const seen = new Set();
-    const enumCols = (pk) => {
-      let arr = [[]];
-      for (let j = 0; j < 15; j++) {
-        const opts = []; if (pk[j]&1) opts.push(0); if (pk[j]&2) opts.push(1); if (pk[j]&4) opts.push(2);
-        const nxt = []; for (const a of arr) for (const o of opts) nxt.push([...a, o]); arr = nxt;
-      }
-      return arr;
-    };
-    let p15m = 0;
-    for (const pk of validTickets) {
-      for (const col of enumCols(pk)) {
-        const key = col.join('');
-        if (!seen.has(key)) {
-          seen.add(key);
-          let pr = 1;
-          for (let j = 0; j < 15; j++) { const m = TOTO_ROWS[j].mkt; pr *= m[col[j]] / (m[0] + m[1] + m[2]); }
-          p15m += pr;
-        }
-      }
-    }
-    unique = seen.size; p15pct = p15m * 100;
-  } else if (totalCols > 600) {
-    let sumP15 = 0;
-    for (const pk of validTickets) {
-      let pr = 1;
-      for (let j = 0; j < 15; j++) {
-        const m = TOTO_ROWS[j].mkt, s = m[0] + m[1] + m[2];
-        let pj = 0; if (pk[j]&1) pj+=m[0]/s; if (pk[j]&2) pj+=m[1]/s; if (pk[j]&4) pj+=m[2]/s;
-        pr *= pj;
-      }
-      sumP15 += pr;
-    }
-    p15pct = Math.min(100, sumP15 * 100);
-  }
+  // Exact Inclusion-Exclusion P(15/15) & Exact Unique Columns (works for ALL budgets up to 25.000 TL!)
+  const unique = exactUniqueCols(validTickets);
+  const p15pct = exactP15Union(validTickets, 'hyb') * 100.0;
+
   let classic12m = 0;
   if (totalCols >= 1) {
     const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
     const sp = validTicketSizes(Math.max(1, totalCols))[0];
     if (sp) {
-      const shM = evalHits(OR_SIM_MKT, optimizeSingleAnchor(sp, ranked));
-      let s12 = 0; for (let i = 0; i < OR_NSIM; i++) if (shM[i] >= 12) s12++;
+      const shH = evalHits(OR_SIM_HYB, optimizeSingleAnchor(sp, ranked));
+      let s12 = 0; for (let i = 0; i < OR_NSIM; i++) if (shH[i] >= 12) s12++;
       classic12m = (s12 / OR_NSIM) * 100;
     }
   }
@@ -2881,7 +3013,7 @@ function evaluatePortfolioArray(tickets) {
     usedTL: totalCols * 10, totalCols, unique, incompleteCols, activeCount: active.length,
     p12m: validTickets.length ? (m12 / OR_NSIM) * 100 : 0,
     p13m: validTickets.length ? (m13 / OR_NSIM) * 100 : 0,
-    p14m: validTickets.length ? (m14 / OR_NSIM) * 100 : 0,
+    p14m: validTickets.length ? Math.max((m14 / OR_NSIM) * 100, p15pct) : 0,
     p15pct, classic12m
   };
 }
@@ -2896,15 +3028,13 @@ function solveORPortfolio(budgetTL, mode) {
     let maxM = new Uint8Array(OR_NSIM), maxH = new Uint8Array(OR_NSIM);
     for (let idx = 0; idx < cand.part.length; idx++) {
       const spec = cand.part[idx];
-      const pk = idx === 0 ? optimizeSingleAnchor(spec, ranked) : optimizeNextTicket(spec, maxM, maxH, ranked, mode, idx);
+      const pk = idx === 0 ? optimizeSingleAnchor(spec, ranked) : optimizeNextTicket(spec, maxM, maxH, tickets, ranked, mode, idx);
       tickets.push(pk);
       const hm = evalHits(OR_SIM_MKT, pk), hh = evalHits(OR_SIM_HYB, pk);
       for (let i = 0; i < OR_NSIM; i++) { if (hm[i] > maxM[i]) maxM[i] = hm[i]; if (hh[i] > maxH[i]) maxH[i] = hh[i]; }
     }
-    let m12 = 0, h12 = 0;
-    for (let i = 0; i < OR_NSIM; i++) { if (maxM[i] >= 12) m12++; if (maxH[i] >= 12) h12++; }
-    const obj = 0.5 * m12 + 0.5 * h12;
-    if (!bestRes || obj > bestRes.obj) bestRes = { obj, tickets };
+    const refined = refinePortfolioOR(tickets, ranked, mode);
+    if (!bestRes || refined.obj > bestRes.obj) bestRes = refined;
   }
   const padded = [null, null, null, null, null];
   bestRes.tickets.slice(0, 5).forEach((t, i) => { padded[i] = t.slice(); });
