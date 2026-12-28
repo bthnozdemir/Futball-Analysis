@@ -665,17 +665,63 @@
   .pchip:hover { color: #fff; border-color: rgba(148,184,255,.4); }
   .pchip.active { background: var(--home); border-color: var(--home-light); color: #fff; box-shadow: 0 2px 10px rgba(59,130,246,.38); }
 
-  .mob-col-tabs { display: none; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); background: rgba(11,19,40,.85); overflow-x: auto; flex-shrink: 0; }
-  .mctab {
-    flex: 1; min-width: 68px; border: 1px solid var(--border); background: var(--surface);
-    color: var(--text-2); border-radius: 10px; padding: 6px 8px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: inherit;
+  /* MOBILE MISLI-STYLE SPOR TOTO (HIDDEN ON DESKTOP, FULL FIT ZERO-H-SCROLL ON MOBILE) */
+  .mob-col-tabs {
+    display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
+    padding: 7px 8px; border-bottom: 1px solid var(--border);
+    background: rgba(11,19,40,.92); flex-shrink: 0;
   }
-  .mctab b { font-size: 12px; }
-  .mctab span { font-size: 10px; color: var(--muted); }
-  .mctab.active { background: rgba(249,115,22,.22); border-color: var(--nesine); color: #fff; }
-  .mctab.active span { color: #fdba74; }
-  .mctab.off { opacity: .45; }
+  .mctab {
+    border: 1px solid var(--border); background: rgba(255,255,255,.04);
+    color: var(--text-2); border-radius: 10px; padding: 6px 2px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: inherit;
+    min-width: 0; transition: all .16s var(--ease);
+  }
+  .mctab b { font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .mctab span { font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mctab.active { background: #f8fbff; border-color: #fff; color: #0b1429; box-shadow: 0 3px 12px rgba(255,255,255,.2); }
+  .mctab.active span { color: #ea580c; font-weight: 800; }
+  .mctab.off { opacity: .48; }
+
+  .mob-col-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; background: rgba(8,15,34,.75); border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .mob-toto-list { display: none; flex-direction: column; width: 100%; overflow-x: hidden; }
+  .mt-row {
+    display: grid; grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center; gap: 8px;
+    padding: 8px 10px; border-bottom: 1px solid rgba(148,184,255,.09);
+    background: rgba(16, 26, 54, 0.55);
+  }
+  .mt-row.err { background: rgba(248, 113, 113, 0.09); border-left: 3px solid var(--red); }
+  .mt-no { font-size: 11px; font-weight: 800; color: var(--muted); text-align: center; }
+  .mt-teams { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
+  .mt-t { font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.22; }
+  .mt-meta { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+  .mt-picks { display: grid; grid-template-columns: repeat(3, 46px); gap: 6px; flex-shrink: 0; }
+  .mt-picks.off { opacity: .32; pointer-events: none; }
+  .mt-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .mt-btn {
+    width: 46px; height: 36px; border-radius: 9px;
+    border: 1.5px solid rgba(148,184,255,.28);
+    background: rgba(8,15,34,.82); color: #e2e8f0;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13.5px; font-weight: 800;
+    cursor: pointer; display: grid; place-items: center; position: relative;
+    transition: all .14s var(--ease);
+  }
+  .mt-btn.on {
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    border-color: #fdba74; color: #fff;
+    box-shadow: 0 3px 12px rgba(249,115,22,.45);
+  }
+  .mt-btn.edited::before {
+    content: ""; position: absolute; top: -3px; right: -3px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); border: 1.5px solid var(--surface);
+  }
+  .mt-q { font-size: 10px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1; }
+  .mt-q.hi { color: var(--away); font-weight: 800; }
 
   .toto-grid-wrap { flex: 1; overflow: hidden; min-height: 0; display: flex; flex-direction: column; }
 
@@ -824,21 +870,16 @@
     .chart-wrap { height: 150px; }
     .right-col { height: auto; overflow: visible; }
 
-    .toto-shell { height: auto; min-height: calc(100dvh - 140px); overflow: visible; }
-    .mob-col-tabs { display: flex; }
-    .toto-grid-wrap { overflow: visible; display: block; }
-    .nesine-table { height: auto; }
-    .nesine-table tbody td { padding: 6px 5px; }
-    .mc-mod { display: none; }
-    .nesine-table th.col-c, .nesine-table td.col-c, .nesine-table th.col-pub, .nesine-table td.col-pub { display: none; }
-    .nesine-table th.col-c.mob-vis, .nesine-table td.col-c.mob-vis { display: table-cell; }
-    .cb-grp { grid-template-columns: repeat(3, 36px); gap: 6px; }
-    .cb-btn { width: 36px; height: 36px; font-size: 12px; border-radius: 9px; }
-    .sub-1x2 { grid-template-columns: repeat(3, 36px); gap: 6px; }
+    .toto-shell { height: auto; min-height: calc(100dvh - 130px); overflow: visible; width: 100%; max-width: 100%; }
+    .toto-toolbar { padding: 8px 10px; gap: 7px; }
+    .mob-col-tabs { display: grid; }
+    .mob-col-bar { display: flex; }
+    .mob-toto-list { display: flex; }
+    .toto-grid-wrap { display: none !important; }
 
     .toto-live-bar {
       position: sticky; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 30;
-      grid-template-columns: 1fr; gap: 8px; padding: 10px 12px; box-shadow: 0 -10px 28px rgba(0,0,0,.55);
+      grid-template-columns: 1fr; gap: 7px; padding: 9px 10px; box-shadow: 0 -10px 28px rgba(0,0,0,.6);
     }
     .tlb-probs { grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .prob-card { padding: 5px 4px; }
@@ -1120,6 +1161,8 @@
       </div>
 
       <div id="mob-col-tabs" class="mob-col-tabs"></div>
+      <div id="mob-col-bar" class="mob-col-bar"></div>
+      <div id="mob-toto-list" class="mob-toto-list"></div>
 
       <div class="toto-grid-wrap">
         <table class="nesine-table">
@@ -2047,9 +2090,9 @@ function renderDecisionPanel() {
           <div class="fb-sub">${fs.away_label} · İsabet Dönüşüm %${Math.round(fs.away_conv_pct)}</div>
         </div>
       </div>
-      ${barRow('Pozisyon Üretimi (xG)', fs.home_xg.toFixed(2), fs.away_xg.toFixed(2), fs.home_xg, fs.away_xg)}
+      ${barRow('Rakip Güçlü xG', fs.home_fin_xg.toFixed(2), fs.away_fin_xg.toFixed(2), fs.home_fin_xg, fs.away_fin_xg)}
       ${barRow('İsabetli Şut Kalitesi (xGOT)', fs.home_xgot.toFixed(2), fs.away_xgot.toFixed(2), fs.home_xgot, fs.away_xgot)}
-      ${barRow('Kaleci Kurtarış Artısı', (fs.home_gk_prev>=0?'+':'')+fs.home_gk_prev.toFixed(2), (fs.away_gk_prev>=0?'+':'')+fs.away_gk_prev.toFixed(2), fs.home_gk_prev + 1.0, fs.away_gk_prev + 1.0)}
+      ${fs.home_oa_def != null ? barRow('Rakip Güçlü Savunma Elo', fs.home_oa_def, fs.away_oa_def, fs.home_oa_def, fs.away_oa_def) : barRow('Kaleci Kurtarış Artısı', (fs.home_gk_prev>=0?'+':'')+fs.home_gk_prev.toFixed(2), (fs.away_gk_prev>=0?'+':'')+fs.away_gk_prev.toFixed(2), fs.home_gk_prev + 1.0, fs.away_gk_prev + 1.0)}
     `;
   }
 
@@ -2592,6 +2635,13 @@ function toggleColumnActive(colIdx) {
 
 function selectMobCol(c) { MOB_ACTIVE_COL = c; renderNesineStudio(false); }
 
+function copyFromPrevCol(c) {
+  const srcIdx = c > 0 ? c - 1 : 0;
+  if (USER_TICKETS[srcIdx]) USER_TICKETS[c] = USER_TICKETS[srcIdx].slice();
+  else USER_TICKETS[c] = TOTO_ROWS.map(r => (1 << r.favIdx));
+  renderNesineStudio(true);
+}
+
 async function runTotoOpt() {
   const raw = (OV.sportoto && OV.sportoto.matches) ? OV.sportoto.matches : [];
   if (!raw.length) return;
@@ -2615,10 +2665,51 @@ function renderNesineStudio(pulseFooter = false) {
   const resetBtn = document.getElementById('btn-reset-rec');
   if (resetBtn) resetBtn.style.display = modified ? 'inline-flex' : 'none';
 
+  // Mobile Misli-style 5-column top tabs (100% width fit, zero horizontal scroll!)
   document.getElementById('mob-col-tabs').innerHTML = colLetters.map((ltr, c) => {
     const pk = USER_TICKETS[c], cols = ticketCostCols(pk);
     const lbl = !pk ? 'Pasif' : (cols < 0 ? 'Eksik!' : `${cols * 10}₺`);
-    return `<button class="mctab ${c === MOB_ACTIVE_COL ? 'active' : ''} ${!pk ? 'off' : ''}" onclick="selectMobCol(${c})"><b>${ltr} Kolonu</b><span>${lbl}</span></button>`;
+    return `<button class="mctab ${c === MOB_ACTIVE_COL ? 'active' : ''} ${!pk ? 'off' : ''}" onclick="selectMobCol(${c})"><b>${ltr} Kolon</b><span>${lbl}</span></button>`;
+  }).join('');
+
+  // Mobile Misli-style active column control strip + native 15-match tap cards
+  const actPk = USER_TICKETS[MOB_ACTIVE_COL];
+  const actRec = REC_TICKETS[MOB_ACTIVE_COL];
+  const actCols = ticketCostCols(actPk);
+  const actLtr = colLetters[MOB_ACTIVE_COL];
+  const actCostStr = !actPk ? 'Pasif' : (actCols < 0 ? 'Eksik maç var' : `${(actCols * 10).toLocaleString('tr-TR')} TL`);
+  document.getElementById('mob-col-bar').innerHTML = `
+    <div style="font-weight:800;color:#fff">${actLtr} Kolonu <span style="color:var(--away);margin-left:4px">${actCostStr}</span></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      ${MOB_ACTIVE_COL > 0 ? `<button class="ghost-btn" style="padding:4px 8px;font-size:10.5px" onclick="copyFromPrevCol(${MOB_ACTIVE_COL})">${colLetters[MOB_ACTIVE_COL-1]}'den Taşı</button>` : ''}
+      <button class="ghost-btn" style="padding:4px 8px;font-size:10.5px" onclick="toggleColumnActive(${MOB_ACTIVE_COL})">${actPk ? 'Kolonu Kapat' : '+ Kolonu Aç'}</button>
+    </div>
+  `;
+  document.getElementById('mob-toto-list').innerHTML = TOTO_ROWS.map((r, j) => {
+    const stId = `st_${String(r.no).padStart(2, '0')}`;
+    const qMax = Math.max(r.q[0], r.q[1], r.q[2]);
+    const msk = actPk ? actPk[j] : 0;
+    const recMsk = actRec ? actRec[j] : 0;
+    const isErr = actPk !== null && msk === 0;
+    const mkMobBtn = (bit, lbl, qi) => {
+      const on = (msk & bit) !== 0;
+      const edited = actPk !== null && (((msk & bit) !== (recMsk & bit)) || actRec === null);
+      return `<div class="mt-cell">
+        <button class="mt-btn ${on ? 'on' : ''} ${edited ? 'edited' : ''}" onclick="toggleCellPick(${MOB_ACTIVE_COL},${j},${bit})">${lbl}</button>
+        <span class="mt-q ${r.q[qi]===qMax?'hi':''}">%${r.q[qi]}</span>
+      </div>`;
+    };
+    return `<div class="mt-row ${isErr ? 'err' : ''}">
+      <div class="mt-no">${r.no}</div>
+      <div class="mt-teams" onclick="selectMatch('${stId}');switchView('cockpit')">
+        <div class="mt-t">${r.home}</div>
+        <div class="mt-t">${r.away}</div>
+        <div class="mt-meta"><span class="lg-dot">${r.lg}</span><span>%${Math.round(r.hyb[0])} · %${Math.round(r.hyb[1])} · %${Math.round(r.hyb[2])}</span></div>
+      </div>
+      <div class="mt-picks ${!actPk ? 'off' : ''}">
+        ${mkMobBtn(1, '1', 0)}${mkMobBtn(2, 'X', 1)}${mkMobBtn(4, '2', 2)}
+      </div>
+    </div>`;
   }).join('');
 
   document.getElementById('or-thead').innerHTML = `
