@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: ictus-football
+    name: ictusfootball
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt

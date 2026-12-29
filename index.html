@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>ICTUS Football · Predictive Football Analytics</title>
+<link rel="canonical" href="https://ictusfootball.onrender.com/" />
 <meta name="theme-color" content="#FFFFFF" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -236,6 +237,65 @@
   .overlay-mask.show { opacity: 1; visibility: visible; pointer-events: all; }
   #app-loader { background: var(--bg); z-index: 999; opacity: 1; visibility: visible; pointer-events: all; }
   #app-loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  #info-modal { z-index: 980; }
+
+  /* Mandatory 18+ & Legal Disclaimer Entry Gate (Hard-blocks access until accepted) */
+  body.legal-locked { overflow: hidden; height: 100vh; }
+  #legal-gate {
+    z-index: 950;
+    background: rgba(243, 245, 244, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    overflow-y: auto;
+  }
+  .gate-card {
+    background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: var(--r-panel); width: min(540px, 100%);
+    max-height: calc(100vh - 32px); overflow-y: auto;
+    padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4);
+  }
+  .gate-top {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    padding-bottom: var(--s3); border-bottom: 1px solid var(--line);
+  }
+  .gate-brand { display: flex; align-items: center; gap: var(--s2); }
+  .gate-title { font-size: var(--t-20); font-weight: 700; color: var(--ink); line-height: 1.25; }
+  .gate-sub { font-size: var(--t-12); color: var(--muted); line-height: 1.5; }
+  .gate-points {
+    background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--r-cell);
+    padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2);
+  }
+  .gate-pt {
+    display: flex; align-items: flex-start; gap: var(--s2);
+    font-size: var(--t-12); color: var(--ink); line-height: 1.45;
+  }
+  .gate-pt .ms { font-size: 16px; color: var(--home); margin-top: 1px; }
+  .gate-checks { display: flex; flex-direction: column; gap: var(--s2); }
+  .gate-chk {
+    display: flex; align-items: flex-start; gap: var(--s2);
+    padding: var(--s2) var(--s3); border-radius: var(--r-cell);
+    border: 1px solid var(--line); background: var(--surface);
+    cursor: pointer; font-size: var(--t-12); color: var(--ink); line-height: 1.45;
+    transition: border-color .14s var(--ease), background-color .14s var(--ease);
+  }
+  .gate-chk:hover { border-color: var(--ink); background: var(--surface-subtle); }
+  .gate-chk.checked { border-color: var(--good); background: var(--good-tint); }
+  .gate-chk input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: var(--ink); cursor: pointer; }
+  .gate-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .gate-accept { flex: 1; min-width: 200px; height: 44px; font-size: var(--t-14); font-weight: 700; }
+  .gate-accept:disabled { opacity: 0.42; cursor: not-allowed; background: var(--muted); border-color: var(--muted); }
+  .gate-decline { height: 44px; color: var(--bad); border-color: var(--line-strong); }
+  .gate-decline:hover { border-color: var(--bad); background: var(--bad-tint); color: var(--bad); }
+  .gate-blocked {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: var(--s3); padding: var(--s3) 0;
+  }
+  .gate-blocked-ico {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--bad-tint); border: 2px solid var(--bad); color: var(--bad);
+    display: grid; place-items: center;
+  }
+  .gate-blocked-ico .ms { font-size: 30px; }
 
   .state-card {
     background: var(--surface); border: 1px solid var(--line);
@@ -1405,6 +1465,11 @@
 </head>
 <body>
 
+<!-- MANDATORY 18+ & LEGAL DISCLAIMER ENTRY GATE (BLOCKS ACCESS UNTIL ACCEPTED) -->
+<div id="legal-gate" class="overlay-mask" role="dialog" aria-modal="true" aria-labelledby="gate-heading">
+  <div id="legal-gate-card" class="gate-card"></div>
+</div>
+
 <!-- INITIAL LOADER (UNIFIED SYSTEM) -->
 <div id="app-loader" class="overlay-mask show">
   <div class="state-card">
@@ -1898,6 +1963,7 @@ function setLang(lang) {
   if (bEn) bEn.classList.toggle('active', LANG === 'en');
   applyStaticI18n();
   renderHomePage();
+  if (document.body.classList.contains('legal-locked')) renderLegalGate(GATE_DECLINED);
   if (MATCHES.length) renderMatchList();
   if (CURRENT_DETAIL) {
     renderHero();
@@ -2595,6 +2661,138 @@ function humanVerdictHeadline(m) {
   return L('Dengeli karşılaşma', 'Balanced matchup');
 }
 
+/* ===== MANDATORY 18+ & LEGAL DISCLAIMER ENTRY GATE ===== */
+const LEGAL_CONSENT_KEY = 'ictus_legal_consent_v1';
+let GATE_DECLINED = false;
+let GATE_CHK_AGE = false;
+let GATE_CHK_TERMS = false;
+
+function hasLegalConsent() {
+  try {
+    const raw = localStorage.getItem(LEGAL_CONSENT_KEY);
+    if (!raw) return false;
+    const obj = JSON.parse(raw);
+    return Boolean(obj && obj.accepted === true && obj.version === 'v1');
+  } catch (_) {
+    return false;
+  }
+}
+
+function showLegalGate(declined = false) {
+  GATE_DECLINED = Boolean(declined);
+  document.body.classList.add('legal-locked');
+  renderLegalGate(GATE_DECLINED);
+  const el = document.getElementById('legal-gate');
+  if (el) el.classList.add('show');
+}
+
+function toggleGateCheck(which, val) {
+  if (which === 'age') GATE_CHK_AGE = Boolean(val);
+  else GATE_CHK_TERMS = Boolean(val);
+  const btn = document.getElementById('gate-accept-btn');
+  if (btn) btn.disabled = !(GATE_CHK_AGE && GATE_CHK_TERMS);
+  const lblAge = document.getElementById('gate-lbl-age');
+  const lblTerms = document.getElementById('gate-lbl-terms');
+  if (lblAge) lblAge.classList.toggle('checked', GATE_CHK_AGE);
+  if (lblTerms) lblTerms.classList.toggle('checked', GATE_CHK_TERMS);
+}
+
+function acceptLegalGate() {
+  if (!(GATE_CHK_AGE && GATE_CHK_TERMS)) return;
+  try {
+    localStorage.setItem(LEGAL_CONSENT_KEY, JSON.stringify({
+      accepted: true, version: 'v1', ts: new Date().toISOString(), lang: LANG
+    }));
+  } catch (_) {}
+  GATE_DECLINED = false;
+  document.body.classList.remove('legal-locked');
+  const el = document.getElementById('legal-gate');
+  if (el) el.classList.remove('show');
+  maybeShowMobAd();
+}
+
+function declineLegalGate() {
+  GATE_DECLINED = true;
+  renderLegalGate(true);
+}
+
+function renderLegalGate(declined = false) {
+  const card = document.getElementById('legal-gate-card');
+  if (!card) return;
+  const topBar = `
+    <div class="gate-top">
+      <div class="gate-brand">
+        <span class="brand-mark" style="width:34px;height:34px">
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+            <path d="M5 10L16 4L27 10V22L16 28L5 22V10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16 9V23" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M9.5 19.5L22.5 11.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="22.5" cy="11.5" r="2.8" fill="var(--away)"/>
+          </svg>
+        </span>
+        <span class="brand-name" style="font-size:18px">ICTUS</span>
+        <span class="sf-age">18+</span>
+      </div>
+      <div class="seg lang-seg" role="group" aria-label="Language">
+        <button class="seg-btn ${LANG === 'tr' ? 'active' : ''}" onclick="setLang('tr')">TR</button>
+        <button class="seg-btn ${LANG === 'en' ? 'active' : ''}" onclick="setLang('en')">EN</button>
+      </div>
+    </div>`;
+
+  if (declined) {
+    card.innerHTML = `
+      ${topBar}
+      <div class="gate-blocked">
+        <div class="gate-blocked-ico"><span class="ms">block</span></div>
+        <h2 id="gate-heading" class="gate-title">${L('Erişim Engellendi', 'Access Restricted')}</h2>
+        <p class="gate-sub" style="max-width:400px">${L(
+          'ICTUS Football yalnızca 18 yaş ve üzerindeki, yasal sorumluluk reddi beyanını onaylayan ziyaretçilere açıktır. Onay verilmediği için platforma erişiminiz kapalı tutulmaktadır.',
+          'ICTUS Football is strictly restricted to visitors aged 18 or older who accept the legal disclaimer and AI forecast terms. Access remains blocked without consent.'
+        )}</p>
+        <p class="gate-sub">${L(
+          'Sorumlu kullanım desteği: Yeşilay Danışmanlık Merkezi (YEDAM) 115',
+          'Responsible support: YEDAM 115 (Turkey) · BeGambleAware / GamCare'
+        )}</p>
+        <button class="btn btn-secondary btn-sm" onclick="showLegalGate(false)">${L('Onay Ekranına Geri Dön', 'Return to Consent Screen')}</button>
+      </div>`;
+    return;
+  }
+
+  const pts = [
+    ['18+', 'badge', L('Yalnızca 18 yaş ve üzeri yetişkinler içindir.', 'Strictly for visitors aged 18 and over.')],
+    ['smart_toy', 'ico', L('Tüm skor, olasılık ve kupon çıktıları yapay zeka ve istatistik modellerince üretilen tahminlerdir; kesinlik ve kazanç garantisi yoktur.', 'All scores, probabilities and coupon allocations are AI and statistical estimates with no factual certainty or guaranteed return.')],
+    ['gavel', 'ico', L('Bahis sitesi değildir (7258 sayılı Kanun). Bahis oynatmaz, aracılık etmez, yasa dışı bahis reklamı veya yönlendirmesi içermez.', 'Not a betting operator (Law No. 7258). Does not accept wagers, broker bets, or link to unlicensed gambling sites.')],
+    ['person_check', 'ico', L('Sitedeki verilere dayanarak alınacak tüm kararların sorumluluğu tamamen kullanıcıya aittir.', 'Users bear full personal responsibility for any decisions made using information on this platform.')]
+  ];
+
+  card.innerHTML = `
+    ${topBar}
+    <div>
+      <h2 id="gate-heading" class="gate-title">${L('18+ Yaş Doğrulama ve Sorumluluk Reddi', '18+ Age Verification & Legal Disclaimer')}</h2>
+      <p class="gate-sub" style="margin-top:4px">${L('Devam edebilmek için üyelik gerekmez; aşağıdaki iki yasal beyanı onaylamanız zorunludur.', 'No registration required. You must confirm both statements below before entering.')}</p>
+    </div>
+    <div class="gate-points">
+      ${pts.map(p => `<div class="gate-pt"><span class="ms">${p[1] === 'badge' ? 'verified_user' : p[0]}</span><span>${p[2]}</span></div>`).join('')}
+    </div>
+    <div class="gate-checks">
+      <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''}">
+        <input type="checkbox" ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
+        <span><strong>${L('18 yaşından büyüğüm', 'I am 18 years of age or older')}</strong> ${L('ve bulunduğum ülkedeki yasal yaş sınırını sağladığımı beyan ederim.', 'and meet the legal age requirement in my jurisdiction.')}</span>
+      </label>
+      <label id="gate-lbl-terms" class="gate-chk ${GATE_CHK_TERMS ? 'checked' : ''}">
+        <input type="checkbox" ${GATE_CHK_TERMS ? 'checked' : ''} onchange="toggleGateCheck('terms', this.checked)" />
+        <span>${L('İçeriklerin yalnızca yapay zeka destekli istatistiksel tahmin olduğunu, kazanç garantisi içermediğini ve ', 'I acknowledge that all content consists solely of AI statistical estimates with no guaranteed return, and I accept the ')}<button type="button" class="sf-link" style="padding:0;font-size:inherit" onclick="event.preventDefault();event.stopPropagation();openLegalModal()">${L('Yasal Uyarı ile Sorumluluk Reddi', 'Legal Disclaimer & Terms')}</button>${L(' metnini okuyup kabul ettiğimi onaylarım.', '.')}</span>
+      </label>
+    </div>
+    <div class="gate-actions">
+      <button id="gate-accept-btn" class="btn btn-primary gate-accept" ${!(GATE_CHK_AGE && GATE_CHK_TERMS) ? 'disabled' : ''} onclick="acceptLegalGate()">
+        <span class="ms">check_circle</span><span>${L('Onaylıyorum ve Giriş Yap', 'I Agree & Enter')}</span>
+      </button>
+      <button class="btn btn-secondary gate-decline" onclick="declineLegalGate()">${L('Reddet', 'Decline')}</button>
+    </div>
+  `;
+}
+
 /* ===== INIT ===== */
 async function init() {
   document.documentElement.lang = LANG;
@@ -2604,6 +2802,8 @@ async function init() {
   if (bEn) bEn.classList.toggle('active', LANG === 'en');
   applyStaticI18n();
   renderHomePage();
+  const needsGate = !hasLegalConsent();
+  if (needsGate) showLegalGate(false);
   try {
     const [mRes, ovRes] = await Promise.all([
       fetch('/api/matches').then(r => r.json()),
@@ -2620,7 +2820,7 @@ async function init() {
   } finally {
     setTimeout(() => {
       document.getElementById('app-loader').classList.add('hide');
-      maybeShowMobAd();
+      if (!needsGate) maybeShowMobAd();
     }, 180);
   }
 }
