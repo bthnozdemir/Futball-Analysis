@@ -744,7 +744,7 @@ class RenderApp:
 
     def get_live_matches(self, force: bool = False) -> dict:
         now = time.time()
-        ttl = 10.0 if force else 20.0
+        ttl = 3.0 if force else 8.0
         with self._live_lock:
             if self._live_cache is not None and (now - self._live_cache_ts) < ttl:
                 return self._live_cache
@@ -758,12 +758,12 @@ class RenderApp:
             return self._fetch_and_cache_live_matches()
 
     def get_live_detail_bytes(self, lg: str, espn_id: str) -> tuple[bytes, bytes]:
-        """20-second cached rich ESPN boxscore stats (corners, saves, fouls, pass%, offsides) for the currently watched live match."""
+        """15-second cached rich ESPN boxscore stats (corners, saves, fouls, pass%, offsides) for the currently watched live match."""
         key = f"{lg}:{espn_id}"
         now = time.time()
         with self._live_det_lock:
             hit = self._live_det_cache.get(key)
-            if hit and (now - hit[0]) < 20.0:
+            if hit and (now - hit[0]) < 15.0:
                 return hit[1], hit[2]
         stats_out: dict = {"ok": False, "stats": {}}
         if lg in LIVE_LEAGUES and espn_id.isdigit():
@@ -813,18 +813,176 @@ class RenderApp:
             self._live_det_cache[key] = (now, raw, gz)
         return raw, gz
 
+    def _fetch_bbc_live(self) -> list[dict]:
+        """Ultra-fast Opta-backed BBC Sport live feed (CDN max-age=5s) covering EPL, Championship & Primeira Liga in 1 call."""
+        utc_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        url = (
+            "https://web-cdn.api.bbci.co.uk/wc-poll-data/container/sport-data-scores-fixtures"
+            f"?selectedEndDate={utc_iso}&selectedStartDate={utc_iso}&todayDate={utc_iso}"
+            "&urn=urn%3Abbc%3Asportsdata%3Afootball%3Atournament-collection%3Acollated"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)"})
+        with urllib.request.urlopen(req, timeout=4) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        out = []
+        for eg in data.get("eventGroups", []) or []:
+            for sg in eg.get("secondaryGroups", []) or []:
+                for ev in sg.get("events", []) or []:
+                    st_raw = str(ev.get("status", "PreEvent"))
+                    state = "in" if st_raw == "MidEvent" else ("post" if st_raw == "PostEvent" else "pre")
+                    pl_val = str((ev.get("periodLabel") or {}).get("value", "")).strip()
+                    clock = pl_val
+                    minute = 0.0
+                    period = 0
+                    if state == "post" or pl_val.upper() in ("FT", "AET", "PENS"):
+                        state = "post"
+                        clock = "MS"
+                        minute = 90.0
+                        period = 2
+                    elif state == "in":
+                        if pl_val.upper() == "HT":
+                            clock = "İY"
+                            minute = 45.0
+                            period = 1
+                        else:
+                            mm = re.search(r"(\d+)", pl_val)
+                            minute = float(int(mm.group(1))) if mm else 1.0
+                            period = 1 if minute <= 45.0 and "+" not in pl_val else (1 if pl_val.startswith("45") else 2)
+                            clock = pl_val if pl_val else f"{int(minute)}'"
+                    h_obj = ev.get("home") or {}
+                    a_obj = ev.get("away") or {}
+                    h_name = str(h_obj.get("fullName") or h_obj.get("shortName") or "")
+                    a_name = str(a_obj.get("fullName") or a_obj.get("shortName") or "")
+                    if not (h_name and a_name):
+                        continue
+                    try:
+                        sh = int(h_obj.get("score") or 0)
+                    except Exception:
+                        sh = 0
+                    try:
+                        sa = int(a_obj.get("score") or 0)
+                    except Exception:
+                        sa = 0
+                    red_h = red_a = 0
+                    bbc_evs = []
+                    for side, side_obj in (("home", h_obj), ("away", a_obj)):
+                        for act_grp in side_obj.get("actions", []) or []:
+                            pname = str(act_grp.get("playerName") or "")
+                            atype_grp = str(act_grp.get("actionType") or "").lower()
+                            for a_item in act_grp.get("actions", []) or []:
+                                t_str = str(a_item.get("type") or "").lower()
+                                m_str = str((a_item.get("timeLabel") or {}).get("value", ""))
+                                if atype_grp == "goal" or "goal" in t_str or "penalty" in t_str:
+                                    ev_t = "pen" if "penalty" in t_str else ("og" if "own" in t_str else "goal")
+                                    bbc_evs.append({"minute": m_str, "side": side, "type": ev_t, "player": pname})
+                                elif "red" in t_str or "second yellow" in t_str:
+                                    if side == "home":
+                                        red_h += 1
+                                    else:
+                                        red_a += 1
+                                    bbc_evs.append({"minute": m_str, "side": side, "type": "red", "player": pname})
+                    out.append({
+                        "home": h_name, "away": a_name,
+                        "state": state, "clock": clock, "minute": minute, "period": period,
+                        "score_h": sh, "score_a": sa, "red_h": red_h, "red_a": red_a,
+                        "events": bbc_evs,
+                    })
+        return out
+
+    def _safe_fetch_bbc(self) -> list[dict]:
+        try:
+            return self._fetch_bbc_live()
+        except Exception:
+            return []
+
+    def _merge_fast_bbc_into_espn(self, espn_events: list[dict], bbc_events: list[dict]) -> int:
+        """Dual-source racing merge: whichever feed (BBC 5s Opta vs ESPN 10s) has fresher state/score/minute wins instantly."""
+        if not bbc_events or not espn_events:
+            return 0
+        rank = {"pre": 0, "in": 1, "post": 2}
+        boosted = 0
+        for ev in espn_events:
+            b = next(
+                (x for x in bbc_events if _team_match_score(ev["home"], x["home"]) >= 78 and _team_match_score(ev["away"], x["away"]) >= 78),
+                None,
+            )
+            if not b:
+                continue
+            changed = False
+            # 1) Advance state if BBC already kicked off or finished
+            if rank[b["state"]] > rank[ev["state"]]:
+                ev["state"] = b["state"]
+                ev["clock"] = b["clock"]
+                ev["minute"] = b["minute"]
+                ev["period"] = b["period"]
+                changed = True
+            # 2) Take higher score immediately when BBC reports a fresh goal first!
+            if b["score_h"] > ev["score_h"]:
+                ev["score_h"] = b["score_h"]
+                changed = True
+            if b["score_a"] > ev["score_a"]:
+                ev["score_a"] = b["score_a"]
+                changed = True
+            if b["red_h"] > ev["red_h"]:
+                ev["red_h"] = b["red_h"]
+                changed = True
+            if b["red_a"] > ev["red_a"]:
+                ev["red_a"] = b["red_a"]
+                changed = True
+            # 3) Advance live clock/minute if BBC is ahead (including HT transition)
+            if ev["state"] == "in" and b["state"] == "in":
+                if (b["clock"] == "İY" and ev["clock"] != "İY" and ev["minute"] <= 46.0) or (b["minute"] > ev["minute"]):
+                    ev["minute"] = b["minute"]
+                    ev["clock"] = b["clock"]
+                    ev["period"] = max(ev["period"], b["period"])
+                    changed = True
+            # 4) Backfill any brand-new BBC goal/red card not yet present in ESPN's event timeline
+            if b["events"]:
+                espn_g_cnt = sum(1 for e in ev["events"] if e.get("type") in ("goal", "pen", "og"))
+                bbc_g_evs = [e for e in b["events"] if e.get("type") in ("goal", "pen", "og")]
+                if len(bbc_g_evs) > espn_g_cnt:
+                    existing_sigs = {(e.get("side"), re.sub(r"\D+", "", str(e.get("minute", "")))) for e in ev["events"] if e.get("type") in ("goal", "pen", "og")}
+                    for ge in bbc_g_evs:
+                        sig = (ge.get("side"), re.sub(r"\D+", "", str(ge.get("minute", ""))))
+                        if sig not in existing_sigs:
+                            ev["events"].append(ge)
+                            existing_sigs.add(sig)
+                            changed = True
+                espn_r_cnt = sum(1 for e in ev["events"] if e.get("type") == "red")
+                bbc_r_evs = [e for e in b["events"] if e.get("type") == "red"]
+                if len(bbc_r_evs) > espn_r_cnt:
+                    existing_rs = {(e.get("side"), re.sub(r"\D+", "", str(e.get("minute", "")))) for e in ev["events"] if e.get("type") == "red"}
+                    for re_ev in bbc_r_evs:
+                        sig = (re_ev.get("side"), re.sub(r"\D+", "", str(re_ev.get("minute", ""))))
+                        if sig not in existing_rs:
+                            ev["events"].append(re_ev)
+                            existing_rs.add(sig)
+                            changed = True
+            if changed:
+                boosted += 1
+        return boosted
+
     def _fetch_and_cache_live_matches(self) -> dict:
         now = time.time()
         espn_events: list[dict] = []
+        bbc_events: list[dict] = []
         fetch_ok = False
         try:
-            with ThreadPoolExecutor(max_workers=4) as ex:
-                for res in ex.map(lambda lg: self._safe_fetch_espn(lg), LIVE_LEAGUES):
+            with ThreadPoolExecutor(max_workers=5) as ex:
+                fut_bbc = ex.submit(self._safe_fetch_bbc)
+                fut_espn = [ex.submit(self._safe_fetch_espn, lg) for lg in LIVE_LEAGUES]
+                for f in fut_espn:
+                    res = f.result()
                     if res:
                         fetch_ok = True
                         espn_events.extend(res)
+                bbc_events = fut_bbc.result()
+                if bbc_events:
+                    fetch_ok = True
         except Exception:
             pass
+
+        self._merge_fast_bbc_into_espn(espn_events, bbc_events)
 
         now_trt = datetime.now(TRT_TZ)
         today_trt = now_trt.date()

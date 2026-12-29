@@ -6237,7 +6237,7 @@ let LIVE_PREV_SCORES = {};
 let LIVE_GOAL_FLASH = {};
 let LIVE_GOAL_BANNER_TIMER = null;
 let LIVE_TICK_TIMER = null;
-const LIVE_POLL_SECS = 25;
+const LIVE_POLL_SECS = 10;
 let LIVE_COUNTDOWN = LIVE_POLL_SECS;
 let LIVE_TEMPO_CHART = null;
 let LIVE_TEMPO_MATCH_ID = null;
@@ -6735,7 +6735,7 @@ async function renderLivePage() {
   if (m.espn_id && (m.state === 'in' || m.state === 'post')) {
     const rKey = `${m.league}:${m.espn_id}`;
     const cachedR = LIVE_RICH_STATS[rKey];
-    if (cachedR && (Date.now() - cachedR.ts) < 20000) {
+    if (cachedR && (Date.now() - cachedR.ts) < 15000) {
       richSt = cachedR.stats || {};
     } else {
       try {
