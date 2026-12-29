@@ -2437,6 +2437,14 @@ function openInfoModal(kind) {
     const raw = (m.injury_notes || L('Bu maç için kritik eksik bildirimi bulunmuyor.', 'No critical injury updates reported for this fixture.'));
     const fmtRaw = isEN() ? raw : raw.replace(/(\d)\.(\d)/g, '$1,$2');
     const parts = fmtRaw.split(/\s*(?=Ev\s*\(|Dep\s*\(|Ev:|Dep:)/).filter(Boolean);
+    const hEx = (ht && ht.excluded_out) ? ht.excluded_out : [];
+    const aEx = (at && at.excluded_out) ? at.excluded_out : [];
+    const exHtml = (hEx.length || aEx.length) ? `
+      <div class="modal-box">
+        <div class="msum-sec-hd"><span class="msum-sec-title">${L('İlk 11 ve Simülasyondan Çıkarılan Kesin Eksikler', 'Confirmed Absences Removed from XI & Simulation')}</span></div>
+        ${hEx.length ? `<div class="rsec-sub"><strong>${m.home}:</strong> ${hEx.join(', ')}</div>` : ''}
+        ${aEx.length ? `<div class="rsec-sub"><strong>${m.away}:</strong> ${aEx.join(', ')}</div>` : ''}
+      </div>` : '';
     bodyEl.innerHTML = `
       <div class="msum-bullets">
         ${parts.map(pt => {
@@ -2444,7 +2452,8 @@ function openInfoModal(kind) {
           return `<div class="msum-bul ${isH ? '' : 'warn'}"><span class="ms">medical_information</span><div>${pt}</div></div>`;
         }).join('')}
       </div>
-      <div class="rsec-sub">${L('Kadro eksikleri, cezalı oyuncular ve geri dönüşler beklenen gol ve maç olasılıklarına yansıtılmıştır.', 'Injuries, suspensions and returning players are priced into expected goals and match probabilities.')}</div>
+      ${exHtml}
+      <div class="rsec-sub">${L('Kesin sakat ve cezalı oyuncular muhtemel ilk 11, 1v1 eşleşmeler ve 5 dakikalık simülasyondan otomatik çıkarılarak yerlerine yedek oyuncular atanır; kadro gücü farkı (Player-XI Elo ve Kaleci Elo) ile küresel piyasa olasılıkları üzerinden tahminlere yansıtılır.', 'Confirmed injured and suspended players are automatically removed from the projected XI, 1v1 duels and 5-minute simulation with real squad backups promoted; the resulting Player-XI Elo and Goalkeeper Elo shift is fed directly into model probabilities alongside global market pricing.')}</div>
     `;
   } else {
     titleEl.textContent = `${L('Maç Özeti', 'Match Summary')}: ${m.home} / ${m.away}`;
