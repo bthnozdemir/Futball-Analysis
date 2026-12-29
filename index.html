@@ -1329,6 +1329,47 @@
   .lc-delta.up { color: var(--good); }
   .lc-delta.dn { color: var(--bad); }
 
+  /* Left Rail Status Tabs & League Group Headers */
+  .live-rail-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+    background: var(--surface-subtle); flex-shrink: 0;
+  }
+  .lrt-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 5px 6px; border-radius: var(--r-cell);
+    border: 1px solid transparent; background: transparent;
+    font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+    transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+    white-space: nowrap;
+  }
+  .lrt-btn:hover { background: var(--surface); color: var(--ink); }
+  .lrt-btn.active {
+    background: var(--surface); color: var(--ink); border-color: var(--line-strong);
+    box-shadow: 0 1px 2px rgba(20, 32, 27, 0.05);
+  }
+  .lrt-btn.active.is-live-tab { color: var(--good); border-color: var(--good); background: var(--good-tint); }
+  .lrt-btn.has-goal { color: var(--good); border-color: var(--good); }
+  .lrt-cnt {
+    font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 99px;
+    background: var(--surface-active); color: var(--muted); line-height: 1.5;
+  }
+  .lrt-btn.active.is-live-tab .lrt-cnt { background: var(--good); color: var(--ink-inverse); }
+  .live-lg-hdr {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--muted); background: var(--surface-subtle);
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .live-lg-hdr:first-child { border-top: none; }
+  .live-lg-cnt { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .live-rail-empty {
+    padding: 20px 14px; text-align: center; font-size: var(--t-12); color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+
   /* Left Rail Live Highlight & Goal Flash Notification */
   .mrow.is-live { background: var(--good-tint); }
   .mrow.is-live:hover { background: var(--surface-active); }
@@ -2056,6 +2097,7 @@
           <span id="live-rail-title" class="panel-title">Bugünün Maçları</span>
           <span id="live-rail-cnt" class="rsec-sub">0 maç</span>
         </div>
+        <div id="live-rail-tabs" class="live-rail-tabs" role="tablist" aria-label="Maç durumu filtresi"></div>
         <div id="live-match-list" class="match-rows scroll-y"></div>
         <div class="rail-foot">
           <span id="live-meta-txt">Canlı takip</span>
@@ -6126,6 +6168,8 @@ async function openBlockFloatWindow(colIdx) {
 /* ===== CANLI MAÇ COCKPIT (TODAY ONLY · 25s SMART POLLING · PAUSES WHEN HIDDEN · 5-MIN DELTAS + GOAL ALERTS) ===== */
 let LIVE_DATA = null;
 let LIVE_SELECTED_ID = null;
+let LIVE_RAIL_TAB = 'in';
+let LIVE_RAIL_USER_PICKED = false;
 let LIVE_DETAIL_CACHE = {};
 let LIVE_RICH_STATS = {};
 let LIVE_PREV_SCORES = {};
@@ -6245,6 +6289,12 @@ async function selectLiveMatch(matchId) {
   const el = document.getElementById('live-goal-banner');
   if (el) el.classList.remove('show');
   await renderLivePage();
+}
+
+function setLiveRailTab(tab) {
+  LIVE_RAIL_TAB = tab;
+  LIVE_RAIL_USER_PICKED = true;
+  renderLivePage();
 }
 
 function fmtDeltaTag(d) {
@@ -6451,52 +6501,113 @@ function renderLiveTempoChart(m) {
 async function renderLivePage() {
   if (!LIVE_DATA) return;
   const list = LIVE_DATA.matches || [];
-  document.getElementById('live-rail-cnt').textContent = `${list.length} ${L('maç', 'matches')}`;
+  const inList = list.filter(x => x.state === 'in');
+  const preList = list.filter(x => x.state === 'pre');
+  const postList = list.filter(x => x.state === 'post');
+
+  // Default to LIVE matches; gracefully fall back only if 0 live matches & user didn't pick manually
+  if (!LIVE_RAIL_USER_PICKED) {
+    if (inList.length > 0) LIVE_RAIL_TAB = 'in';
+    else if (preList.length > 0) LIVE_RAIL_TAB = 'pre';
+    else if (postList.length > 0) LIVE_RAIL_TAB = 'post';
+    else LIVE_RAIL_TAB = 'in';
+  }
+
+  const nowMs = Date.now();
+  const anyLiveGoalFlash = inList.some(x => LIVE_GOAL_FLASH[x.match_id] && LIVE_GOAL_FLASH[x.match_id] > nowMs);
+  const tabsEl = document.getElementById('live-rail-tabs');
+  if (tabsEl) {
+    tabsEl.innerHTML = `
+      <button class="lrt-btn is-live-tab ${LIVE_RAIL_TAB === 'in' ? 'active' : ''} ${anyLiveGoalFlash && LIVE_RAIL_TAB !== 'in' ? 'has-goal' : ''}" role="tab" onclick="setLiveRailTab('in')">
+        ${inList.length > 0 ? '<span class="live-dot" style="width:6px;height:6px"></span>' : ''}<span>${L('Canlı', 'Live')}</span><span class="lrt-cnt">${inList.length}</span>
+      </button>
+      <button class="lrt-btn ${LIVE_RAIL_TAB === 'pre' ? 'active' : ''}" role="tab" onclick="setLiveRailTab('pre')">
+        <span>${L('Gelecek', 'Upcoming')}</span><span class="lrt-cnt">${preList.length}</span>
+      </button>
+      <button class="lrt-btn ${LIVE_RAIL_TAB === 'post' ? 'active' : ''}" role="tab" onclick="setLiveRailTab('post')">
+        <span>${L('Biten', 'FT')}</span><span class="lrt-cnt">${postList.length}</span>
+      </button>
+    `;
+  }
+
+  const filtered = LIVE_RAIL_TAB === 'in' ? inList : (LIVE_RAIL_TAB === 'pre' ? preList : postList);
+  document.getElementById('live-rail-cnt').textContent = `${filtered.length} / ${list.length} ${L('maç', 'matches')}`;
 
   const listEl = document.getElementById('live-match-list');
   const mobPick = document.getElementById('mob-live-picker');
   if (!list.length) {
-    listEl.innerHTML = `<div class="rsec-sub" style="padding:16px">${L('Bugün için kayıtlı maç bulunmuyor.', 'No matches scheduled for today.')}</div>`;
+    listEl.innerHTML = `<div class="live-rail-empty">${L('Bugün için kayıtlı maç bulunmuyor.', 'No matches scheduled for today.')}</div>`;
     if (mobPick) mobPick.innerHTML = '';
     return;
   }
 
-  // Left rail: live matches get a subtle green-tinted highlight + goal-flash notification pulse!
-  const nowMs = Date.now();
-  listEl.innerHTML = list.map(m => {
-    const act = m.match_id === LIVE_SELECTED_ID ? 'active' : '';
-    const isLive = m.state === 'in';
-    const flash = LIVE_GOAL_FLASH[m.match_id] && LIVE_GOAL_FLASH[m.match_id] > nowMs;
-    const stTxt = isLive ? `${L('CANLI', 'LIVE')} ${m.clock}` : (m.state === 'post' ? L('MS', 'FT') : m.kickoff_hhmm);
-    const scBit = m.state === 'pre' ? '' : ` · <strong>${m.score_h}–${m.score_a}</strong>`;
-    const gTag = flash ? `<span class="goal-notif-tag">GOL!</span>` : '';
-    const fc = m.forecast;
-    const p1 = Math.round(fc.p1), px = Math.round(fc.px), p2 = Math.round(fc.p2);
-    const fav = Math.max(p1, px, p2);
-    return `
-      <button class="mrow ${act} ${isLive ? 'is-live' : ''} ${flash ? 'goal-flash' : ''}" onclick="selectLiveMatch('${m.match_id}')">
-        <div class="mrow-teams">
-          <span class="mrow-name">${m.home}</span>
-          <span class="mrow-name">${m.away}</span>
-          <span class="mrow-sub"><span class="lr-badge ${isLive ? 'in' : ''}">${stTxt}</span>${scBit}${gTag} · ${m.sportoto_no ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}</span>
-        </div>
-        <div class="mrow-probs" aria-label="Canlı 1 X 2 yüzdeleri">
-          <span class="${p1===fav?'fav':''}">${p1}</span>
-          <span class="${px===fav?'fav':''}">${px}</span>
-          <span class="${p2===fav?'fav':''}">${p2}</span>
-        </div>
-      </button>`;
-  }).join('');
+  // Group filtered matches by league in priority order
+  const LG_ORDER = { 'eng.1': 0, 'eng.2': 1, 'por.1': 2, 'bel.1': 3 };
+  const byLg = new Map();
+  filtered.forEach(m => {
+    const k = m.league || 'other';
+    if (!byLg.has(k)) byLg.set(k, { code: k, name: m.league_name || shortLg(k), items: [] });
+    byLg.get(k).items.push(m);
+  });
+  const lgGroups = Array.from(byLg.values()).sort((a, b) => {
+    const oa = LG_ORDER[a.code] != null ? LG_ORDER[a.code] : 99;
+    const ob = LG_ORDER[b.code] != null ? LG_ORDER[b.code] : 99;
+    if (oa !== ob) return oa - ob;
+    return a.name.localeCompare(b.name);
+  });
+
+  if (!filtered.length) {
+    const altTab = inList.length > 0 ? 'in' : (preList.length > 0 ? 'pre' : 'post');
+    const altLbl = altTab === 'in' ? L('Canlı maçları göster', 'Show live matches') : (altTab === 'pre' ? L('Gelecek maçları göster', 'Show upcoming matches') : L('Biten maçları göster', 'Show finished matches'));
+    const emptyMsg = LIVE_RAIL_TAB === 'in'
+      ? L('Şu an oynanan maç bulunmuyor.', 'No live matches right now.')
+      : (LIVE_RAIL_TAB === 'pre' ? L('Bugün için başlayacak maç kalmadı.', 'No upcoming matches left today.') : L('Bugün henüz tamamlanan maç yok.', 'No finished matches yet today.'));
+    listEl.innerHTML = `<div class="live-rail-empty"><span>${emptyMsg}</span><button class="btn btn-secondary btn-sm" onclick="setLiveRailTab('${altTab}')">${altLbl}</button></div>`;
+  } else {
+    listEl.innerHTML = lgGroups.map(g => {
+      const rowsHtml = g.items.map(m => {
+        const act = m.match_id === LIVE_SELECTED_ID ? 'active' : '';
+        const isLive = m.state === 'in';
+        const flash = LIVE_GOAL_FLASH[m.match_id] && LIVE_GOAL_FLASH[m.match_id] > nowMs;
+        const stTxt = isLive ? `${L('CANLI', 'LIVE')} ${m.clock}` : (m.state === 'post' ? L('MS', 'FT') : m.kickoff_hhmm);
+        const scBit = m.state === 'pre' ? '' : ` · <strong>${m.score_h}–${m.score_a}</strong>`;
+        const gTag = flash ? `<span class="goal-notif-tag">GOL!</span>` : '';
+        const fc = m.forecast;
+        const p1 = Math.round(fc.p1), px = Math.round(fc.px), p2 = Math.round(fc.p2);
+        const fav = Math.max(p1, px, p2);
+        return `
+          <button class="mrow ${act} ${isLive ? 'is-live' : ''} ${flash ? 'goal-flash' : ''}" onclick="selectLiveMatch('${m.match_id}')">
+            <div class="mrow-teams">
+              <span class="mrow-name">${m.home}</span>
+              <span class="mrow-name">${m.away}</span>
+              <span class="mrow-sub"><span class="lr-badge ${isLive ? 'in' : ''}">${stTxt}</span>${scBit}${gTag}${m.sportoto_no ? ` · #${m.sportoto_no}` : ''}</span>
+            </div>
+            <div class="mrow-probs" aria-label="Canlı 1 X 2 yüzdeleri">
+              <span class="${p1===fav?'fav':''}">${p1}</span>
+              <span class="${px===fav?'fav':''}">${px}</span>
+              <span class="${p2===fav?'fav':''}">${p2}</span>
+            </div>
+          </button>`;
+      }).join('');
+      return `<div class="live-lg-hdr"><span>${g.name}</span><span class="live-lg-cnt">${g.items.length}</span></div>${rowsHtml}`;
+    }).join('');
+  }
 
   if (mobPick) {
-    mobPick.innerHTML = list.map(m => {
+    const mobTabs = `
+      <button class="mmp-btn ${LIVE_RAIL_TAB === 'in' ? 'active' : ''}" onclick="setLiveRailTab('in')">${L('Canlı', 'Live')} (${inList.length})</button>
+      <button class="mmp-btn ${LIVE_RAIL_TAB === 'pre' ? 'active' : ''}" onclick="setLiveRailTab('pre')">${L('Gelecek', 'Next')} (${preList.length})</button>
+      <button class="mmp-btn ${LIVE_RAIL_TAB === 'post' ? 'active' : ''}" onclick="setLiveRailTab('post')">${L('Biten', 'FT')} (${postList.length})</button>
+    `;
+    const mobRows = (filtered.length ? filtered : list).map(m => {
       const act = m.match_id === LIVE_SELECTED_ID ? 'active' : '';
       const sc = m.state === 'pre' ? m.kickoff_hhmm : `${m.score_h}-${m.score_a}`;
       return `<button class="mmp-btn ${act}" onclick="selectLiveMatch('${m.match_id}')">${m.home.split(' ')[0]} ${sc} ${m.away.split(' ')[0]}</button>`;
     }).join('');
+    mobPick.innerHTML = mobTabs + mobRows;
   }
 
-  const m = list.find(x => x.match_id === LIVE_SELECTED_ID) || list[0];
+  const m = list.find(x => x.match_id === LIVE_SELECTED_ID) || filtered[0] || list[0];
   const fc = m.forecast;
 
   // Fetch cached tactical detail (for real absence-filtered Starting XI on stadium) if tracked
