@@ -2760,23 +2760,70 @@ document.addEventListener('click', e => {
   else if (activeTipBtn) hideTip();
 });
 
-/* ===== NAVIGATION & MODALS ===== */
-function switchView(name) {
+/* ===== NAVIGATION, URL ROUTING & MODALS ===== */
+const VIEW_PATHS = {
+  home: '/',
+  cockpit: '/mac-analizi',
+  sportoto: '/kolon-planlayici',
+  live: '/canli-mac',
+};
+let CURRENT_VIEW = 'home';
+
+function viewFromPath(pathname) {
+  const p = String(pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
+  if (p === '/mac-analizi' || p === '/analiz' || p === '/analysis') return 'cockpit';
+  if (p === '/kolon-planlayici' || p === '/kolon' || p === '/planner') return 'sportoto';
+  if (p === '/canli-mac' || p === '/canli' || p === '/live') return 'live';
+  return 'home';
+}
+
+function updateViewTitle(name) {
+  const titles = {
+    home: 'ICTUS Football · Predictive Football Analytics',
+    cockpit: `${L('Maç Analizi', 'Match Analysis')} · ICTUS Football`,
+    sportoto: `${L('Kolon Planlayıcı', 'Column Planner')} · ICTUS Football`,
+    live: `${L('Canlı Maç', 'Live Match')} · ICTUS Football`,
+  };
+  document.title = titles[name] || titles.home;
+}
+
+function switchView(name, opts = {}) {
+  const valid = VIEW_PATHS[name] ? name : 'home';
+  const push = opts.push !== false;
+  const doScroll = opts.scroll !== false;
+  CURRENT_VIEW = valid;
+
   document.body.classList.remove('mob-list-open');
-  document.body.classList.toggle('view-cockpit', name === 'cockpit');
-  document.body.classList.toggle('view-live', name === 'live');
+  document.body.classList.toggle('view-cockpit', valid === 'cockpit');
+  document.body.classList.toggle('view-live', valid === 'live');
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.hdr-nav .seg-btn, .mob-nbtn').forEach(b => b.classList.remove('active'));
-  const v = document.getElementById('view-' + name);
+  const v = document.getElementById('view-' + valid);
   if (v) v.classList.add('active');
-  const nb = document.getElementById('nav-' + name);
+  const nb = document.getElementById('nav-' + valid);
   if (nb) nb.classList.add('active');
-  const mb = document.getElementById('mnav-' + name);
+  const mb = document.getElementById('mnav-' + valid);
   if (mb) mb.classList.add('active');
-  if (name === 'live') enterLiveView();
+
+  const targetPath = VIEW_PATHS[valid];
+  if (window.history && typeof window.history.pushState === 'function') {
+    const curPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    if (push && curPath !== targetPath) {
+      window.history.pushState({ view: valid }, '', targetPath);
+    } else if (!push && curPath !== targetPath) {
+      window.history.replaceState({ view: valid }, '', targetPath);
+    }
+  }
+  updateViewTitle(valid);
+
+  if (valid === 'live') enterLiveView();
   else stopLivePolling();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (doScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+window.addEventListener('popstate', () => {
+  switchView(viewFromPath(window.location.pathname), { push: false, scroll: false });
+});
 
 function mobSwitch(tab) {
   if (tab === 'list') {
@@ -3215,6 +3262,8 @@ async function init() {
   if (bEn) bEn.classList.toggle('active', LANG === 'en');
   applyStaticI18n();
   renderHomePage();
+  const initialView = viewFromPath(window.location.pathname);
+  switchView(initialView, { push: false, scroll: false });
   const needsGate = !hasLegalConsent();
   if (needsGate) showLegalGate(false);
   try {

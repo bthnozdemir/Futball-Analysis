@@ -1217,7 +1217,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path in ("/", "/index.html"):
+        norm_path = path.rstrip("/") or "/"
+        if norm_path in (
+            "/", "/index.html",
+            "/mac-analizi", "/kolon-planlayici", "/canli-mac",
+            "/analiz", "/kolon", "/canli",
+            "/analysis", "/planner", "/live",
+        ):
             with APP._cache_lock:
                 raw, gz = APP.html_bytes, APP._html_gz
             self._send_bytes(raw, gz, "text/html; charset=utf-8")
