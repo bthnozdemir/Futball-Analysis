@@ -3647,17 +3647,26 @@ function hidePlayerCard() {
 /* ===== CORRIDOR-DRIVEN TWO-MODE SCENARIO ANIMATION (EXPECTED vs SURPRISE) ===== */
 function clearSubTimers() { SUB_TIMERS.forEach(t => clearTimeout(t)); SUB_TIMERS = []; }
 function seededRand(seed) {
-  let s = seed >>> 0;
-  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  // Mulberry32: crisp 32-bit PRNG with full bit avalanche (no LCG linear seed correlation!)
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-function buildMatchScenario(detail, seedOffset) {
+function buildMatchScenario(detail, seedOffset, entropySeed = null) {
   const { match: m, home_tactics: ht, away_tactics: at, predicted_score } = detail;
   const sim = detail.sim_5min || detail.sim_10min;
   const ivs = sim.intervals;
   const isExpectedMode = (seedOffset === 0);
-  let hash = 2166136261 + (seedOffset + 1) * 7919;
-  for (let i = 0; i < m.id.length; i++) hash = Math.imul(hash ^ m.id.charCodeAt(i), 16777619);
+  let hash = isExpectedMode
+    ? 2166136261
+    : ((entropySeed !== null ? entropySeed : ((Date.now() ^ Math.floor(Math.random() * 0xFFFFFFFF)) >>> 0)) ^ Math.imul(seedOffset + 1, 2654435761)) >>> 0;
+  for (let i = 0; i < m.id.length; i++) hash = Math.imul(hash ^ m.id.charCodeAt(i), 16777619) >>> 0;
   const rnd = seededRand(hash);
 
   const pickLane = (teamObj) => {
@@ -3773,9 +3782,18 @@ function buildMatchScenario(detail, seedOffset) {
 
 function rerollScenario() {
   if (!CURRENT_DETAIL) return;
+  const prevScore = CURRENT_SCENARIO ? `${CURRENT_SCENARIO.finalH}-${CURRENT_SCENARIO.finalA}` : null;
   SCENARIO_SEED++;
-  CURRENT_SCENARIO = buildMatchScenario(CURRENT_DETAIL, SCENARIO_SEED);
+  let nextSc = null;
+  // Pure Phase 9 Markov draw with fresh entropy; skip immediate back-to-back identical final score (up to 4 draws)
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const ent = ((Date.now() ^ Math.floor(Math.random() * 0xFFFFFFFF) ^ Math.imul(attempt + 1, 1597334677)) >>> 0);
+    nextSc = buildMatchScenario(CURRENT_DETAIL, SCENARIO_SEED, ent);
+    if (`${nextSc.finalH}-${nextSc.finalA}` !== prevScore) break;
+  }
+  CURRENT_SCENARIO = nextSc;
   stopFlow();
+  ACTIVE_INTERVAL = null;
   toggleFlow();
 }
 
