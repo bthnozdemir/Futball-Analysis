@@ -767,8 +767,40 @@
   }
   .col-x-btn:hover { background: var(--surface-active); color: var(--ink); }
 
-  .tri-nums { display: inline-grid; grid-template-columns: repeat(3, 30px); gap: 2px; font-size: var(--t-12); color: var(--muted); }
+  .tri-nums { display: inline-grid; grid-template-columns: repeat(3, 28px); gap: 2px; font-size: var(--t-12); color: var(--muted); }
   .tri-nums .hi { font-weight: 700; color: var(--ink); }
+
+  /* User Lock Column (LEFT of Model 1 X 2) */
+  .lock-grp { display: inline-grid; grid-template-columns: repeat(3, 26px); gap: 3px; }
+  .lock-btn {
+    width: 26px; height: 26px; border-radius: var(--r-cell);
+    border: 1px dashed var(--line-strong);
+    background: var(--surface); color: var(--muted);
+    font-size: var(--t-12); font-weight: 700;
+    cursor: pointer; display: grid; place-items: center;
+    transition: background-color .12s var(--ease), color .12s var(--ease), border-color .12s var(--ease), transform .1s var(--ease);
+  }
+  .lock-btn:hover { border-style: solid; border-color: var(--home); color: var(--home); background: var(--home-tint); }
+  .lock-btn:active { transform: scale(0.92); }
+  .lock-btn.on {
+    border-style: solid; border-color: var(--home);
+    background: var(--home); color: var(--ink-inverse);
+  }
+  .toto-tbl tbody tr.row-locked { background: var(--home-tint); }
+  .toto-tbl tbody tr.row-locked td:first-child { box-shadow: inset 3px 0 0 var(--home); color: var(--home); font-weight: 700; }
+  .pick-btn.on.locked-cell { background: var(--home); border-color: var(--home); color: var(--ink-inverse); }
+  .btn-lock-clear {
+    border-color: var(--home); color: var(--home); background: var(--home-tint);
+  }
+  .btn-lock-clear:hover { background: var(--home); color: var(--ink-inverse); }
+  .mob-lock-row {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+  }
+  .mob-lock-lbl { font-size: 11px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 2px; }
+  .mob-lock-lbl .ms { font-size: 13px; }
+  .mob-lock-row.has-lock .mob-lock-lbl { color: var(--home); }
+  .mt-row.row-locked { background: var(--home-tint); box-shadow: inset 3px 0 0 var(--home); }
+  .mt-btn.on.locked-cell { background: var(--home); border-color: var(--home); color: var(--ink-inverse); }
 
   .match-link {
     border: none; background: transparent; text-align: left; cursor: pointer;
@@ -779,11 +811,11 @@
   .match-lg { font-size: var(--t-12); color: var(--muted); font-weight: 400; flex-shrink: 0; }
 
   /* Selection Boxes: 1, X, 2 ALWAYS VISIBLE! Active = --ink filled, white text, zero checkmarks */
-  .pick-grp { display: inline-grid; grid-template-columns: repeat(3, 30px); gap: var(--s1); }
+  .pick-grp { display: inline-grid; grid-template-columns: repeat(3, 28px); gap: 3px; }
   .pick-grp.off { opacity: 0.3; pointer-events: none; }
   .pick-grp.err { outline: 2px solid var(--bad); outline-offset: 2px; border-radius: var(--r-cell); }
   .pick-btn {
-    width: 30px; height: 30px; border-radius: var(--r-cell);
+    width: 28px; height: 28px; border-radius: var(--r-cell);
     border: 1px solid var(--line-strong);
     background: var(--surface); color: var(--ink);
     font-size: var(--t-12); font-weight: 700;
@@ -1457,6 +1489,7 @@
             <button id="or-bm-exact" class="seg-btn active" onclick="setORBudgetMode('exact', this)">Tam Bütçe</button>
             <button id="or-bm-fp" class="seg-btn" onclick="setORBudgetMode('fp', this)">En İyi F/P</button>
           </div>
+          <button id="btn-clear-locks" class="btn btn-secondary btn-lock-clear" onclick="clearAllLocks()" style="display:none"><span class="ms" style="font-size:16px">lock_open</span><span id="btn-clear-locks-txt">Kilitleri Temizle</span></button>
           <button id="btn-reset-rec" class="btn btn-secondary" onclick="resetToRecommended()" style="display:none">Öneriye Dön</button>
         </div>
 
@@ -3157,11 +3190,32 @@ let REC_STATS = null;
 let FP_REPORT = null;
 let STEP_UP_TIP = null;
 let MOB_ACTIVE_COL = 0;
+let USER_LOCKS = new Array(15).fill(0);
+let LOCK_MIN_WARN_TL = 0;
+let LOCK_DEBOUNCE_TIMER = null;
 
-function validTicketSizes(maxCols) {
+function getLockStats() {
+  let lockedCount = 0, lockedN1 = 0, lockedN2 = 0, lockedN3 = 0, lockedMult = 1;
+  for (let j = 0; j < 15; j++) {
+    const m = USER_LOCKS[j];
+    if (m > 0) {
+      lockedCount++;
+      const pc = popcnt3(m);
+      if (pc === 1) lockedN1++;
+      else if (pc === 2) lockedN2++;
+      else if (pc === 3) lockedN3++;
+      lockedMult *= pc;
+    }
+  }
+  return { lockedCount, lockedN1, lockedN2, lockedN3, lockedMult, freeCount: 15 - lockedCount };
+}
+
+function validTicketSizes(maxCols, ignoreLocks = false) {
+  const ls = ignoreLocks ? { lockedN2: 0, lockedN3: 0, freeCount: 15 } : getLockStats();
   const res = [];
-  for (let a = 0; a <= 12; a++) {
-    for (let b = 0; b <= 8; b++) {
+  for (let a = ls.lockedN2; a <= 12; a++) {
+    for (let b = ls.lockedN3; b <= 8; b++) {
+      if ((a - ls.lockedN2) + (b - ls.lockedN3) > ls.freeCount) continue;
       const c = (1 << a) * Math.pow(3, b);
       if (c >= 1 && c <= maxCols && a + b <= 15) res.push({ cols: c, n2: a, n3: b });
     }
@@ -3170,58 +3224,72 @@ function validTicketSizes(maxCols) {
 }
 
 function chooseORPartitions(budgetCols) {
-  const sizes = validTicketSizes(budgetCols);
+  const ls = getLockStats();
+  const hasLocks = ls.lockedCount > 0;
+  const minOne = ls.lockedMult;
+  const effBudget = Math.max(budgetCols, minOne);
+  const sizes = validTicketSizes(effBudget, false);
   const cands = [];
   const addPart = (part) => {
     const used = part.reduce((a, b) => a + b.cols, 0);
-    if (used >= budgetCols * 0.94 && used <= budgetCols && part.length <= 5) {
+    if (used >= effBudget * 0.90 && used <= effBudget && part.length <= 5) {
       cands.push({ part: part.slice().sort((a, b) => b.cols - a.cols), used });
     }
   };
-  // Proven 5-Column Orthogonal Max-Coverage Partitions (every column carries real risk-hedging weight!)
-  if (budgetCols === 24) {
+  // Proven 5-Column Orthogonal Max-Coverage Partitions (only when unlocked!)
+  if (!hasLocks && budgetCols === 24) {
     addPart([{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1},{cols:2,n2:1,n3:0}]);
     addPart([{cols:12,n2:2,n3:1},{cols:4,n2:2,n3:0},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1},{cols:1,n2:0,n3:0}]);
-  } else if (budgetCols === 48) {
+  } else if (!hasLocks && budgetCols === 48) {
     addPart([{cols:27,n2:0,n3:3},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1}]);
     addPart([{cols:24,n2:3,n3:1},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:6,n2:1,n3:1},{cols:3,n2:0,n3:1}]);
     addPart([{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0}]);
-  } else if (budgetCols === 72) {
+  } else if (!hasLocks && budgetCols === 72) {
     addPart([{cols:36,n2:2,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2}]);
     addPart([{cols:36,n2:2,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:8,n2:3,n3:0},{cols:3,n2:0,n3:1}]);
     addPart([{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1}]);
-  } else if (budgetCols === 100) {
+  } else if (!hasLocks && budgetCols === 100) {
     addPart([{cols:54,n2:1,n3:3},{cols:18,n2:1,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:3,n2:0,n3:1}]);
     addPart([{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:6,n2:1,n3:1}]);
     addPart([{cols:27,n2:0,n3:3},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:16,n2:4,n3:0},{cols:12,n2:2,n3:1}]);
-  } else if (budgetCols === 150) {
+  } else if (!hasLocks && budgetCols === 150) {
     addPart([{cols:81,n2:0,n3:4},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:12,n2:2,n3:1}]);
     addPart([{cols:72,n2:3,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1},{cols:18,n2:1,n3:2},{cols:9,n2:0,n3:2}]);
     addPart([{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1}]);
-  } else if (budgetCols === 250) {
+  } else if (!hasLocks && budgetCols === 250) {
     addPart([{cols:144,n2:4,n3:2},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1},{cols:18,n2:1,n3:2}]);
     addPart([{cols:108,n2:2,n3:3},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1}]);
     addPart([{cols:81,n2:0,n3:4},{cols:54,n2:1,n3:3},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:24,n2:3,n3:1}]);
-  } else if (budgetCols === 500) {
+  } else if (!hasLocks && budgetCols === 500) {
     addPart([{cols:243,n2:0,n3:5},{cols:128,n2:7,n3:0},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:36,n2:2,n3:2}]);
     addPart([{cols:216,n2:3,n3:3},{cols:108,n2:2,n3:3},{cols:72,n2:3,n3:2},{cols:54,n2:1,n3:3},{cols:48,n2:4,n3:1}]);
     addPart([{cols:162,n2:1,n3:4},{cols:108,n2:2,n3:3},{cols:96,n2:5,n3:1},{cols:72,n2:3,n3:2},{cols:54,n2:1,n3:3}]);
   }
 
-  // General 5-column balanced covering generator for ANY custom budget (anchor 32%..56% so B..E hedge real shock clusters!)
-  for (const f1 of [0.54, 0.44, 0.34]) {
-    const a1 = sizes.find(s => s.cols <= Math.floor(budgetCols * f1) && s.cols >= 1);
+  // General 5-column balanced covering generator (lock-compatible!)
+  for (const f1 of [0.54, 0.44, 0.34, 0.72]) {
+    const a1 = sizes.find(s => s.cols <= Math.max(minOne, Math.floor(effBudget * f1)) && s.cols >= minOne);
     if (!a1) continue;
-    let r = budgetCols - a1.cols;
-    const a2 = sizes.find(s => s.cols <= Math.min(a1.cols, Math.max(1, Math.floor(r * 0.42)))); if (!a2) continue; r -= a2.cols;
-    const a3 = sizes.find(s => s.cols <= Math.min(a2.cols, Math.max(1, Math.floor(r * 0.48)))); if (!a3) continue; r -= a3.cols;
-    const a4 = sizes.find(s => s.cols <= Math.min(a3.cols, Math.max(1, Math.floor(r * 0.62)))); if (!a4) continue; r -= a4.cols;
-    const a5 = sizes.find(s => s.cols <= Math.min(a4.cols, r));
-    addPart(a5 ? [a1, a2, a3, a4, a5] : [a1, a2, a3, a4]);
+    const arr = [a1];
+    let r = effBudget - a1.cols;
+    for (const frac of [0.42, 0.48, 0.62, 1.0]) {
+      if (r < minOne || arr.length >= 5) break;
+      const cap = Math.min(arr[arr.length - 1].cols, Math.max(minOne, Math.floor(r * frac)));
+      const nxt = sizes.find(s => s.cols <= cap && s.cols >= minOne) || sizes.find(s => s.cols <= r && s.cols >= minOne);
+      if (!nxt) break;
+      arr.push(nxt);
+      r -= nxt.cols;
+    }
+    addPart(arr);
   }
   if (!cands.length) {
-    const out = []; let r = budgetCols;
-    for (let k = 0; k < 5 && r >= 1; k++) { const s = sizes.find(x => x.cols <= r); if (!s) break; out.push(s); r -= s.cols; }
+    const out = []; let r = effBudget;
+    for (let k = 0; k < 5 && r >= minOne; k++) {
+      const s = sizes.find(x => x.cols <= r && x.cols >= minOne);
+      if (!s) break;
+      out.push(s); r -= s.cols;
+    }
+    if (!out.length) out.push({ cols: minOne, n2: ls.lockedN2, n3: ls.lockedN3 });
     cands.push({ part: out, used: out.reduce((a, b) => a + b.cols, 0) });
   }
 
@@ -3306,7 +3374,7 @@ function evalHits(sim, picks) {
   return hits;
 }
 
-/* Exact Globally Optimal DP Anchor maximizing exact log-probability across all 15 matches */
+/* Exact Globally Optimal DP Anchor maximizing exact log-probability across all 15 matches (strictly honors USER_LOCKS!) */
 function optimizeSingleAnchor(spec, ranked, customProbs = null) {
   const n2 = spec.n2, n3 = spec.n3;
   const g12 = new Float64Array(15), g13 = new Float64Array(15);
@@ -3325,10 +3393,20 @@ function optimizeSingleAnchor(spec, ranked, customProbs = null) {
   dp[0] = 0;
   for (let j = 0; j < 15; j++) {
     const base = j * STR, nxt = (j + 1) * STR;
+    const lck = USER_LOCKS[j];
+    const lpc = lck > 0 ? popcnt3(lck) : 0;
     for (let a = 0; a <= n2; a++) {
       for (let b = 0; b <= n3; b++) {
         const idx = a * W3 + b, v = dp[base + idx];
         if (v < NEG * 0.5) continue;
+        if (lck > 0) {
+          const na = a + (lpc === 2 ? 1 : 0), nb = b + (lpc === 3 ? 1 : 0);
+          if (na <= n2 && nb <= n3) {
+            const nidx = na * W3 + nb;
+            if (v > dp[nxt + nidx]) { dp[nxt + nidx] = v; ch[base + nidx] = lpc; }
+          }
+          continue;
+        }
         if (v > dp[nxt + idx]) { dp[nxt + idx] = v; ch[base + idx] = 1; }
         if (a < n2) {
           const idx2 = (a + 1) * W3 + b;
@@ -3345,7 +3423,13 @@ function optimizeSingleAnchor(spec, ranked, customProbs = null) {
   let a = n2, b = n3;
   for (let j = 14; j >= 0; j--) {
     const c = ch[j * STR + a * W3 + b];
-    if (c === 3) { picks[j] = 7; b--; }
+    const lck = USER_LOCKS[j];
+    if (lck > 0) {
+      picks[j] = lck;
+      const lpc = popcnt3(lck);
+      if (lpc === 3) b--;
+      else if (lpc === 2) a--;
+    } else if (c === 3) { picks[j] = 7; b--; }
     else if (c === 2) { picks[j] = (1 << ranked[j][0]) | (1 << ranked[j][1]); a--; }
     else picks[j] = (1 << ranked[j][0]);
   }
@@ -3392,10 +3476,10 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
     cands.push(optimizeSingleAnchor(spec, empR, empP));
   }
 
-  // Orthogonal shock-hedge branch: flip a fragile favorite where existing anchor plays single
+  // Orthogonal shock-hedge branch: flip a fragile favorite where existing anchor plays single (skipping locked matches!)
   const anchor = existingTickets[0];
   const singleJs = [];
-  for (let j = 0; j < 15; j++) if (popcnt3(anchor[j]) === 1) singleJs.push(j);
+  for (let j = 0; j < 15; j++) if (USER_LOCKS[j] === 0 && popcnt3(anchor[j]) === 1) singleJs.push(j);
   singleJs.sort((a, b) => TOTO_ROWS[b].hyb[ranked[b][1]] - TOTO_ROWS[a].hyb[ranked[a][1]]);
   for (let ci = 0; ci < Math.min(2, singleJs.length); ci++) {
     const fj = singleJs[(ci + ticketIdx - 1) % singleJs.length];
@@ -3466,8 +3550,9 @@ function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2) {
       const tk = cur[k], hk = hitsArr[k];
       let curSc = evalObj(otherMax, hk);
 
-      // Move 1: Flip pick within same popcount (1->1 or 2->2)
+      // Move 1: Flip pick within same popcount (1->1 or 2->2), never touch locked matches!
       for (let j = 0; j < 15; j++) {
+        if (USER_LOCKS[j] > 0) continue;
         const pc = popcnt3(tk[j]); if (pc === 3) continue;
         const oldM = tk[j], off = j * OR_NSIM;
         let bestM = oldM;
@@ -3490,13 +3575,14 @@ function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2) {
         }
       }
 
-      // Move 2: Strictly cost-invariant Double/Triple swap from match j1 -> single match j2
+      // Move 2: Strictly cost-invariant Double/Triple swap from unlocked j1 -> unlocked single j2
       for (let j1 = 0; j1 < 15; j1++) {
+        if (USER_LOCKS[j1] > 0) continue;
         const pc1 = popcnt3(tk[j1]); if (pc1 < 2) continue;
         const old1 = tk[j1], off1 = j1 * OR_NSIM;
         let swapped = false;
         for (let j2 = 0; j2 < 15 && !swapped; j2++) {
-          if (j1 === j2 || popcnt3(tk[j2]) !== 1) continue;
+          if (j1 === j2 || USER_LOCKS[j2] > 0 || popcnt3(tk[j2]) !== 1) continue;
           const old2 = tk[j2], off2 = j2 * OR_NSIM;
           const nm1 = (1 << ranked[j1][0]);
           const nm2 = pc1 === 3 ? 7 : ((1 << ranked[j2][0]) | (1 << ranked[j2][1]));
@@ -3557,8 +3643,9 @@ function evaluatePortfolioArray(tickets) {
 
   let classic12m = 0;
   if (totalCols >= 1) {
+    const ls = getLockStats();
     const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
-    const sp = validTicketSizes(Math.max(1, totalCols))[0];
+    const sp = validTicketSizes(Math.max(ls.lockedMult, totalCols), false)[0];
     if (sp) {
       const shH = evalHits(OR_SIM_HYB, optimizeSingleAnchor(sp, ranked));
       let s12 = 0; for (let i = 0; i < OR_NSIM; i++) if (shH[i] >= 12) s12++;
@@ -3773,19 +3860,46 @@ function generateRecommendedCoupon() {
   if (!TOTO_ROWS.length) return;
   FP_REPORT = null;
   STEP_UP_TIP = null;
-  if (OR_BUDGET_MODE === 'fp') {
+  const ls = getLockStats();
+  const minOneTL = ls.lockedMult * 10;
+  LOCK_MIN_WARN_TL = (minOneTL > OR_BUDGET_TL) ? minOneTL : 0;
+  if (OR_BUDGET_MODE === 'fp' && LOCK_MIN_WARN_TL === 0) {
     const fp = findBestValueUnderCap(OR_BUDGET_TL, OR_MODE);
     REC_TICKETS = fp.tickets;
     REC_STATS = fp.stats;
     FP_REPORT = fp.report;
   } else {
-    REC_TICKETS = solveORPortfolio(OR_BUDGET_TL, OR_MODE, false);
+    REC_TICKETS = solveORPortfolio(Math.max(OR_BUDGET_TL, minOneTL), OR_MODE, false);
     REC_STATS = evaluatePortfolioArray(REC_TICKETS);
   }
   USER_TICKETS = REC_TICKETS.map(t => t ? t.slice() : null);
-  STEP_UP_TIP = findSmallStepUpgrade(REC_STATS.usedTL, REC_STATS, OR_MODE);
+  STEP_UP_TIP = LOCK_MIN_WARN_TL === 0 ? findSmallStepUpgrade(REC_STATS.usedTL, REC_STATS, OR_MODE) : null;
   MOB_ACTIVE_COL = 0;
   renderCouponStudio();
+}
+
+function toggleUserLock(matchIdx, bit) {
+  USER_LOCKS[matchIdx] ^= bit;
+  // Instantly reflect lock visual state so user can chain multiple lock clicks effortlessly!
+  renderCouponStudio();
+  if (LOCK_DEBOUNCE_TIMER) clearTimeout(LOCK_DEBOUNCE_TIMER);
+  LOCK_DEBOUNCE_TIMER = setTimeout(() => {
+    const ls = getLockStats();
+    const title = ls.lockedCount > 0
+      ? `${ls.lockedCount} Kilitli Maça Göre Optimize Ediliyor`
+      : `${fmtInt(OR_BUDGET_TL)} TL Kupon Yeniden Optimize Ediliyor`;
+    const sub = ls.lockedCount > 0
+      ? 'Kilitli tahminlerin korunarak kalan maçlar en yüksek 12+ için dağıtılıyor'
+      : 'Tüm maçlar serbest bırakıldı, 5 kolon optimize ediliyor';
+    runWithCalcOverlay(title, sub, () => generateRecommendedCoupon());
+  }, 320);
+}
+
+function clearAllLocks() {
+  if (LOCK_DEBOUNCE_TIMER) clearTimeout(LOCK_DEBOUNCE_TIMER);
+  USER_LOCKS.fill(0);
+  LOCK_MIN_WARN_TL = 0;
+  runWithCalcOverlay('Kilitler Temizlendi', `${fmtInt(OR_BUDGET_TL)} TL kupon yeniden optimize ediliyor`, () => generateRecommendedCoupon());
 }
 
 function resetToRecommended() {
@@ -3861,16 +3975,27 @@ function renderCouponStudio() {
   const colLetters = ['A', 'B', 'C', 'D', 'E'];
   const stats = evaluatePortfolioArray(USER_TICKETS);
   const modified = isUserModified();
+  const lockStats = getLockStats();
 
   document.getElementById('btn-reset-rec').style.display = modified ? 'inline-flex' : 'none';
+  const clrLckBtn = document.getElementById('btn-clear-locks');
+  if (clrLckBtn) {
+    clrLckBtn.style.display = lockStats.lockedCount > 0 ? 'inline-flex' : 'none';
+    const txt = document.getElementById('btn-clear-locks-txt');
+    if (txt) txt.textContent = `Kilitleri Temizle (${lockStats.lockedCount})`;
+  }
   const bmTag = OR_BUDGET_MODE === 'fp' ? ` · F/P ≤${fmtInt(OR_BUDGET_TL)}` : '';
+  const lckTag = lockStats.lockedCount > 0 ? ` · ${lockStats.lockedCount} kilit` : '';
   document.getElementById('mob-sum-main').textContent = `${fmtInt(stats.usedTL)} TL, ${MODE_LABELS[OR_MODE]}`;
-  document.getElementById('mob-sum-sub').textContent = `${bmTag} · ${stats.activeCount} kolon${modified ? ' · Özel' : ''}`;
+  document.getElementById('mob-sum-sub').textContent = `${bmTag}${lckTag} · ${stats.activeCount} kolon${modified ? ' · Özel' : ''}`;
 
-  // Dynamic F/P & +10..+40 TL Step-Up Opportunity Ribbon
+  // Dynamic F/P, Lock Feasibility & +10..+40 TL Step-Up Opportunity Ribbon
   const fpEl = document.getElementById('toto-fp-strip');
   if (fpEl) {
-    if (!modified && (FP_REPORT || STEP_UP_TIP)) {
+    if (LOCK_MIN_WARN_TL > 0) {
+      fpEl.className = 'toto-fp-strip show nudge';
+      fpEl.innerHTML = `<div class="fp-left"><span class="ms">lock</span><span class="fp-main">Seçtiğin kilitler tek kolonda en az ${fmtInt(LOCK_MIN_WARN_TL)} TL gerektiriyor</span><span class="fp-sub">Bütçe ${fmtInt(OR_BUDGET_TL)} TL yerine ${fmtInt(LOCK_MIN_WARN_TL)} TL üzerinden tek kolona uyarlandı</span></div><div class="fp-actions"><button class="fp-alt-btn" onclick="clearAllLocks()">Kilitleri Temizle</button></div>`;
+    } else if (!modified && (FP_REPORT || STEP_UP_TIP)) {
       const hasFP = Boolean(FP_REPORT);
       const isNudgeOnly = !hasFP && Boolean(STEP_UP_TIP);
       fpEl.className = `toto-fp-strip show${isNudgeOnly ? ' nudge' : ''}`;
@@ -3907,7 +4032,8 @@ function renderCouponStudio() {
   const actCostStr = !actPk ? 'Kapalı' : (actCols < 0 ? 'Boş maç var' : `${fmtInt(actCols * 10)} TL`);
   document.getElementById('mob-col-bar').innerHTML = `
     <strong>${actLtr} Kolonu · ${actCostStr}</strong>
-    <div style="display:flex;gap:8px">
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${lockStats.lockedCount > 0 ? `<button class="btn btn-secondary btn-sm btn-lock-clear" onclick="clearAllLocks()">Kilitleri Aç (${lockStats.lockedCount})</button>` : ''}
       ${MOB_ACTIVE_COL > 0 ? `<button class="btn btn-secondary btn-sm" onclick="copyFromPrevCol(${MOB_ACTIVE_COL})">${colLetters[MOB_ACTIVE_COL-1]}'den Taşı</button>` : ''}
       <button class="btn btn-secondary btn-sm" onclick="toggleColumnActive(${MOB_ACTIVE_COL})">${actPk ? 'Kolonu Kapat' : 'Kolonu Aç'}</button>
     </div>
@@ -3916,21 +4042,31 @@ function renderCouponStudio() {
   document.getElementById('mob-toto-list').innerHTML = TOTO_ROWS.map((r, j) => {
     const stId = `st_${String(r.no).padStart(2, '0')}`;
     const qMax = Math.max(r.q[0], r.q[1], r.q[2]);
-    const msk = actPk ? actPk[j] : 0, recMsk = actRec ? actRec[j] : 0;
+    const msk = actPk ? actPk[j] : 0;
+    const lck = USER_LOCKS[j];
     const isErr = actPk !== null && msk === 0;
     const mkMob = (bit, lbl, qi) => {
       const on = (msk & bit) !== 0;
+      const isLckBit = lck > 0 && (lck & bit) !== 0;
       return `<div class="mt-cell">
-        <button class="mt-btn ${on ? 'on' : ''}" onclick="toggleCellPick(${MOB_ACTIVE_COL},${j},${bit})">${lbl}</button>
+        <button class="mt-btn ${on ? 'on' : ''} ${isLckBit ? 'locked-cell' : ''}" onclick="toggleCellPick(${MOB_ACTIVE_COL},${j},${bit})">${lbl}</button>
         <span class="mt-q ${r.q[qi]===qMax?'hi':''}">%${r.q[qi]}</span>
       </div>`;
     };
-    return `<div class="mt-row ${isErr ? 'err' : ''}">
+    const mkMobLock = (bit, lbl) => {
+      const on = (lck & bit) !== 0;
+      return `<button class="lock-btn ${on ? 'on' : ''}" onclick="event.stopPropagation();toggleUserLock(${j},${bit})" title="Bu maçı tüm kolonlarda kilitle">${lbl}</button>`;
+    };
+    return `<div class="mt-row ${isErr ? 'err' : ''} ${lck > 0 ? 'row-locked' : ''}">
       <div class="mt-no">${r.no}</div>
       <div class="mt-teams" onclick="selectMatch('${stId}');switchView('cockpit')">
         <span class="mt-t">${r.home}</span>
         <span class="mt-t">${r.away}</span>
         <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}</span>
+        <div class="mob-lock-row ${lck > 0 ? 'has-lock' : ''}" onclick="event.stopPropagation()">
+          <span class="mob-lock-lbl"><span class="ms">${lck > 0 ? 'lock' : 'lock_open'}</span>${lck > 0 ? 'Kilitli' : 'Kilitle'}</span>
+          ${mkMobLock(1,'1')}${mkMobLock(2,'X')}${mkMobLock(4,'2')}
+        </div>
       </div>
       <div class="mt-picks ${!actPk ? 'off' : ''}">
         ${mkMob(1, '1', 0)}${mkMob(2, 'X', 1)}${mkMob(4, '2', 2)}
@@ -3938,13 +4074,17 @@ function renderCouponStudio() {
     </div>`;
   }).join('');
 
-  // Desktop Table Header (Separate "Model 1 X 2" & "Oynanma 1 X 2", Column × at top right)
+  // Desktop Table Header (Kilitle LEFT of Model 1 X 2, Oynanma 1 X 2, A..E Columns)
   document.getElementById('or-thead').innerHTML = `
     <tr>
-      <th class="th-left" style="width:36px">#</th>
+      <th class="th-left" style="width:32px">#</th>
       <th class="th-left">Karşılaşma</th>
-      <th class="col-div" style="width:106px"><div>Model</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
-      <th class="col-div" style="width:106px"><div>Oynanma</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
+      <th class="col-div" style="width:98px" title="Kendi tahminini seçerek bu maçı tüm kolonlarda kilitle; kalan bütçe diğer maçlara en optimum şekilde dağıtılır">
+        <div><span class="ms" style="font-size:13px;vertical-align:-2px;margin-right:2px">lock</span>Kilitle</div>
+        <div class="tri-nums" style="grid-template-columns:repeat(3,26px)"><span>1</span><span>X</span><span>2</span></div>
+      </th>
+      <th class="col-div" style="width:96px"><div>Model</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
+      <th class="col-div" style="width:96px"><div>Oynanma</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
       ${colLetters.map((ltr, c) => {
         const pk = USER_TICKETS[c], cols = ticketCostCols(pk);
         const costTxt = !pk ? 'Kapalı' : (cols < 0 ? 'Eksik' : `${fmtInt(cols * 10)} TL`);
@@ -3960,11 +4100,16 @@ function renderCouponStudio() {
       }).join('')}
     </tr>`;
 
-  // Desktop 15 Rows (1 / X / 2 ALWAYS VISIBLE inside every box!)
+  // Desktop 15 Rows (Kilitle LEFT of Model, 1 / X / 2 ALWAYS VISIBLE inside every box!)
   document.getElementById('or-tbody').innerHTML = TOTO_ROWS.map((r, j) => {
     const stId = `st_${String(r.no).padStart(2, '0')}`;
     const hMax = Math.max(Math.round(r.hyb[0]), Math.round(r.hyb[1]), Math.round(r.hyb[2]));
     const qMax = Math.max(r.q[0], r.q[1], r.q[2]);
+    const lck = USER_LOCKS[j];
+    const mkLock = (bit, lbl) => {
+      const on = (lck & bit) !== 0;
+      return `<button class="lock-btn ${on ? 'on' : ''}" onclick="toggleUserLock(${j},${bit})" title="${on ? 'Kilidi kaldır' : `${lbl} tahminini tüm kolonlarda kilitle`}">${lbl}</button>`;
+    };
     const cells = [0, 1, 2, 3, 4].map(c => {
       const pk = USER_TICKETS[c], recPk = REC_TICKETS[c];
       const msk = pk ? pk[j] : 0, recMsk = recPk ? recPk[j] : 0;
@@ -3972,12 +4117,13 @@ function renderCouponStudio() {
       const mkBtn = (bit, lbl) => {
         const on = (msk & bit) !== 0;
         const edited = pk !== null && (((msk & bit) !== (recMsk & bit)) || recPk === null);
-        return `<button class="pick-btn ${on ? 'on' : ''} ${edited ? 'edited' : ''}" onclick="toggleCellPick(${c},${j},${bit})">${lbl}</button>`;
+        const isLckBit = lck > 0 && (lck & bit) !== 0;
+        return `<button class="pick-btn ${on ? 'on' : ''} ${edited ? 'edited' : ''} ${isLckBit ? 'locked-cell' : ''}" onclick="toggleCellPick(${c},${j},${bit})">${lbl}</button>`;
       };
       return `<td class="col-div"><div class="pick-grp ${!pk ? 'off' : ''} ${isErr ? 'err' : ''}">${mkBtn(1,'1')}${mkBtn(2,'X')}${mkBtn(4,'2')}</div></td>`;
     }).join('');
 
-    return `<tr>
+    return `<tr class="${lck > 0 ? 'row-locked' : ''}">
       <td class="td-left rsec-sub">${r.no}</td>
       <td class="td-left">
         <button class="match-link" onclick="selectMatch('${stId}');switchView('cockpit')">
@@ -3985,6 +4131,7 @@ function renderCouponStudio() {
           <span class="match-lg">${r.lg}</span>
         </button>
       </td>
+      <td class="col-div"><div class="lock-grp">${mkLock(1,'1')}${mkLock(2,'X')}${mkLock(4,'2')}</div></td>
       <td class="col-div"><div class="tri-nums">
         <span class="${Math.round(r.hyb[0])===hMax?'hi':''}">${Math.round(r.hyb[0])}</span>
         <span class="${Math.round(r.hyb[1])===hMax?'hi':''}">${Math.round(r.hyb[1])}</span>
@@ -3993,7 +4140,7 @@ function renderCouponStudio() {
       <td class="col-div"><div class="tri-nums">
         <span class="${r.q[0]===qMax?'hi':''}">${r.q[0]}</span>
         <span class="${r.q[1]===qMax?'hi':''}">${r.q[1]}</span>
-        <span class="${r.q[2]===qMax?'hi':''}">${r.q[2]}</span>
+        <span class=" ${r.q[2]===qMax?'hi':''}">${r.q[2]}</span>
       </div></td>
       ${cells}
     </tr>`;
