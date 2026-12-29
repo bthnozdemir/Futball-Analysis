@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: futbol-simulatoru-v6
+    name: ictus-football
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
