@@ -94,16 +94,27 @@ def compute_live_markov_forecast(
         px = 100.0 if sh0 == sa0 else 0.0
         p2 = 100.0 if sh0 < sa0 else 0.0
         sc_str = f"{sh0}-{sa0}"
+        tot_g = sh0 + sa0
+        btts_y = 100.0 if (sh0 >= 1 and sa0 >= 1) else 0.0
+        o15 = 100.0 if tot_g >= 2 else 0.0
+        o25 = 100.0 if tot_g >= 3 else 0.0
+        o35 = 100.0 if tot_g >= 4 else 0.0
+        o45 = 100.0 if tot_g >= 5 else 0.0
         return {
             "p1": p1, "px": px, "p2": p2,
             "d1": round(p1 - pre[0], 1), "dx": round(px - pre[1], 1), "d2": round(p2 - pre[2], 1),
-            "o25": 100.0 if (sh0 + sa0) >= 3 else 0.0,
-            "o35": 100.0 if (sh0 + sa0) >= 4 else 0.0,
-            "btts": 100.0 if (sh0 >= 1 and sa0 >= 1) else 0.0,
+            "dc_1x": round(p1 + px, 1), "dc_12": round(p1 + p2, 1), "dc_x2": round(px + p2, 1),
+            "o15": o15, "u15": round(100.0 - o15, 1),
+            "o25": o25, "u25": round(100.0 - o25, 1),
+            "o35": o35, "u35": round(100.0 - o35, 1),
+            "o45": o45, "u45": round(100.0 - o45, 1),
+            "btts": btts_y, "btts_no": round(100.0 - btts_y, 1),
             "rem_xg_h": 0.0, "rem_xg_a": 0.0,
+            "h_more_goal": 0.0, "a_more_goal": 0.0,
             "next_goal": {"home": 0.0, "away": 0.0, "none": 100.0},
             "live_score": sc_str, "live_score_prob": 100.0,
             "top_scores": [{"score": sc_str, "prob": 100.0}],
+            "rem_bins": [{"lbl": f"{lo}-{hi}'", "h": 0.0, "a": 0.0, "past": True} for (_, lo, hi) in BIN_BOUNDS],
         }
 
     # Red-card intensity multipliers
@@ -129,6 +140,7 @@ def compute_live_markov_forecast(
     diff_g = gh_g - ga_g
     rem_xg_h = 0.0
     rem_xg_a = 0.0
+    rem_bins = []
 
     for step, (per, lo, hi) in enumerate(BIN_BOUNDS):
         if state == "pre":
@@ -144,7 +156,9 @@ def compute_live_markov_forecast(
                 frac = 0.0
             else:
                 frac = (hi - minute) / max(hi - lo, 1e-6)
+        lbl = "40-45+'" if step == 8 else ("85-90+'" if step == 17 else f"{lo}-{hi}'")
         if frac <= 0.0:
+            rem_bins.append({"lbl": lbl, "h": 0.0, "a": 0.0, "past": True})
             continue
 
         w = float(MARKOV_TW[step] * frac)
@@ -162,8 +176,17 @@ def compute_live_markov_forecast(
 
         rh_m = bh * w * mh
         ra_m = ba * w * ma
-        rem_xg_h += float(np.sum(P * rh_m))
-        rem_xg_a += float(np.sum(P * ra_m))
+        exp_step_h = float(np.sum(P * rh_m))
+        exp_step_a = float(np.sum(P * ra_m))
+        rem_xg_h += exp_step_h
+        rem_xg_a += exp_step_a
+        dur_sc = 1.65 if step == 8 else (2.25 if step == 17 else 1.0)
+        rem_bins.append({
+            "lbl": lbl,
+            "h": round((1.0 - math.exp(-exp_step_h / dur_sc)) * 100.0, 1),
+            "a": round((1.0 - math.exp(-exp_step_a / dur_sc)) * 100.0, 1),
+            "past": False,
+        })
 
         ph0 = np.exp(-rh_m); ph1 = ph0 * rh_m; ph2 = np.maximum(0.0, 1.0 - ph0 - ph1)
         pa0 = np.exp(-ra_m); pa1 = pa0 * ra_m; pa2 = np.maximum(0.0, 1.0 - pa0 - pa1)
@@ -188,9 +211,13 @@ def compute_live_markov_forecast(
     px = round(float(np.trace(P)) * 100.0, 1)
     p2 = round(max(0.0, 100.0 - p1 - px), 1)
 
+    o15 = round(float(sum(P[r, c] for r in range(kmax) for c in range(kmax) if r + c >= 2)) * 100.0, 1)
     o25 = round(float(sum(P[r, c] for r in range(kmax) for c in range(kmax) if r + c >= 3)) * 100.0, 1)
     o35 = round(float(sum(P[r, c] for r in range(kmax) for c in range(kmax) if r + c >= 4)) * 100.0, 1)
+    o45 = round(float(sum(P[r, c] for r in range(kmax) for c in range(kmax) if r + c >= 5)) * 100.0, 1)
     btts = round(float(P[1:, 1:].sum()) * 100.0, 1)
+    h_more = round(float(P[min(sh0 + 1, kmax - 1):, :].sum()) * 100.0, 1) if sh0 + 1 < kmax else 0.0
+    a_more = round(float(P[:, min(sa0 + 1, kmax - 1):].sum()) * 100.0, 1) if sa0 + 1 < kmax else 0.0
 
     # Next-goal competing Poisson hazard
     tot_rem = rem_xg_h + rem_xg_a
@@ -202,7 +229,7 @@ def compute_live_markov_forecast(
     else:
         ng_h, ng_a, ng_0 = 0.0, 0.0, 100.0
 
-    # Top 4 most likely final scores >= current score
+    # Top 6 most likely final scores >= current score
     flat = np.argsort(P.ravel())[::-1]
     top_scores = []
     for idx in flat:
@@ -210,10 +237,10 @@ def compute_live_markov_forecast(
         if r < sh0 or c < sa0:
             continue
         pr = round(float(P[r, c]) * 100.0, 1)
-        if pr < 0.5 and len(top_scores) >= 1:
+        if pr < 0.4 and len(top_scores) >= 1:
             break
         top_scores.append({"score": f"{r}-{c}", "prob": pr})
-        if len(top_scores) >= 4:
+        if len(top_scores) >= 6:
             break
     if not top_scores:
         top_scores = [{"score": f"{sh0}-{sa0}", "prob": 100.0}]
@@ -221,12 +248,19 @@ def compute_live_markov_forecast(
     return {
         "p1": p1, "px": px, "p2": p2,
         "d1": round(p1 - pre[0], 1), "dx": round(px - pre[1], 1), "d2": round(p2 - pre[2], 1),
-        "o25": o25, "o35": o35, "btts": btts,
+        "dc_1x": round(min(100.0, p1 + px), 1), "dc_12": round(min(100.0, p1 + p2), 1), "dc_x2": round(min(100.0, px + p2), 1),
+        "o15": o15, "u15": round(max(0.0, 100.0 - o15), 1),
+        "o25": o25, "u25": round(max(0.0, 100.0 - o25), 1),
+        "o35": o35, "u35": round(max(0.0, 100.0 - o35), 1),
+        "o45": o45, "u45": round(max(0.0, 100.0 - o45), 1),
+        "btts": btts, "btts_no": round(max(0.0, 100.0 - btts), 1),
         "rem_xg_h": round(rem_xg_h, 2), "rem_xg_a": round(rem_xg_a, 2),
+        "h_more_goal": h_more, "a_more_goal": a_more,
         "next_goal": {"home": ng_h, "away": ng_a, "none": ng_0},
         "live_score": top_scores[0]["score"],
         "live_score_prob": top_scores[0]["prob"],
         "top_scores": top_scores,
+        "rem_bins": rem_bins,
     }
 
 PHASE_BOUNDS = [
@@ -528,6 +562,20 @@ class RenderApp:
             })
         return out
 
+    def _to_trt_dt(self, iso_str: str) -> datetime | None:
+        s = str(iso_str or "").strip()
+        if not s:
+            return None
+        try:
+            if s.endswith("Z"):
+                return datetime.fromisoformat(s[:-1]).replace(tzinfo=timezone.utc).astimezone(TRT_TZ)
+            dt = datetime.fromisoformat(s)
+            if dt.tzinfo is None:
+                return dt.replace(tzinfo=TRT_TZ)
+            return dt.astimezone(TRT_TZ)
+        except Exception:
+            return None
+
     def get_live_matches(self, force: bool = False) -> dict:
         now = time.time()
         with self._live_lock:
@@ -545,23 +593,40 @@ class RenderApp:
         except Exception:
             pass
 
+        now_trt = datetime.now(TRT_TZ)
+        today_trt = now_trt.date()
+        # Include matches scheduled for TODAY in TRT (plus late-night matches kicking off up to 02:30 next morning)
+        def _is_today_match(dt: datetime | None, state: str) -> bool:
+            if state == "in":
+                return True
+            if dt is None:
+                return False
+            if dt.date() == today_trt:
+                return True
+            if dt.date() == (today_trt + timedelta(days=1)) and dt.hour < 3:
+                return True
+            return False
+
         matched_espn_ids: set[str] = set()
         cards: list[dict] = []
 
-        # 1) All 15 Week 25 tracked matches (enriched with live ESPN score/minute/reds when available!)
+        # 1) Tracked bundle matches playing TODAY ONLY (zero tomorrow matches!)
         for m in self.bundle["matches"]:
-            if not m.get("is_sportoto"):
+            ev = next(
+                (e for e in espn_events if _team_match_score(m["home"], e["home"]) >= 80 and _team_match_score(m["away"], e["away"]) >= 80),
+                None,
+            )
+            dt_m = self._to_trt_dt(ev["kickoff_utc"]) if ev else self._to_trt_dt(m.get("kickoff_utc", ""))
+            st_cand = ev["state"] if ev else "pre"
+            if not _is_today_match(dt_m, st_cand):
                 continue
+
             det = self.bundle["match_details"].get(m["id"], {})
             fs = det.get("finishing_summary", {})
             lam_h = float(fs.get("home_fin_xg", m.get("H_xG", 1.35)))
             lam_a = float(fs.get("away_fin_xg", m.get("A_xG", 1.20)))
             pre_hyb = [float(m["Hyb1"]), float(m["HybX"]), float(m["Hyb2"])]
 
-            ev = next(
-                (e for e in espn_events if _team_match_score(m["home"], e["home"]) >= 80 and _team_match_score(m["away"], e["away"]) >= 80),
-                None,
-            )
             if ev:
                 matched_espn_ids.add(ev["espn_id"])
                 state, clock, minute, period = ev["state"], ev["clock"], ev["minute"], ev["period"]
@@ -578,10 +643,12 @@ class RenderApp:
             )
             cards.append({
                 "match_id": m["id"],
+                "detail_id": m["id"],
                 "sportoto_no": m.get("sportoto_no"),
                 "league": m["league"],
                 "league_name": LEAGUE_LABELS.get(m["league"], m["league"]),
-                "kickoff_trt": str(m.get("kickoff_utc", "")),
+                "kickoff_hhmm": dt_m.strftime("%H:%M") if dt_m else "",
+                "kickoff_ts": dt_m.timestamp() if dt_m else 0.0,
                 "home": m["home"], "away": m["away"],
                 "state": state, "clock": clock, "minute": minute, "period": period,
                 "score_h": sh, "score_a": sa, "red_h": rh, "red_a": ra,
@@ -592,9 +659,12 @@ class RenderApp:
                 "is_tracked": True,
             })
 
-        # 2) Any OTHER currently LIVE ('in') or today's finished ('post') match across our 4 leagues!
+        # 2) Other TODAY matches from our 4 leagues' ESPN scoreboard (e.g. today's Championship / Portugal matches)
         for ev in espn_events:
-            if ev["espn_id"] in matched_espn_ids or ev["state"] == "pre":
+            if ev["espn_id"] in matched_espn_ids:
+                continue
+            dt_e = self._to_trt_dt(ev["kickoff_utc"])
+            if not _is_today_match(dt_e, ev["state"]):
                 continue
             lam_h, lam_a = 1.42, 1.18
             pre_fc = compute_live_markov_forecast(lam_h, lam_a, 0.0, 0, "pre", 0, 0)
@@ -606,9 +676,11 @@ class RenderApp:
             )
             cards.append({
                 "match_id": f"espn_{ev['espn_id']}",
+                "detail_id": None,
                 "sportoto_no": None,
                 "league": ev["league"], "league_name": ev["league_name"],
-                "kickoff_trt": ev["kickoff_utc"],
+                "kickoff_hhmm": dt_e.strftime("%H:%M") if dt_e else "",
+                "kickoff_ts": dt_e.timestamp() if dt_e else 0.0,
                 "home": ev["home"], "away": ev["away"],
                 "state": ev["state"], "clock": ev["clock"], "minute": ev["minute"], "period": ev["period"],
                 "score_h": ev["score_h"], "score_a": ev["score_a"], "red_h": ev["red_h"], "red_a": ev["red_a"],
@@ -620,12 +692,16 @@ class RenderApp:
             })
 
         order_map = {"in": 0, "pre": 1, "post": 2}
-        cards.sort(key=lambda c: (order_map.get(c["state"], 3), 0 if c["is_tracked"] else 1, c["sportoto_no"] or 99))
+        cards.sort(key=lambda c: (order_map.get(c["state"], 3), 0 if c["is_tracked"] else 1, c["sportoto_no"] or 99, c["kickoff_ts"]))
         live_cnt = sum(1 for c in cards if c["state"] == "in")
+        pre_times = [c["kickoff_hhmm"] for c in cards if c["state"] == "pre" and c["kickoff_hhmm"]]
+        next_ko = min(pre_times) if pre_times else None
         payload = {
-            "updated_trt": datetime.now(TRT_TZ).strftime("%H:%M:%S"),
+            "date_trt": now_trt.strftime("%d.%m.%Y"),
+            "updated_trt": now_trt.strftime("%H:%M:%S"),
             "source_ok": fetch_ok,
             "live_count": live_cnt,
+            "next_kickoff_hhmm": next_ko,
             "auto_odds_active": bool(os.environ.get("THE_ODDS_API_KEY", "").strip()),
             "auto_odds_last_trt": self._auto_odds_last_trt,
             "matches": cards,
