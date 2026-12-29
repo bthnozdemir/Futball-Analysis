@@ -1490,8 +1490,8 @@
 <div id="calc-overlay" class="overlay-mask">
   <div class="state-card">
     <div class="spinner"></div>
-    <div id="calc-title" class="state-title">Kupon hesaplanıyor</div>
-    <div id="calc-sub" class="state-sub">En yüksek 12+ ve 13+ kombinasyonları aranıyor</div>
+    <div id="calc-title" class="state-title">Dağılım hesaplanıyor</div>
+    <div id="calc-sub" class="state-sub">En yüksek 12+ ve 13+ kombinasyonları taranıyor</div>
   </div>
 </div>
 
@@ -1517,7 +1517,7 @@
     <div class="seg hdr-nav" role="tablist">
       <button id="nav-home" class="seg-btn active" role="tab" onclick="switchView('home')">Ana Sayfa</button>
       <button id="nav-cockpit" class="seg-btn" role="tab" onclick="switchView('cockpit')">Maç Analizi</button>
-      <button id="nav-sportoto" class="seg-btn" role="tab" onclick="switchView('sportoto')">Spor Toto Kuponu</button>
+      <button id="nav-sportoto" class="seg-btn" role="tab" onclick="switchView('sportoto')">Kolon Planlayıcı</button>
     </div>
   </div>
 
@@ -1579,7 +1579,7 @@
               <div class="seg">
                 <button class="seg-btn active" onclick="setProbView('hybrid', this)">Karma</button>
                 <button class="seg-btn" onclick="setProbView('v6', this)">Model</button>
-                <button class="seg-btn" onclick="setProbView('market', this)">İddaa</button>
+                <button class="seg-btn" onclick="setProbView('market', this)">Piyasa</button>
               </div>
             </div>
             <div id="prob-track" class="prob-bar"></div>
@@ -1614,19 +1614,14 @@
           </div>
 
           <div class="pitch-stage">
-            <aside class="sp-board sp-left" aria-label="Çotanak Fındık Kreması Sponsor Alanı">
+            <aside class="sp-board sp-left" aria-label="Sponsor">
               <span class="sp-tag">Sponsor</span>
               <div class="sp-brand">
                 <div class="sp-emblem">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 4C8.2 4 5.5 7 5.5 11.2C5.5 15.8 8.4 19.5 12 20.5C15.6 19.5 18.5 15.8 18.5 11.2C18.5 7 15.8 4 12 4Z" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M6 10.5C8.5 9.2 15.5 9.2 18 10.5" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="M12 4C12.8 2.5 14.4 2 15.8 2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                  </svg>
+                  <span class="ms" style="font-size:22px">campaign</span>
                 </div>
                 <div class="sp-stripe"></div>
-                <span class="sp-name">Çotanak</span>
-                <span class="sp-desc">Fındık Kreması · Doğal Enerji</span>
+                <span class="sp-name">Sponsor</span>
               </div>
               <span class="sp-code">28</span>
             </aside>
@@ -1636,19 +1631,14 @@
               <div id="xg-pop" class="xg-pop"></div>
             </div>
 
-            <aside class="sp-board sp-right" aria-label="Kartal Yuvası Sponsor Alanı">
+            <aside class="sp-board sp-right" aria-label="Sponsor">
               <span class="sp-tag">Sponsor</span>
               <div class="sp-brand">
                 <div class="sp-emblem">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <path d="M3 9L12 13L21 9L18 15L12 19L6 15L3 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                    <path d="M8 7L12 10L16 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    <line x1="12" y1="13" x2="12" y2="19" stroke="currentColor" stroke-width="1.6"/>
-                  </svg>
+                  <span class="ms" style="font-size:22px">campaign</span>
                 </div>
                 <div class="sp-stripe"></div>
-                <span class="sp-name">Kartal Yuvası</span>
-                <span class="sp-desc">Siyah &amp; Beyaz · Resmi Koleksiyon</span>
+                <span class="sp-name">Sponsor</span>
               </div>
               <span class="sp-code">1903</span>
             </aside>
@@ -1675,8 +1665,8 @@
       <aside class="panel right-panel scroll-y">
         <div class="rsec">
           <div class="rsec-hd">
-            <span id="lbl-weekly-insight" class="rsec-title">Haftanın Oran İçgörüsü</span>
-            <button id="tip-weekly-insight" class="tip-btn" data-tip="Açılıştan son güncellemeye kadar küresel piyasa hareketi, model-piyasa farkı ve toplum oynanma yüzdesi karşılaştırmasından üretilen en kritik sinyal." aria-label="Oran içgörüsü açıklaması">?</button>
+            <span id="lbl-weekly-insight" class="rsec-title">Haftanın Piyasa İçgörüsü</span>
+            <button id="tip-weekly-insight" class="tip-btn" data-tip="Açılıştan son güncellemeye kadar küresel olasılık hareketi, model-piyasa farkı ve toplum dağılımı karşılaştırmasından üretilen özet sinyal." aria-label="Piyasa içgörüsü açıklaması">?</button>
           </div>
           <div id="weekly-insight-box" class="insight-card"></div>
           <div id="live-sim-strip" class="live-sim-strip">
@@ -1717,43 +1707,43 @@
   <section id="view-sportoto" class="view">
     <div class="panel toto-panel">
 
-      <!-- DESKTOP SINGLE-ROW WHITE TOP BAR -->
+      <!-- DESKTOP SINGLE-ROW WHITE TOP BAR (COLUMN PLANNER: PURE COMBINATION UNITS!) -->
       <div class="toto-bar">
         <div class="toto-bar-group">
           <div class="budget-field">
-            <input id="or-budget-input" type="number" min="40" max="25000" step="10" value="480" aria-label="Bütçe (TL)" onkeydown="if(event.key==='Enter') runORFromInput()" />
-            <span>TL</span>
+            <input id="or-budget-input" type="number" min="4" max="2500" step="1" value="48" aria-label="Kolon Sayısı" onkeydown="if(event.key==='Enter') runORFromInput()" />
+            <span id="lbl-col-unit">Kolon</span>
           </div>
-          <button class="btn btn-primary" onclick="runORFromInput()">Kupon Oluştur</button>
-          <div class="seg" title="Tam Bütçe girdiğin tutarın tamamını kullanır; En İyi F/P ise girdiğin tutar tavanının altında TL başına en yüksek 12+ verimini veren kuponu otomatik seçer">
-            <button id="or-bm-exact" class="seg-btn active" onclick="setORBudgetMode('exact', this)">Tam Bütçe</button>
-            <button id="or-bm-fp" class="seg-btn" onclick="setORBudgetMode('fp', this)">En İyi F/P</button>
+          <button class="btn btn-primary" onclick="runORFromInput()">Dağılım Hesapla</button>
+          <div class="seg" title="Tam Kapasite girdiğin kolon sayısının tamamını dağıtır; Verimli Nokta ise tavan altında kolon başına en yüksek 12+ verimini otomatik seçer">
+            <button id="or-bm-exact" class="seg-btn active" onclick="setORBudgetMode('exact', this)">Tam Kapasite</button>
+            <button id="or-bm-fp" class="seg-btn" onclick="setORBudgetMode('fp', this)">Verimli Nokta</button>
           </div>
           <button id="btn-clear-locks" class="btn btn-secondary btn-lock-clear" onclick="clearAllLocks()" style="display:none"><span class="ms" style="font-size:16px">lock_open</span><span id="btn-clear-locks-txt">Kilitleri Temizle</span></button>
           <button id="btn-reset-rec" class="btn btn-secondary" onclick="resetToRecommended()" style="display:none">Öneriye Dön</button>
         </div>
 
         <div class="preset-row">
-          <button class="preset-btn" onclick="setORBudget(240)">240 TL</button>
-          <button class="preset-btn active" onclick="setORBudget(480)">480 TL</button>
-          <button class="preset-btn" onclick="setORBudget(720)">720 TL</button>
-          <button class="preset-btn" onclick="setORBudget(1000)">1.000 TL</button>
-          <button class="preset-btn" onclick="setORBudget(1500)">1.500 TL</button>
-          <button class="preset-btn" onclick="setORBudget(2500)">2.500 TL</button>
-          <button class="preset-btn" onclick="setORBudget(5000)">5.000 TL</button>
+          <button class="preset-btn" data-cols="24" onclick="setORBudget(240)">24</button>
+          <button class="preset-btn active" data-cols="48" onclick="setORBudget(480)">48</button>
+          <button class="preset-btn" data-cols="72" onclick="setORBudget(720)">72</button>
+          <button class="preset-btn" data-cols="100" onclick="setORBudget(1000)">100</button>
+          <button class="preset-btn" data-cols="150" onclick="setORBudget(1500)">150</button>
+          <button class="preset-btn" data-cols="250" onclick="setORBudget(2500)">250</button>
+          <button class="preset-btn" data-cols="500" onclick="setORBudget(5000)">500</button>
         </div>
 
         <div class="seg">
-          <button id="or-m-bal" class="seg-btn active" onclick="setORMode('balanced', this)" title="En yüksek 12+–15 isabet dengesini 5 kolonla optimize eder">Dengeli</button>
-          <button id="or-m-ev" class="seg-btn" onclick="setORMode('contrarian', this)" title="Halkın az oynadığı yüksek değerli sürpriz senaryolarla ikramiye çarpanını artırır">Sürpriz</button>
+          <button id="or-m-bal" class="seg-btn active" onclick="setORMode('balanced', this)" title="En yüksek 12+–15 olasılık dengesini 5 blokla optimize eder">Dengeli</button>
+          <button id="or-m-ev" class="seg-btn" onclick="setORMode('contrarian', this)" title="Toplum dağılımından ayrışan olasılık senaryolarına ağırlık verir">Ayrışmalı</button>
         </div>
       </div>
 
       <!-- MOBILE 1-LINE SUMMARY + STICKY A..E TABS (MATCH #1 STARTS INSIDE TOP 200px!) -->
       <div class="mob-toto-summary">
         <div class="mts-line">
-          <span id="mob-sum-main" class="mts-txt">480 TL, Dengeli</span>
-          <span id="mob-sum-sub" class="mts-sub">· 5 kolon</span>
+          <span id="mob-sum-main" class="mts-txt">48 Kolon, Dengeli</span>
+          <span id="mob-sum-sub" class="mts-sub">· 5 blok</span>
         </div>
         <button class="btn btn-secondary btn-sm" onclick="openMobBudgetSheet()">Değiştir</button>
       </div>
@@ -1773,7 +1763,7 @@
       <!-- STICKY WHITE BOTTOM SUMMARY -->
       <div class="toto-footer">
         <div class="tf-cost">
-          <div id="tlb-cost-big" class="tf-cost-val">480 TL</div>
+          <div id="tlb-cost-big" class="tf-cost-val">48 Kolon</div>
           <div id="tlb-cost-sub" class="tf-cost-meta">48 farklı kombinasyon (tekrar yok)</div>
         </div>
         <div id="tlb-probs" class="tf-probs"></div>
@@ -1786,11 +1776,10 @@
 
 <footer class="site-footer">
   <div class="sf-left">
-    <span class="sf-age">18+</span>
-    <span id="sf-note">ICTUS Football bağımsız istatistik ve yapay zeka analiz platformudur. Bahis oynatmaz, aracılık etmez, kazanç garantisi vermez.</span>
+    <span id="sf-note">ICTUS Football bağımsız bir futbol istatistiği ve olasılık analiz platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.</span>
   </div>
   <div class="sf-left">
-    <button id="sf-legal-btn" class="sf-link" onclick="openLegalModal()">Yasal Uyarı ve Kullanım Koşulları</button>
+    <button id="sf-legal-btn" class="sf-link" onclick="openLegalModal()">Kullanım Koşulları ve Yasal Uyarı</button>
     <span>· 28 · 1903</span>
   </div>
 </footer>
@@ -1806,71 +1795,65 @@
   </div>
 </div>
 
-<!-- MOBILE BUDGET & STRATEGY BOTTOM SHEET -->
+<!-- MOBILE COLUMN COUNT & STRATEGY BOTTOM SHEET -->
 <div id="mob-sheet" class="overlay-mask sheet-mask" onclick="if(event.target.id==='mob-sheet') closeMobBudgetSheet()">
   <div class="sheet-card" role="dialog" aria-modal="true">
     <div style="display:flex;align-items:center;justify-content:space-between">
-      <span class="panel-title">Bütçe ve Strateji</span>
+      <span class="panel-title">Kolon Sayısı ve Strateji</span>
       <button class="icon-close" onclick="closeMobBudgetSheet()" aria-label="Kapat"><span class="ms">close</span></button>
     </div>
     <div style="display:flex;gap:8px;align-items:center">
       <div class="budget-field" style="flex:1;height:44px">
-        <input id="mob-budget-input" type="number" min="40" max="25000" step="10" value="480" style="width:100%" />
-        <span>TL</span>
+        <input id="mob-budget-input" type="number" min="4" max="2500" step="1" value="48" style="width:100%" />
+        <span id="mob-col-unit">Kolon</span>
       </div>
       <button class="btn btn-primary" onclick="applyMobBudgetSheet()">Uygula</button>
     </div>
     <div class="preset-row">
-      <button class="preset-btn" onclick="pickMobPreset(240)">240 TL</button>
-      <button class="preset-btn" onclick="pickMobPreset(480)">480 TL</button>
-      <button class="preset-btn" onclick="pickMobPreset(720)">720 TL</button>
-      <button class="preset-btn" onclick="pickMobPreset(1000)">1.000 TL</button>
-      <button class="preset-btn" onclick="pickMobPreset(1500)">1.500 TL</button>
-      <button class="preset-btn" onclick="pickMobPreset(2500)">2.500 TL</button>
-      <button class="preset-btn" onclick="pickMobPreset(5000)">5.000 TL</button>
+      <button class="preset-btn" data-cols="24" onclick="pickMobPreset(240)">24</button>
+      <button class="preset-btn" data-cols="48" onclick="pickMobPreset(480)">48</button>
+      <button class="preset-btn" data-cols="72" onclick="pickMobPreset(720)">72</button>
+      <button class="preset-btn" data-cols="100" onclick="pickMobPreset(1000)">100</button>
+      <button class="preset-btn" data-cols="150" onclick="pickMobPreset(1500)">150</button>
+      <button class="preset-btn" data-cols="250" onclick="pickMobPreset(2500)">250</button>
+      <button class="preset-btn" data-cols="500" onclick="pickMobPreset(5000)">500</button>
     </div>
     <div class="seg seg-fill">
-      <button id="mob-bm-exact" class="seg-btn active" onclick="pickMobBudgetMode('exact')">Tam Bütçe</button>
-      <button id="mob-bm-fp" class="seg-btn" onclick="pickMobBudgetMode('fp')">En İyi F/P (≤ Tavan)</button>
+      <button id="mob-bm-exact" class="seg-btn active" onclick="pickMobBudgetMode('exact')">Tam Kapasite</button>
+      <button id="mob-bm-fp" class="seg-btn" onclick="pickMobBudgetMode('fp')">Verimli Nokta (≤ Tavan)</button>
     </div>
     <div class="seg seg-fill">
       <button id="mob-m-bal" class="seg-btn active" onclick="pickMobMode('balanced')">Dengeli</button>
-      <button id="mob-m-ev" class="seg-btn" onclick="pickMobMode('contrarian')">Sürpriz</button>
+      <button id="mob-m-ev" class="seg-btn" onclick="pickMobMode('contrarian')">Ayrışmalı</button>
     </div>
     <button id="mob-btn-reset" class="btn btn-secondary" onclick="resetToRecommended();closeMobBudgetSheet()" style="display:none">Öneriye Dön</button>
   </div>
 </div>
 
 <!-- MOBILE 5-SECOND COUNTDOWN SPONSOR INTERSTITIAL -->
-<div id="mob-ad-modal" class="overlay-mask" role="dialog" aria-modal="true" aria-label="ICTUS Sponsorlar">
+<div id="mob-ad-modal" class="overlay-mask" role="dialog" aria-modal="true" aria-label="Sponsor">
   <div class="ad-card">
     <div class="ad-top">
-      <span class="sp-tag">ICTUS · İş Ortakları</span>
+      <span class="sp-tag">ICTUS · Sponsor</span>
       <button id="mob-ad-close" class="ad-close-btn" disabled onclick="closeMobAd()">5 sn</button>
     </div>
     <div class="ad-grid">
       <div class="ad-item">
-        <div class="sp-emblem" style="color:var(--warn);border-color:var(--warn);background:var(--warn-tint)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M12 4C8.2 4 5.5 7 5.5 11.2C5.5 15.8 8.4 19.5 12 20.5C15.6 19.5 18.5 15.8 18.5 11.2C18.5 7 15.8 4 12 4Z" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M6 10.5C8.5 9.2 15.5 9.2 18 10.5" stroke="currentColor" stroke-width="1.6"/>
-          </svg>
+        <div class="sp-emblem">
+          <span class="ms" style="font-size:20px">campaign</span>
         </div>
         <div class="ad-item-body">
-          <span class="sp-name">Çotanak Fındık Kreması · 28</span>
-          <span class="sp-desc">Giresun'dan sofralara doğal fındık enerjisi</span>
+          <span class="sp-name">Sponsor</span>
+          <span class="sp-desc">ICTUS Football · 28</span>
         </div>
       </div>
       <div class="ad-item">
-        <div class="sp-emblem" style="color:var(--ink);border-color:var(--ink);background:var(--surface)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M3 9L12 13L21 9L18 15L12 19L6 15L3 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M8 7L12 10L16 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+        <div class="sp-emblem">
+          <span class="ms" style="font-size:20px">campaign</span>
         </div>
         <div class="ad-item-body">
-          <span class="sp-name">Kartal Yuvası · 1903</span>
-          <span class="sp-desc">Siyah & Beyaz yeni sezon taraftar koleksiyonu</span>
+          <span class="sp-name">Sponsor</span>
+          <span class="sp-desc">ICTUS Football · 1903</span>
         </div>
       </div>
     </div>
@@ -1896,7 +1879,7 @@
     <span class="ms">sports_soccer</span><span id="mnav-cockpit-lbl">Analiz</span>
   </button>
   <button id="mnav-sportoto" class="mob-nbtn" onclick="mobSwitch('sportoto')">
-    <span class="ms">confirmation_number</span><span id="mnav-sportoto-lbl">Spor Toto</span>
+    <span class="ms">grid_view</span><span id="mnav-sportoto-lbl">Planlayıcı</span>
   </button>
 </nav>
 
@@ -1978,11 +1961,11 @@ function applyStaticI18n() {
   document.title = L('ICTUS Football · İstatistiksel Futbol Analizi', 'ICTUS Football · Predictive Football Analytics');
   setTxt('#nav-home', L('Ana Sayfa', 'Home'));
   setTxt('#nav-cockpit', L('Maç Analizi', 'Match Analysis'));
-  setTxt('#nav-sportoto', L('Spor Toto Kuponu', 'Coupon Studio'));
+  setTxt('#nav-sportoto', L('Kolon Planlayıcı', 'Column Planner'));
   setTxt('#mnav-home-lbl', L('Ana Sayfa', 'Home'));
   setTxt('#mnav-list-lbl', L('Maçlar', 'Matches'));
   setTxt('#mnav-cockpit-lbl', L('Analiz', 'Analysis'));
-  setTxt('#mnav-sportoto-lbl', L('Spor Toto', 'Coupon'));
+  setTxt('#mnav-sportoto-lbl', L('Planlayıcı', 'Planner'));
 
   if (OV && OV.live_changes && OV.live_changes.updated_trt) {
     const tm = OV.live_changes.updated_trt.split('·').pop().trim();
@@ -2021,7 +2004,7 @@ function applyStaticI18n() {
     pmBtns[2].textContent = L('Dep', 'Away');
   }
   setTxt('.tempo-panel .panel-title', L('Gol Temposu (5 dk · dilime tıkla)', 'Goal Tempo (5-min · click bar)'));
-  setTxt('#lbl-weekly-insight', L('Haftanın Oran İçgörüsü', 'Weekly Market Insight'));
+  setTxt('#lbl-weekly-insight', L('Haftanın Piyasa İçgörüsü', 'Weekly Market Insight'));
   const rTitles = document.querySelectorAll('.right-panel .rsec-title');
   if (rTitles.length >= 3) {
     rTitles[1].textContent = L('Gol Beklentisi ve Bitiricilik', 'Expected Goals & Finishing');
@@ -2034,35 +2017,37 @@ function applyStaticI18n() {
     rtBtns[2].textContent = L('Eşleşme', 'Matchups');
   }
 
-  // Spor Toto top controls + mobile sheet
+  // Column Planner top controls + mobile sheet (pure column units, zero currency)
   const createBtn = document.querySelector('.toto-bar .btn-primary');
-  if (createBtn) createBtn.textContent = L('Kupon Oluştur', 'Build Coupon');
-  setTxt('#or-bm-exact', L('Tam Bütçe', 'Full Budget'));
-  setTxt('#or-bm-fp', L('En İyi F/P', 'Best Value'));
+  if (createBtn) createBtn.textContent = L('Dağılım Hesapla', 'Optimize');
+  setTxt('#lbl-col-unit', L('Kolon', 'Cols'));
+  setTxt('#mob-col-unit', L('Kolon', 'Cols'));
+  setTxt('#or-bm-exact', L('Tam Kapasite', 'Full Capacity'));
+  setTxt('#or-bm-fp', L('Verimli Nokta', 'Best Efficiency'));
   setTxt('#btn-reset-rec', L('Öneriye Dön', 'Reset Suggested'));
   setTxt('#or-m-bal', L('Dengeli', 'Balanced'));
-  setTxt('#or-m-ev', L('Sürpriz', 'Contrarian'));
+  setTxt('#or-m-ev', L('Ayrışmalı', 'Contrarian'));
   const chgMob = document.querySelector('.mob-toto-summary .btn');
   if (chgMob) chgMob.textContent = L('Değiştir', 'Edit');
-  setTxt('#mob-sheet .panel-title', L('Bütçe ve Strateji', 'Budget & Strategy'));
+  setTxt('#mob-sheet .panel-title', L('Kolon Sayısı ve Strateji', 'Columns & Strategy'));
   const appMob = document.querySelector('#mob-sheet .btn-primary');
   if (appMob) appMob.textContent = L('Uygula', 'Apply');
-  setTxt('#mob-bm-exact', L('Tam Bütçe', 'Full Budget'));
-  setTxt('#mob-bm-fp', L('En İyi F/P (≤ Tavan)', 'Best Value (≤ Cap)'));
+  setTxt('#mob-bm-exact', L('Tam Kapasite', 'Full Capacity'));
+  setTxt('#mob-bm-fp', L('Verimli Nokta (≤ Tavan)', 'Best Efficiency (≤ Cap)'));
   setTxt('#mob-m-bal', L('Dengeli', 'Balanced'));
-  setTxt('#mob-m-ev', L('Sürpriz', 'Contrarian'));
+  setTxt('#mob-m-ev', L('Ayrışmalı', 'Contrarian'));
   setTxt('#mob-btn-reset', L('Öneriye Dön', 'Reset Suggested'));
   setTxt('#toast-undo', L('Geri Al', 'Undo'));
 
-  // Persistent Legal Footer
+  // Persistent Legal Footer (calm, institutional analytics wording)
   setTxt('#sf-note', L(
-    'ICTUS Football bağımsız istatistik ve yapay zeka analiz platformudur. Bahis oynatmaz, aracılık etmez, kazanç garantisi vermez.',
-    'ICTUS Football is an independent AI and statistical analytics platform. It does not accept bets, broker wagers, or guarantee returns.'
+    'ICTUS Football bağımsız bir futbol istatistiği ve olasılık analiz platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.',
+    'ICTUS Football is an independent football statistics and probability analytics platform. It does not offer wagering services or guarantee outcomes. Intended for ages 18+.'
   ));
-  setTxt('#sf-legal-btn', L('Yasal Uyarı ve Kullanım Koşulları', 'Legal Disclaimer & Terms of Use'));
+  setTxt('#sf-legal-btn', L('Kullanım Koşulları ve Yasal Uyarı', 'Terms of Use & Legal Notice'));
 }
 
-/* ===== LANDING / HOME PAGE RENDERER (TR | EN, ZERO EM-DASHES) ===== */
+/* ===== LANDING / HOME PAGE RENDERER (TR | EN, ZERO EM-DASHES, PURE ANALYTICS) ===== */
 function renderHomePage() {
   const root = document.getElementById('home-root');
   if (!root) return;
@@ -2070,12 +2055,12 @@ function renderHomePage() {
     {
       ico: 'verified', cls: 'good', val: L('%98,6', '98.6%'),
       lbl: L('Küresel Piyasayı Geçme Güveni', 'Global Market Edge Confidence'),
-      desc: L('724 maçlık kör sezon testinde dünyanın en keskin küresel kapanış oranlarını istatistiksel olarak geride bıraktı.', 'Outperformed sharp global closing odds in a strict 724-match blind out-of-sample test across 4 leagues.')
+      desc: L('724 maçlık kör sezon testinde küresel piyasa kapanış olasılıklarını istatistiksel olarak geride bıraktı.', 'Outperformed global closing market probabilities in a strict 724-match blind out-of-sample test across 4 leagues.')
     },
     {
       ico: 'trending_up', cls: 'good', val: L('+%19', '+19%'),
-      lbl: L('Spor Toto 12+ Avantajı', 'Multi-Column 12+ Lift'),
-      desc: L('Aynı bütçeyi tek kupon yerine 5 tekrarsız kolona bölerek 12+ ihtimalini %17,3 seviyesinden %20,6 seviyesine taşır.', 'Splitting the same budget across 5 non-overlapping columns lifts 12+ hit odds from 17.3% to 20.6% at 1,000 TL.')
+      lbl: L('5 Blok 12+ Kapsama Avantajı', '5-Block 12+ Coverage Lift'),
+      desc: L('Aynı 100 kolonu tek blok yerine 5 tekrarsız bloğa bölerek 12+ kapsama olasılığını %17,3 seviyesinden %20,6 seviyesine taşır.', 'Splitting the same 100 columns across 5 unique blocks lifts 12+ coverage odds from 17.3% to 20.6%.')
     },
     {
       ico: 'sports_score', cls: 'home', val: L('%31,6', '31.6%'),
@@ -2108,30 +2093,30 @@ function renderHomePage() {
     {
       ico: 'groups',
       t: L('Kadro, Kaleci ve Akışı Birleştirir', 'Blends Lineups, GKs & Market Flow'),
-      b: L('Sakat stoperi, cezalı as oyuncuyu, kalecinin kurtarış formunu ve küresel oran hareketlerini tek olasılıkta birleştirir. Şişik halk favorilerini işaretler.', 'Combines starting XI absences, goalkeeper shot-stopping form and global odds movement into one probability while flagging overcrowded crowd picks.')
+      b: L('Sakat stoperi, cezalı as oyuncuyu, kalecinin kurtarış formunu ve küresel olasılık hareketlerini tek modelde birleştirir. Toplum yığılmalarını işaretler.', 'Combines starting XI absences, goalkeeper shot-stopping form and global probability shifts into one model while flagging overcrowded public consensus.')
     },
     {
       ico: 'lock',
-      t: L('5 Kolona Dağıtır, Kilitlerine Uyar', 'Optimizes 5 Columns Around Your Locks'),
-      b: L('Paranı tekrarsız 5 kolona bölerek birbirinin açığını kapatır. İstersen kendi bankolarını kilitle, kalan bütçeyi sistem senin için en verimli şekilde dağıtsın.', 'Allocates your budget across 5 unique columns with zero wasted duplicates. Lock any of your own picks and let ICTUS optimize the rest.')
+      t: L('5 Bloğa Dağıtır, Kilitlerine Uyar', 'Optimizes 5 Blocks Around Your Locks'),
+      b: L('Seçtiğin kolon sayısını tekrarsız 5 bloğa bölerek birbirinin açığını kapatır. Kendi tercihlerini kilitle, kalan kolonları sistem senin için en verimli şekilde dağıtsın.', 'Allocates your column count across 5 unique blocks with zero wasted duplicates. Lock any of your own picks and let ICTUS optimize the rest.')
     }
   ];
 
   const cmpRows = [
     [
-      L('Tahmin Kaynağı', 'Forecast Engine'),
+      L('Model Kaynağı', 'Forecast Engine'),
       L('Son 5 maç skoru veya ham puan tablosu yorumu', 'Surface-level last-5 results or basic standings'),
-      L('%85 küresel piyasa + %15 dört ligli istatistik motoru + son dakika kadro', '85% global market + 15% 4-league statistical engine + live squad updates')
+      L('%85 küresel piyasa olasılığı + %15 dört ligli istatistik motoru + kadro verisi', '85% global market probability + 15% 4-league statistical engine + squad data')
     ],
     [
-      L('Skor Tahmini', 'Scoreline Model'),
+      L('Skor Modellemesi', 'Scoreline Model'),
       L('Maçların çoğuna standart 1-1 veya 2-1 yazar', 'Defaults to generic 1-1 or 2-1 across fixtures'),
       L('2+ fark açılma olasılığını ve 0-0 kilit riskini her maç için ayrı hesaplar', 'Separately models 2+ margin blowouts and 0-0 deadlock risk per fixture')
     ],
     [
-      L('Spor Toto Kuponu', 'Coupon Optimization'),
-      L('Tek kupon fikri; bütçe ve toplum yüzdesi hesabı yok', 'Single flat slip with no budget or crowd-value math'),
-      L('5 kolon tekrarsız dağılım, En İyi F/P tarayıcı ve Kendi Tahminini Kilitle', '5-column unique coverage, Best Value finder and custom User Pick Locking')
+      L('Kolon Planlayıcı', 'Column Planner'),
+      L('Tek blok liste; kapsama ve toplum dağılımı hesabı yok', 'Single flat list with no coverage or consensus math'),
+      L('5 blok tekrarsız dağılım, Verimli Nokta tarayıcı ve Kendi Tahminini Kilitle', '5-block unique coverage, Best Efficiency finder and custom User Pick Locking')
     ]
   ];
 
@@ -2140,7 +2125,7 @@ function renderHomePage() {
       <div class="home-hero-copy">
         <span class="home-eyebrow"><span class="ms" style="font-size:15px">verified</span>${L('4 Lig · 3.837 Maçlık Kör Test · ICTUS v6.5', '4 Leagues · 3,837-Match Blind Test · ICTUS v6.5')}</span>
         <h1 class="home-h1">${L('Futbolu skor tabelasıyla değil, gerçek oyun gücüyle oku.', 'Read football by true match power, not just the scoreboard.')}</h1>
-        <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve canlı küresel piyasa hareketlerini birleştirerek olasılıkları hesaplar, 5 dakikalık maç akışını simüle eder ve bütçene göre en verimli Spor Toto kuponunu tasarlar.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and global market flow to compute probabilities, simulate 5-minute match tempo and optimize 5-column coupon portfolios.')}</p>
+        <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve küresel olasılık hareketlerini istatistiksel modelle birleştirir, 5 dakikalık maç akışını simüle eder ve 15 maçlık listeler için kombinasyon dağılımını optimize eder.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and global probability shifts in a statistical engine, simulates 5-minute match tempo and optimizes 5-block combination coverage.')}</p>
         <div class="home-cta-row">
           <button class="home-cta-btn" onclick="switchView('cockpit')">
             <span>${L('Maç Analizleri', 'Match Analysis')}</span>
@@ -2148,14 +2133,14 @@ function renderHomePage() {
           </button>
         </div>
         <div class="home-trust-note">
-          <span class="ms" style="font-size:16px">shield</span>
-          <span>${L('Sadece istatistiksel analiz ve yapay zeka simülasyonu sunar. Bahis oynatmaz, kesin kazanç vaat etmez.', 'Pure statistical analysis and AI simulation only. Does not accept wagers or guarantee outcomes.')}</span>
+          <span class="ms" style="font-size:16px">analytics</span>
+          <span>${L('Bağımsız istatistiksel olasılık ve simülasyon çalışmasıdır. Bahis hizmeti sunmaz, sonuç garantisi vermez.', 'Independent statistical probability and simulation platform. Does not offer wagering or guarantee outcomes.')}</span>
         </div>
       </div>
 
-      <div class="home-visual" aria-label="${L('ICTUS Saha ve Kupon Önizleme', 'ICTUS Pitch and Coupon Preview')}">
+      <div class="home-visual" aria-label="${L('ICTUS Saha ve Dağılım Önizleme', 'ICTUS Pitch and Distribution Preview')}">
         <div class="hv-top">
-          <span>${L('Taktik Saha & 5 Kolon Verimlilik Önizlemesi', 'Tactical Pitch & 5-Column Efficiency Preview')}</span>
+          <span>${L('Taktik Saha & 5 Blok Kapsama Önizlemesi', 'Tactical Pitch & 5-Block Coverage Preview')}</span>
           <span style="color:var(--good)">ICTUS v6.5</span>
         </div>
         <div class="hv-pitch-box">
@@ -2194,15 +2179,15 @@ function renderHomePage() {
         </div>
         <div class="hv-coupon-box">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
-            <span>${L('Aynı 1.000 TL Bütçeyle 12+ İhtimali', '12+ Hit Probability at Same 1,000 TL Budget')}</span>
+            <span>${L('Aynı 100 Kolonla 12+ Kapsama İhtimali', '12+ Coverage Probability at Same 100 Columns')}</span>
             <span style="color:var(--good)">${L('+%19 daha yüksek', '+19% higher')}</span>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('Klasik Tek Büyük Kupon', 'Classic Single Slip')}</span><b>${L('%17,3', '17.3%')}</b></div>
+            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('Tek Blok Klasik Dağılım', 'Classic Single-Block Matrix')}</span><b>${L('%17,3', '17.3%')}</b></div>
             <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:72%"></div></div>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('ICTUS 5 Kolon Tekrarsız Dağılım', 'ICTUS 5-Column Unique Portfolio')}</span><b style="color:var(--good)">${L('%20,6 (+3,3 puan)', '20.6% (+3.3 pp)')}</b></div>
+            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('ICTUS 5 Blok Tekrarsız Dağılım', 'ICTUS 5-Block Unique Coverage')}</span><b style="color:var(--good)">${L('%20,6 (+3,3 puan)', '20.6% (+3.3 pp)')}</b></div>
             <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:88%"></div></div>
           </div>
         </div>
@@ -2222,7 +2207,7 @@ function renderHomePage() {
     <section class="home-sec">
       <div class="home-sec-hd">
         <h2 class="home-h2">${L('Arka Planda Neler Çalışıyor?', 'How Does It Work Under the Hood?')}</h2>
-        <p class="home-sub">${L('Karmaşık formülleri kenara bıraktık. ICTUS her hafta kupon öncesi bu 5 adımı senin yerine otomatik uygular.', 'No academic jargon. Before every matchweek, ICTUS runs these 5 concrete steps automatically.')}</p>
+        <p class="home-sub">${L('Karmaşık formülleri kenara bıraktık. ICTUS her hafta maç öncesi bu 5 istatistiksel adımı otomatik uygular.', 'No academic jargon. Before every matchweek, ICTUS runs these 5 statistical steps automatically.')}</p>
       </div>
       <div class="home-steps">
         ${steps.map((st, idx) => `
@@ -2239,14 +2224,14 @@ function renderHomePage() {
 
     <section class="home-sec">
       <div class="home-sec-hd">
-        <h2 class="home-h2">${L('Sıradan Tahmin Sitelerinden Farkı Ne?', 'How Is ICTUS Different?')}</h2>
+        <h2 class="home-h2">${L('Sıradan Analizlerden Farkı Ne?', 'How Is ICTUS Different?')}</h2>
       </div>
       <div class="home-cmp-panel">
         <table class="home-cmp-tbl">
           <thead>
             <tr>
               <th style="width:22%">${L('Karşılaştırma', 'Category')}</th>
-              <th style="width:36%">${L('Sıradan Tahmin Siteleri', 'Typical Tipster Sites')}</th>
+              <th style="width:36%">${L('Sıradan Yorum Siteleri', 'Typical Preview Sites')}</th>
               <th class="hc-ictus-th" style="width:42%">ICTUS Football</th>
             </tr>
           </thead>
@@ -2262,15 +2247,15 @@ function renderHomePage() {
       </div>
     </section>
 
-    <section class="home-legal-box" aria-label="${L('Yasal Bilgilendirme', 'Legal Notice')}">
+    <section class="home-legal-box" aria-label="${L('Bilgilendirme ve Kullanım Koşulları', 'Information Notice & Terms')}">
       <div class="hl-left">
-        <div class="age-badge">18+</div>
+        <div class="hstat-ico" style="flex-shrink:0"><span class="ms">shield</span></div>
         <div class="hl-text">
-          <strong>${L('Yasal Uyarı, Yapay Zeka Şeffaflığı ve Sorumluluk Reddi', 'Legal Disclaimer, AI Transparency & Limitation of Liability')}</strong>
-          <span>${L('Bu platformda yer alan tüm oran analizleri, skor simülasyonları ve kupon dağılımları yapay zeka ve istatistiksel modellerle üretilen bilgilendirme amaçlı tahminlerdir; gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, kupon kabul etmez, 7258 sayılı Kanun kapsamında yasa dışı bahis sitelerine aracılık, reklam veya yönlendirme yapmaz. 18 yaşından küçüklerin kullanımı yasaktır.', 'All odds analyses, score simulations and coupon allocations on this platform are informational estimates generated by AI and statistical models and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or advertise/link to unlicensed gambling operators. Strictly for users aged 18+.')}</span>
+          <strong>${L('Bağımsız İstatistik Platformu ve Sorumluluk Reddi', 'Independent Analytics Platform & Disclaimer')}</strong>
+          <span>${L('Bu platformda yer alan tüm olasılık analizleri, skor simülasyonları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modellerle üretilen bilgilendirme amaçlı tahminlerdir; gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, aracılık etmez, hiçbir kurum veya bahis sitesiyle bağlantılı değildir. 18 yaş ve üzeri kullanıcılar için hazırlanmıştır.', 'All probability analyses, score simulations and column planner outputs on this platform are informational estimates generated by statistical models and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or affiliate with any betting operator. Intended for users aged 18+.')}</span>
         </div>
       </div>
-      <button class="btn btn-secondary" onclick="openLegalModal()"><span class="ms">gavel</span> ${L('Tam Yasal Metni Oku', 'Read Full Legal Terms')}</button>
+      <button class="btn btn-secondary" onclick="openLegalModal()"><span class="ms">gavel</span> ${L('Kullanım Koşullarını Oku', 'Read Full Legal Terms')}</button>
     </section>
   `;
 }
@@ -2279,23 +2264,23 @@ function renderHomePage() {
 function openLegalModal() {
   const titleEl = document.getElementById('modal-title');
   const bodyEl = document.getElementById('modal-body');
-  titleEl.textContent = L('Yasal Uyarı, Feragatname ve Kullanım Koşulları', 'Legal Disclaimer, AI Notice & Terms of Use');
+  titleEl.textContent = L('Kullanım Koşulları, Feragatname ve Yasal Uyarı', 'Terms of Use & Legal Disclaimer');
 
   const sections = isEN() ? [
-    ['1. Nature of Service (Information & Analytics Only)', 'ICTUS Football is an independent sports statistics, data visualization and mathematical modeling platform intended solely for informational, educational and entertainment purposes. It is NOT a bookmaker, betting exchange or gambling operator. No wagers are accepted, no payments are processed, and no links, referrals or promotions to unlicensed gambling operators are hosted.'],
-    ['2. Artificial Intelligence & Statistical Model Disclaimer', 'All win probabilities, expected goals (xG), scoreline distributions, 5-minute match simulations and coupon structures are generated automatically by statistical and AI models based on historical data. Football matches are inherently unpredictable (injuries, refereeing decisions, weather, red cards). No forecast represents factual certainty or guaranteed financial return.'],
-    ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, fixed-odds and pari-mutuel sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is a criminal offense. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
-    ['4. Consumer Protection & Advertising Transparency (Law No. 6502)', 'In accordance with consumer protection and AI transparency principles, ICTUS Football makes zero misleading or guaranteed-win claims ("sure win", "100% fixed", etc.). Historical backtest figures reflect strictly past test performance and do not guarantee future results.'],
-    ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All trademarks belong to their respective owners.'],
-    ['6. Age Restriction (18+) & Responsible Conduct', 'Content on this site is strictly intended for individuals aged 18 and over. Users should never risk funds they cannot afford to lose. If you or someone you know experiences gambling-related harm, seek professional support (in Turkey: Yesilay Consultancy Center YEDAM 115; internationally: BeGambleAware / GamCare).'],
+    ['1. Nature of Service (Information & Analytics Only)', 'ICTUS Football is an independent sports statistics, data visualization and mathematical modeling platform intended solely for informational, educational and analytical purposes. It is NOT a bookmaker, betting exchange or gambling operator. No wagers are accepted, no payments are processed, and no links, referrals or promotions to any gambling operator are hosted.'],
+    ['2. Statistical Probability Model Disclaimer', 'All win probabilities, expected goals (xG), scoreline distributions, 5-minute match simulations and combination layouts are generated automatically by statistical probability models (Elo, bi-directional PageRank, Markov flow) based on historical data. Football matches are inherently unpredictable (injuries, refereeing decisions, weather, red cards). No output represents factual certainty or guaranteed outcomes.'],
+    ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is prohibited. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
+    ['4. Consumer Protection & Model Transparency (Law No. 6502)', 'In accordance with consumer protection and model transparency principles, ICTUS Football makes zero misleading or guaranteed-result claims. Historical backtest figures reflect strictly past test performance and do not guarantee future match outcomes.'],
+    ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
+    ['6. Age Guideline (18+) & Responsible Conduct', 'Content on this site is intended for adult visitors aged 18 and over. If you or someone you know needs support regarding responsible habits, free professional support is available (in Turkey: Yesilay Consultancy Center YEDAM 115; internationally: BeGambleAware / GamCare).'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.']
   ] : [
-    ['1. Hizmetin Niteliği (Yalnızca İstatistik ve Bilgi Platformu)', 'ICTUS Football; yalnızca bilgilendirme, veri analizi, akademik modelleme ve eğlence amacıyla sunulmuş bağımsız bir spor istatistiği platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden hiçbir suretle bahis oynatılmaz, kupon kabul edilmez, para yatırma veya çekme işlemi yapılmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
-    ['2. Yapay Zeka ve İstatistiksel Tahmin Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), skor senaryoları, 5 dakikalık simülasyonlar ve kupon dağılımları geçmiş verilere dayalı yapay zeka ve istatistik algoritmaları tarafından otomatik olarak üretilmektedir. Bu çıktılar yalnızca olasılık tahminidir, mutlak gerçeklik veya kesinlik içermez. Futbolun doğası gereği sakatlık, kırmızı kart, hakem kararı veya hava koşulları gibi etkenler sonuçları tamamen değiştirebilir; hiçbir içerik kazanç garantisi vermez.'],
-    ['3. 7258 Sayılı Kanun ve 5651 Sayılı Kanun Uyumu', 'Türkiye Cumhuriyeti mevzuatına göre spor müsabakalarına dayalı sabit ihtimalli ve müşterek bahisler yalnızca Spor Toto Teşkilat Başkanlığı tarafından yetkilendirilmiş resmi kurum ve yasal bayiler aracılığıyla oynatılabilir. 7258 sayılı Kanun kapsamında yasa dışı bahis oynatmak, oynamak, aracılık etmek veya reklamını/teşvikini yapmak suçtur. ICTUS Football yasa dışı bahsin karşısındadır ve bu kapsama girecek hiçbir unsur barındırmaz.'],
-    ['4. 6502 Sayılı Tüketici Kanunu ve Reklam Kurulu Şeffaflığı', 'Ticaret Bakanlığı Reklam Kurulu ilkeleri ve yapay zeka şeffaflık kuralları gereğince sitede gerçeğe aykırı, abartılı veya yanıltıcı "kesin tutar", "garantili kupon", "yüzde yüz kazanç" gibi ifadeler yer almaz. Paylaşılan geriye dönük test (backtest) oranları geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
-    ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı anılmaktadır.'],
-    ['6. 18+ Yaş Sınırı ve Sorumlu Kullanım', 'Bu sitedeki içerikler yalnızca 18 yaş ve üzerindeki yetişkinlere yöneliktir. 18 yaşından küçüklerin platformu kullanması yasaktır. Şans oyunları bağımlılık yapabilir; destek ihtiyacı halinde Yeşilay Danışmanlık Merkezi (YEDAM) 115 hattından ücretsiz yardım alınabilir.'],
+    ['1. Hizmetin Niteliği (Yalnızca İstatistik ve Veri Analizi)', 'ICTUS Football; yalnızca bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir spor istatistiği platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
+    ['2. İstatistiksel Olasılık Modeli Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), skor dağılımları, 5 dakikalık simülasyonlar ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel olasılık modelleri (Elo, çift yönlü PageRank, Markov akış modeli) tarafından otomatik olarak üretilmektedir. Bu çıktılar yalnızca olasılık tahminidir, mutlak gerçeklik veya kesinlik içermez. Sakatlık, kırmızı kart, hakem kararı veya hava koşulları gibi etkenler maç sonuçlarını tamamen değiştirebilir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
+    ['3. 7258 Sayılı Kanun ve 5651 Sayılı Kanun Uyumu', 'Türkiye Cumhuriyeti mevzuatına göre spor müsabakalarına dayalı bahisler yalnızca Spor Toto Teşkilat Başkanlığı tarafından yetkilendirilmiş resmi kurumlarca oynatılabilir. 7258 sayılı Kanun kapsamında yetkisiz bahis oynatmak, aracılık etmek veya reklamını/teşvikini yapmak yasaktır. ICTUS Football bu kapsama girecek hiçbir bağlantı, reklam veya yönlendirme barındırmaz.'],
+    ['4. 6502 Sayılı Tüketici Kanunu ve Şeffaflık İlkeleri', 'Sitede gerçeğe aykırı, abartılı veya yanıltıcı kesin sonuç ya da kazanç vaadi yer almaz. Paylaşılan geriye dönük test (backtest) oranları yalnızca geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
+    ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
+    ['6. Yaş Sınırı ve Sorumlu Kullanım', 'Bu platformdaki içerikler 18 yaş ve üzerindeki yetişkin kullanıcılara yöneliktir. Destek ihtiyacı halinde Yeşilay Danışmanlık Merkezi (YEDAM) 115 hattından ücretsiz danışmanlık alınabilir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.']
   ];
 
@@ -2471,11 +2456,12 @@ function openInfoModal(kind) {
     const confLbl = favP >= 55 ? L('Yüksek Güven', 'High Confidence') : (gapP >= 10 ? L('Orta Güven', 'Moderate Edge') : L('Dengeli Maç', 'Balanced Match'));
 
     let pinBadge = '';
-    if (m.pinnacle_t0 && m.pinnacle_t1) {
+    const mktArrSum = m.Mkt1 != null ? [m.Mkt1, m.MktX, m.Mkt2] : null;
+    if (mktArrSum) {
       const dp = m.dp_total || 0;
       const dCls = dp >= 1.5 ? 'good' : (dp <= -1.5 ? 'bad' : '');
       const arrow = dp >= 1.5 ? '▲ ' : (dp <= -1.5 ? '▼ ' : '');
-      pinBadge = `<span class="modal-tag ${dCls}">${L('Küresel Oran', 'Global Odds')} ${fmtNum(m.pinnacle_t0[favIdx])} → ${fmtNum(m.pinnacle_t1[favIdx])} ${Math.abs(dp) >= 0.5 ? `(${arrow}${dp > 0 ? '+' : ''}${fmtNum(dp, 1)}p)` : ''}</span>`;
+      pinBadge = `<span class="modal-tag ${dCls}">${L('Piyasa', 'Market')} ${fmtPct(mktArrSum[favIdx])}${Math.abs(dp) >= 0.5 ? ` · ${arrow}${dp > 0 ? '+' : ''}${fmtNum(dp, 1)}p` : ''}</span>`;
     }
 
     const mkBar = (lbl, hv, av, hn, an) => {
@@ -2609,11 +2595,12 @@ function openInfoModal(kind) {
 function closeInfoModal() { document.getElementById('info-modal').classList.remove('show'); }
 
 function openMobBudgetSheet() {
-  document.getElementById('mob-budget-input').value = OR_BUDGET_TL;
+  const curCols = Math.round(OR_BUDGET_TL / 10);
+  document.getElementById('mob-budget-input').value = curCols;
   document.getElementById('mob-btn-reset').style.display = isUserModified() ? 'inline-flex' : 'none';
   document.querySelectorAll('#mob-sheet .preset-btn').forEach(b => {
-    const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
-    b.classList.toggle('active', val === OR_BUDGET_TL);
+    const cols = parseInt(b.dataset.cols || b.textContent.replace(/\D/g, ''), 10);
+    b.classList.toggle('active', cols === curCols);
   });
   ['balanced', 'contrarian'].forEach((m, i) => {
     const id = ['mob-m-bal', 'mob-m-ev'][i];
@@ -2731,7 +2718,6 @@ function renderLegalGate(declined = false) {
           </svg>
         </span>
         <span class="brand-name" style="font-size:18px">ICTUS</span>
-        <span class="sf-age">18+</span>
       </div>
       <div class="seg lang-seg" role="group" aria-label="Language">
         <button class="seg-btn ${LANG === 'tr' ? 'active' : ''}" onclick="setLang('tr')">TR</button>
@@ -2744,51 +2730,46 @@ function renderLegalGate(declined = false) {
       ${topBar}
       <div class="gate-blocked">
         <div class="gate-blocked-ico"><span class="ms">block</span></div>
-        <h2 id="gate-heading" class="gate-title">${L('Erişim Engellendi', 'Access Restricted')}</h2>
+        <h2 id="gate-heading" class="gate-title">${L('Erişim Kapalı', 'Access Restricted')}</h2>
         <p class="gate-sub" style="max-width:400px">${L(
-          'ICTUS Football yalnızca 18 yaş ve üzerindeki, yasal sorumluluk reddi beyanını onaylayan ziyaretçilere açıktır. Onay verilmediği için platforma erişiminiz kapalı tutulmaktadır.',
-          'ICTUS Football is strictly restricted to visitors aged 18 or older who accept the legal disclaimer and AI forecast terms. Access remains blocked without consent.'
+          'ICTUS Football kullanım koşullarını ve bilgilendirme metnini onaylayan 18 yaş ve üzeri ziyaretçilere açıktır. Onay verilmediği için platforma erişim kapalı tutulmaktadır.',
+          'ICTUS Football is open to visitors aged 18 or older who accept the terms of use and statistical disclaimer. Access remains restricted without confirmation.'
         )}</p>
-        <p class="gate-sub">${L(
-          'Sorumlu kullanım desteği: Yeşilay Danışmanlık Merkezi (YEDAM) 115',
-          'Responsible support: YEDAM 115 (Turkey) · BeGambleAware / GamCare'
-        )}</p>
-        <button class="btn btn-secondary btn-sm" onclick="showLegalGate(false)">${L('Onay Ekranına Geri Dön', 'Return to Consent Screen')}</button>
+        <button class="btn btn-secondary btn-sm" onclick="showLegalGate(false)">${L('Onay Ekranına Geri Dön', 'Return to Notice')}</button>
       </div>`;
     return;
   }
 
   const pts = [
-    ['18+', 'badge', L('Yalnızca 18 yaş ve üzeri yetişkinler içindir.', 'Strictly for visitors aged 18 and over.')],
-    ['smart_toy', 'ico', L('Tüm skor, olasılık ve kupon çıktıları yapay zeka ve istatistik modellerince üretilen tahminlerdir; kesinlik ve kazanç garantisi yoktur.', 'All scores, probabilities and coupon allocations are AI and statistical estimates with no factual certainty or guaranteed return.')],
-    ['gavel', 'ico', L('Bahis sitesi değildir (7258 sayılı Kanun). Bahis oynatmaz, aracılık etmez, yasa dışı bahis reklamı veya yönlendirmesi içermez.', 'Not a betting operator (Law No. 7258). Does not accept wagers, broker bets, or link to unlicensed gambling sites.')],
-    ['person_check', 'ico', L('Sitedeki verilere dayanarak alınacak tüm kararların sorumluluğu tamamen kullanıcıya aittir.', 'Users bear full personal responsibility for any decisions made using information on this platform.')]
+    ['analytics', L('Tüm olasılıklar, skor dağılımları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modellerle üretilen bilgilendirme amaçlı analizlerdir; sonuç garantisi vermez.', 'All probabilities, scorelines and column planner outputs are informational estimates generated by statistical models with no guaranteed outcomes.')],
+    ['shield', L('Bağımsız spor istatistiği platformudur. Bahis oynatmaz, aracılık etmez, hiçbir kurum veya bahis sitesiyle bağlantılı değildir.', 'Independent sports statistics platform. Does not accept wagers, broker bets, or link to any betting operator.')],
+    ['person_check', L('Platformdaki analizlere dayanarak alınan tüm kararların sorumluluğu kullanıcıya aittir.', 'Users bear full personal responsibility for any decisions made using information on this platform.')]
   ];
 
   card.innerHTML = `
     ${topBar}
     <div>
-      <h2 id="gate-heading" class="gate-title">${L('18+ Yaş Doğrulama ve Sorumluluk Reddi', '18+ Age Verification & Legal Disclaimer')}</h2>
-      <p class="gate-sub" style="margin-top:4px">${L('Devam edebilmek için üyelik gerekmez; aşağıdaki iki yasal beyanı onaylamanız zorunludur.', 'No registration required. You must confirm both statements below before entering.')}</p>
+      <h2 id="gate-heading" class="gate-title">${L('Kullanım Koşulları ve Bilgilendirme Onayı', 'Terms of Use & Analytics Notice')}</h2>
+      <p class="gate-sub" style="margin-top:4px">${L('Üyelik gerekmez. Devam etmek için aşağıdaki iki maddeyi onaylamanız yeterlidir.', 'No account required. Please confirm the two statements below to continue.')}</p>
     </div>
     <div class="gate-points">
-      ${pts.map(p => `<div class="gate-pt"><span class="ms">${p[1] === 'badge' ? 'verified_user' : p[0]}</span><span>${p[2]}</span></div>`).join('')}
+      ${pts.map(p => `<div class="gate-pt"><span class="ms">${p[0]}</span><span>${p[1]}</span></div>`).join('')}
     </div>
     <div class="gate-checks">
-      <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''}">
-        <input type="checkbox" ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
-        <span><strong>${L('18 yaşından büyüğüm', 'I am 18 years of age or older')}</strong> ${L('ve bulunduğum ülkedeki yasal yaş sınırını sağladığımı beyan ederim.', 'and meet the legal age requirement in my jurisdiction.')}</span>
-      </label>
       <label id="gate-lbl-terms" class="gate-chk ${GATE_CHK_TERMS ? 'checked' : ''}">
         <input type="checkbox" ${GATE_CHK_TERMS ? 'checked' : ''} onchange="toggleGateCheck('terms', this.checked)" />
-        <span>${L('İçeriklerin yalnızca yapay zeka destekli istatistiksel tahmin olduğunu, kazanç garantisi içermediğini ve ', 'I acknowledge that all content consists solely of AI statistical estimates with no guaranteed return, and I accept the ')}<button type="button" class="sf-link" style="padding:0;font-size:inherit" onclick="event.preventDefault();event.stopPropagation();openLegalModal()">${L('Yasal Uyarı ile Sorumluluk Reddi', 'Legal Disclaimer & Terms')}</button>${L(' metnini okuyup kabul ettiğimi onaylarım.', '.')}</span>
+        <span>${L('İçeriklerin yalnızca istatistiksel olasılık modeli çıktısı olduğunu, sonuç garantisi içermediğini ve ', 'I acknowledge that all content consists solely of statistical model outputs with no guaranteed outcomes, and I accept the ')}<button type="button" class="sf-link" style="padding:0;font-size:inherit" onclick="event.preventDefault();event.stopPropagation();openLegalModal()">${L('Kullanım Koşulları ile Yasal Uyarı', 'Terms of Use & Legal Notice')}</button>${L(' metnini kabul ettiğimi onaylıyorum.', '.')}</span>
+      </label>
+      <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''}">
+        <input type="checkbox" ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
+        <span>${L('18 yaş ve üzeri bir kullanıcı olduğumu beyan ederim.', 'I confirm that I am 18 years of age or older.')}</span>
       </label>
     </div>
     <div class="gate-actions">
       <button id="gate-accept-btn" class="btn btn-primary gate-accept" ${!(GATE_CHK_AGE && GATE_CHK_TERMS) ? 'disabled' : ''} onclick="acceptLegalGate()">
-        <span class="ms">check_circle</span><span>${L('Onaylıyorum ve Giriş Yap', 'I Agree & Enter')}</span>
+        <span class="ms">check_circle</span><span>${L('Onaylıyorum ve Devam Et', 'Agree & Continue')}</span>
       </button>
-      <button class="btn btn-secondary gate-decline" onclick="declineLegalGate()">${L('Reddet', 'Decline')}</button>
+      <button class="btn btn-secondary gate-decline" onclick="declineLegalGate()">${L('Vazgeç', 'Decline')}</button>
     </div>
   `;
 }
@@ -3201,47 +3182,44 @@ function buildPitchSVG() {
   s += `<rect x="${apX}" y="${apY}" width="${apW}" height="${apH}" rx="12" fill="${cApron}" stroke="${cConc}" stroke-width="1.6"/>`;
 
   if (G.vert) {
-    // Mobile Vertical: Top & Bottom Goal-End LED Boards + Left/Right Touchline Boards
+    // Mobile Vertical: Clean Neutral Sponsor LED Boards
     s += `<rect x="${G.X0 + 36}" y="${G.Y0 - 34}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.2"/>`;
-    s += `<text x="${cx}" y="${G.Y0 - 20}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">ÇOTANAK · FINDIK KREMASI · 28</text>`;
+    s += `<text x="${cx}" y="${G.Y0 - 20}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">SPONSOR · 28</text>`;
 
     s += `<rect x="${G.X0 + 36}" y="${G.Y1 + 14}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.2"/>`;
-    s += `<text x="${cx}" y="${G.Y1 + 28}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2">KARTAL YUVASI · 1903</text>`;
+    s += `<text x="${cx}" y="${G.Y1 + 28}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">SPONSOR · 1903</text>`;
 
     s += `<rect x="${G.X0 - 13}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
     s += `<rect x="${G.X1 + 5}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
   } else {
-    // Desktop Horizontal: Left & Right Goal-End LED Boards + Top/Bottom Touchline LED Strips + Dugouts
-    // Left Goal-End Board (Çotanak 28)
+    // Desktop Horizontal: Clean Neutral Sponsor LED Boards + Dugouts
     s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.3"/>`;
     s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cLedGold}"/>`;
-    s += `<text x="${G.X0 - 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2" transform="rotate(-90 ${G.X0 - 21} ${cy})">ÇOTANAK · FINDIK KREMASI · 28</text>`;
+    s += `<text x="${G.X0 - 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(-90 ${G.X0 - 21} ${cy})">SPONSOR · 28</text>`;
 
-    // Right Goal-End Board (Kartal Yuvası 1903)
     s += `<rect x="${G.X1 + 14}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.3"/>`;
     s += `<rect x="${G.X1 + 32}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cInv}"/>`;
-    s += `<text x="${G.X1 + 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2" transform="rotate(90 ${G.X1 + 21} ${cy})">KARTAL YUVASI · SİYAH &amp; BEYAZ · 1903</text>`;
+    s += `<text x="${G.X1 + 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(90 ${G.X1 + 21} ${cy})">SPONSOR · 1903</text>`;
 
     // Top Touchline LED Perimeter Strip
     const segW = (fw - 140) / 3;
     const tY = G.Y0 - 19;
     s += `<rect x="${G.X0 + 54}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="0.9"/>`;
-    s += `<text x="${G.X0 + 54 + segW / 2}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.4">ÇOTANAK · 28</text>`;
+    s += `<text x="${G.X0 + 54 + segW / 2}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">SPONSOR</text>`;
     s += `<rect x="${G.X0 + 70 + segW}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLineS}" stroke-width="0.9"/>`;
     s += `<text x="${G.X0 + 70 + segW * 1.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">ICTUS · SAHA</text>`;
     s += `<rect x="${G.X0 + 86 + segW * 2}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cInv}" stroke-width="0.9"/>`;
-    s += `<text x="${G.X0 + 86 + segW * 2.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.4">KARTAL YUVASI · 1903</text>`;
+    s += `<text x="${G.X0 + 86 + segW * 2.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">SPONSOR</text>`;
 
     // Bottom Touchline: Team Dugouts flanking Center Tunnel + Side LED Strips
     const bY = G.Y1 + 5;
     s += `<rect x="${G.X0 + 54}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
-    s += `<text x="${G.X0 + 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.2">ÇOTANAK · 28</text>`;
-    // Home & Away Technical Dugouts
+    s += `<text x="${G.X0 + 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">SPONSOR</text>`;
     s += `<rect x="${cx - 118}" y="${bY}" width="84" height="14" rx="2" fill="${cRoof}" stroke="${cHome}" stroke-width="1.6"/>`;
     s += `<rect x="${cx + 34}" y="${bY}" width="84" height="14" rx="2" fill="${cRoof}" stroke="${cAway}" stroke-width="1.6"/>`;
     s += `<rect x="${cx - 14}" y="${bY}" width="28" height="14" rx="2" fill="${cTierB}"/>`;
     s += `<rect x="${G.X1 - 264}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
-    s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.2">KARTAL YUVASI · 1903</text>`;
+    s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">SPONSOR</text>`;
   }
 
   // 3. INNER GREEN PITCH TURF + CRISP FIELD MARKINGS + 2D GOALS
@@ -3814,41 +3792,41 @@ function renderRightPanel() {
   SCENARIO_SEED = 0;
   CURRENT_SCENARIO = buildMatchScenario(CURRENT_DETAIL, 0);
 
-  // Weekly Critical Odds & Market Insight Card
+  // Weekly Critical Market Probability & Divergence Insight Card (pure probabilities, ZERO raw decimal odds!)
   const lbl1x2 = isEN() ? ['1 (Home)', 'X (Draw)', '2 (Away)'] : ['1 (Ev)', 'X (Berabere)', '2 (Dep)'];
   const dpTot = Number(m.dp_total || 0);
   const pq = Number(m.pq_fav || 0);
   const qFav = m.toto_q ? m.toto_q[favIdx] : null;
-  let insCls = 'home', insIcon = 'insights', insBadge = L('Dengeli Piyasa', 'Balanced Market');
-  if (dpTot >= 2.0) {
-    insCls = 'good'; insIcon = 'trending_up'; insBadge = `${L('Sert Para Akışı', 'Sharp Market Move')} ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p`;
-  } else if (dpTot <= -1.8) {
-    insCls = 'warn'; insIcon = 'trending_down'; insBadge = `${L('Oran Gevşemesi', 'Odds Drift')} ${fmtNum(dpTot, 1)}p`;
-  } else if (pq >= 1.40) {
-    insCls = 'good'; insIcon = 'bolt'; insBadge = `${L('Yüksek Değer', 'High Value')} ${fmtNum(pq)}×`;
-  } else if (pq > 0 && pq <= 0.78 && hyb[favIdx] < 55) {
-    insCls = 'bad'; insIcon = 'warning'; insBadge = `${L('Halk Yığılması', 'Crowd Overplayed')} (${fmtNum(pq)}×)`;
-  } else if (m.pinnacle_t1 && m.pinnacle_t0) {
-    insCls = 'home'; insIcon = 'analytics'; insBadge = `${lbl1x2[favIdx]} ${L('Dengeli', 'Steady')}`;
-  }
-  const oddsFlowTxt = (m.pinnacle_t0 && m.pinnacle_t1)
-    ? `${fmtNum(m.pinnacle_t0[favIdx])} → ${fmtNum(m.pinnacle_t1[favIdx])}`
-    : `${L('Model', 'Model')} ${fmtPct(hyb[favIdx])}`;
   const modArr = [m.P1, m.PX, m.P2];
   const mktArr = m.Mkt1 != null ? [m.Mkt1, m.MktX, m.Mkt2] : null;
+  let insCls = 'home', insIcon = 'insights', insBadge = L('Dengeli Piyasa', 'Balanced Market');
+  if (dpTot >= 2.0) {
+    insCls = 'good'; insIcon = 'trending_up'; insBadge = `${L('Güçlü Piyasa Akışı', 'Sharp Market Move')} ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p`;
+  } else if (dpTot <= -1.8) {
+    insCls = 'warn'; insIcon = 'trending_down'; insBadge = `${L('Olasılık Gevşemesi', 'Market Drift')} ${fmtNum(dpTot, 1)}p`;
+  } else if (pq >= 1.40) {
+    insCls = 'good'; insIcon = 'bolt'; insBadge = `${L('Yüksek Ayrışma', 'High Divergence')} ${fmtNum(pq)}×`;
+  } else if (pq > 0 && pq <= 0.78 && hyb[favIdx] < 55) {
+    insCls = 'bad'; insIcon = 'warning'; insBadge = `${L('Toplum Yığılması', 'Public Overweight')} (${fmtNum(pq)}×)`;
+  } else if (mktArr) {
+    insCls = 'home'; insIcon = 'analytics'; insBadge = `${lbl1x2[favIdx]} ${L('Dengeli', 'Steady')}`;
+  }
+  const oddsFlowTxt = mktArr
+    ? `${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}${Math.abs(dpTot) >= 0.5 ? ` · ${dpTot > 0 ? '▲ +' : '▼ '}${fmtNum(dpTot, 1)}p` : ''}`
+    : `${L('Model', 'Model')} ${fmtPct(hyb[favIdx])}`;
   const edgeTxt = mktArr
     ? `${L('Model', 'Model')} ${fmtPct(modArr[favIdx])} · ${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}`
     : `v6.5 ${L('Model', 'Model')} ${fmtPct(modArr[favIdx])}`;
-  const crowdTxt = qFav != null ? `${L('Halk', 'Public')} ${fmtPct(qFav)}` : `${L('Beklenen', 'Projected')} ${(predicted_score || '1-1').replace('-', '–')}`;
+  const crowdTxt = qFav != null ? `${L('Toplum', 'Public')} ${fmtPct(qFav)}` : `${L('Beklenen', 'Projected')} ${(predicted_score || '1-1').replace('-', '–')}`;
   const insBox = document.getElementById('weekly-insight-box');
   if (insBox) {
     insBox.className = `insight-card ${insCls}`;
     const noteBody = isEN()
-      ? (dpTot >= 2.0 ? `Global market moved ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p toward ${lbl1x2[favIdx]}.`
+      ? (dpTot >= 2.0 ? `Global market probability moved ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p toward ${lbl1x2[favIdx]}.`
         : (dpTot <= -1.8 ? `Caution: ${fmtNum(dpTot, 1)}p drift against ${lbl1x2[favIdx]}; fixture is tightening.`
-        : (pq >= 1.40 ? `Model and market back ${lbl1x2[favIdx]} while public share is low (${fmtNum(pq)}× value).`
-        : 'Market is steady; tactical execution will decide the margin.')))
-      : (m.flow_note_tr || 'Oranlar sakin; taktik eşleşme belirleyici olacak.').replace(/(\d)\.(\d)/g, '$1,$2');
+        : (pq >= 1.40 ? `Model and market back ${lbl1x2[favIdx]} while public consensus is low (${fmtNum(pq)}× divergence).`
+        : 'Market probabilities are steady; tactical execution will decide the margin.')))
+      : (m.flow_note_tr || 'Piyasa olasılıkları sakin; taktik eşleşme belirleyici olacak.').replace(/(\d)\.(\d)/g, '$1,$2');
     insBox.innerHTML = `
       <div class="ins-top">
         <span class="ins-badge"><span class="ms">${insIcon}</span>${insBadge}</span>
@@ -3863,26 +3841,25 @@ function renderRightPanel() {
   const gapProb = Math.abs(m.Hyb1 - m.Hyb2);
   const confCls = favProb >= 52 ? 'high' : (gapProb >= 8 ? 'mid' : '');
   const confLbl = favProb >= 52 ? L('Yüksek Güven', 'High Confidence') : (gapProb >= 8 ? L('Net Eğilim', 'Clear Edge') : L('Dengeli', 'Balanced'));
-  const pinArr = m.pinnacle_t1;
-  const pinChip = (pinArr && pinArr.length === 3) ? `<span class="driver-chip">${L('Küresel Oran', 'Global Odds')} ${fmtNum(pinArr[favIdx])}</span>` : '';
-  const valChip = (m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">${L('Değer', 'Value')} ${fmtNum(m.pq_fav)}×</span>` : '';
+  const pinChip = mktArr ? `<span class="driver-chip">${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}${Math.abs(dpTot) >= 1.5 ? ` · ${dpTot > 0 ? '▲ +' : '▼ '}${fmtNum(dpTot, 1)}p` : ''}</span>` : '';
+  const valChip = (m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">${L('Ayrışma', 'Divergence')} ${fmtNum(m.pq_fav)}×</span>` : '';
   document.getElementById('hero-short-verdict').innerHTML = `
     <span class="conf-chip ${confCls}">${confLbl}</span>
     <strong>${humanVerdictHeadline(m)}</strong>
     ${pinChip}${valChip}
     <span class="driver-chip">${L('2+ Fark', '2+ Margin')} ${fmtPct(mc.blowout2_pct || 35)} · 0–0 ${fmtPct(mc.p00_pct || 6)}</span>
-    <button class="tip-btn" data-tip="${L('ICTUS v6.5: İlk 11 Elo, Kaleci Elo, Saha Hakimiyeti, Çift Yönlü Güç Ağı (PageRank), Açılma Markov modeli ve canlı küresel piyasa 85/15 harmanından üretilir.', 'ICTUS v6.5: Built from Starting XI Elo, GK Elo, Field-Tilt, Bi-Directional PageRank, Snowball Markov and 85/15 global market log-pool.')}" aria-label="Model info">?</button>
+    <button class="tip-btn" data-tip="${L('ICTUS v6.5: İlk 11 Elo, Kaleci Elo, Saha Hakimiyeti, Çift Yönlü Güç Ağı (PageRank), Açılma Markov modeli ve küresel piyasa olasılıklarının 85/15 harmanından üretilir.', 'ICTUS v6.5: Built from Starting XI Elo, GK Elo, Field-Tilt, Bi-Directional PageRank, Snowball Markov and 85/15 global market probability log-pool.')}" aria-label="Model info">?</button>
   `;
 
   const hasInj = m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik');
   document.getElementById('btn-open-injury').style.display = hasInj ? 'inline-flex' : 'none';
 
-  // KPI strip with clear tooltip for Değer / Value
+  // KPI strip with clear tooltip for Ayrışma / Divergence
   let valMain = fmtPct(mc.fh_goal_pct || 68), valLbl = L('İlk yarı gol', '1H Goal'), valTip = L('İlk 45 dakikada en az 1 gol olma ihtimali.', 'Probability of at least one goal in the first 45 minutes.');
   if (m.toto_q && m.pq_fav != null) {
     valMain = `${fmtNum(m.pq_fav)}×`;
-    valLbl = L('Değer', 'Value');
-    valTip = L(`Model şansının toplum oynanma yüzdesine (%${m.toto_q[favIdx]}) oranı; 1,30× üzeri düşük oynanmış fırsat taşır.`, `Ratio of model probability to public pick share (${m.toto_q[favIdx]}%); values above 1.30× signal underplayed value.`);
+    valLbl = L('Ayrışma', 'Divergence');
+    valTip = L(`Model olasılığının toplum tercih dağılımına (%${m.toto_q[favIdx]}) oranı; 1,30× üzeri düşük tercih edilen istatistiksel ayrışmayı gösterir.`, `Ratio of model probability to public consensus (${m.toto_q[favIdx]}%); values above 1.30× signal statistical divergence from crowd consensus.`);
   }
   document.getElementById('kpi-strip').innerHTML = `
     <div class="kpi-cell"><b>${fmtPct(m.Over25)}</b><span>${L('2,5 Üst', 'Over 2.5')}</span></div>
@@ -4537,9 +4514,15 @@ function findSmallStepUpgrade(baseTL, baseStats, mode) {
   return bestTip;
 }
 
-/* ===== SPOR TOTO UI INTERACTION ===== */
-function getModeLabel(m) { return m === 'contrarian' ? L('Sürpriz', 'Contrarian') : L('Dengeli', 'Balanced'); }
-const MODE_LABELS = { get balanced() { return L('Dengeli', 'Balanced'); }, get contrarian() { return L('Sürpriz', 'Contrarian'); } };
+/* ===== COLUMN PLANNER UI INTERACTION (PURE COLUMN COUNTS, ZERO CURRENCY!) ===== */
+function getModeLabel(m) { return m === 'contrarian' ? L('Ayrışmalı', 'Contrarian') : L('Dengeli', 'Balanced'); }
+const MODE_LABELS = { get balanced() { return L('Dengeli', 'Balanced'); }, get contrarian() { return L('Ayrışmalı', 'Contrarian'); } };
+function colsFromTL(tl) { return Math.round(Number(tl) / 10); }
+function fmtCols(cols, cap = false) {
+  return cap
+    ? `${fmtInt(cols)} ${L('Kolon', 'Cols')}`
+    : `${fmtInt(cols)} ${L('kolon', 'cols')}`;
+}
 
 function runWithCalcOverlay(title, sub, fn) {
   const ov = document.getElementById('calc-overlay');
@@ -4557,18 +4540,27 @@ function runWithCalcOverlay(title, sub, fn) {
   });
 }
 
+function syncPresetButtons(tl) {
+  const cols = colsFromTL(tl);
+  document.querySelectorAll('.toto-bar .preset-btn').forEach(b => {
+    const val = parseInt(b.dataset.cols || b.textContent.replace(/\D/g, ''), 10);
+    b.classList.toggle('active', val === cols);
+  });
+}
+
 function setORBudgetMode(bm, btn) {
   OR_BUDGET_MODE = bm;
   if (btn && btn.parentElement) {
     btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
   }
+  const cols = colsFromTL(OR_BUDGET_TL);
   const msg = bm === 'fp'
-    ? `${fmtInt(OR_BUDGET_TL)} TL Tavan · En İyi F/P`
-    : `${fmtInt(OR_BUDGET_TL)} TL · Tam Bütçe`;
+    ? `${fmtCols(cols, true)} ${L('Tavan · Verimli Nokta', 'Cap · Best Efficiency')}`
+    : `${fmtCols(cols, true)} · ${L('Tam Kapasite', 'Full Capacity')}`;
   const sub = bm === 'fp'
-    ? 'Tavan altında TL başına en verimli kupon taranıyor'
-    : `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`;
+    ? L('Tavan altında kolon başına en yüksek 12+ verimi taranıyor', 'Scanning highest 12+ efficiency per column under cap')
+    : L(`${MODE_LABELS[OR_MODE]} modda 5 blok optimize ediliyor`, `Optimizing 5 blocks in ${MODE_LABELS[OR_MODE]} mode`);
   runWithCalcOverlay(msg, sub, () => generateRecommendedCoupon());
 }
 
@@ -4581,46 +4573,49 @@ function applyBudgetDirectly(tl, forceExact = true) {
     if (exBtn) exBtn.classList.add('active');
     if (fpBtn) fpBtn.classList.remove('active');
   }
-  document.getElementById('or-budget-input').value = tl;
-  document.querySelectorAll('.toto-bar .preset-btn').forEach(b => {
-    const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
-    b.classList.toggle('active', val === tl);
-  });
-  runWithCalcOverlay(`${fmtInt(tl)} TL Kupon`, `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`, () => generateRecommendedCoupon());
+  const cols = colsFromTL(tl);
+  document.getElementById('or-budget-input').value = cols;
+  syncPresetButtons(tl);
+  runWithCalcOverlay(
+    `${fmtCols(cols, true)} ${L('Dağılım', 'Layout')}`,
+    L(`${MODE_LABELS[OR_MODE]} modda 5 blok optimize ediliyor`, `Optimizing 5 blocks in ${MODE_LABELS[OR_MODE]} mode`),
+    () => generateRecommendedCoupon()
+  );
 }
 
 function setORMode(mode, btn) {
   OR_MODE = mode;
   btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  runWithCalcOverlay(`${fmtInt(OR_BUDGET_TL)} TL · ${MODE_LABELS[mode]}`, 'Kupon kombinasyonları yeniden hesaplanıyor', () => generateRecommendedCoupon());
+  const cols = colsFromTL(OR_BUDGET_TL);
+  runWithCalcOverlay(
+    `${fmtCols(cols, true)} · ${MODE_LABELS[mode]}`,
+    L('Kombinasyon dağılımı yeniden hesaplanıyor', 'Recalculating combination distribution'),
+    () => generateRecommendedCoupon()
+  );
 }
 
 function setORBudget(tl) {
   OR_BUDGET_TL = tl;
-  document.getElementById('or-budget-input').value = tl;
-  document.querySelectorAll('.toto-bar .preset-btn').forEach(b => {
-    const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
-    b.classList.toggle('active', val === tl);
-  });
+  const cols = colsFromTL(tl);
+  document.getElementById('or-budget-input').value = cols;
+  syncPresetButtons(tl);
   const sub = OR_BUDGET_MODE === 'fp'
-    ? `${fmtInt(tl)} TL tavan altında en yüksek F/P kuponu aranıyor`
-    : `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`;
-  runWithCalcOverlay(`${fmtInt(tl)} TL Kupon`, sub, () => generateRecommendedCoupon());
+    ? L(`${fmtCols(cols)} tavan altında en verimli dağılım aranıyor`, `Scanning most efficient layout under ${fmtCols(cols)} cap`)
+    : L(`${MODE_LABELS[OR_MODE]} modda 5 blok optimize ediliyor`, `Optimizing 5 blocks in ${MODE_LABELS[OR_MODE]} mode`);
+  runWithCalcOverlay(`${fmtCols(cols, true)} ${L('Planlayıcı', 'Planner')}`, sub, () => generateRecommendedCoupon());
 }
 
 function runORFromInput() {
   const v = parseInt(document.getElementById('or-budget-input').value, 10);
-  OR_BUDGET_TL = isNaN(v) ? 480 : Math.max(40, Math.min(25000, Math.floor(v / 10) * 10));
-  document.getElementById('or-budget-input').value = OR_BUDGET_TL;
-  document.querySelectorAll('.toto-bar .preset-btn').forEach(b => {
-    const val = parseInt(b.textContent.replace(/\D/g, ''), 10);
-    b.classList.toggle('active', val === OR_BUDGET_TL);
-  });
+  const cols = isNaN(v) ? 48 : Math.max(4, Math.min(2500, v));
+  OR_BUDGET_TL = cols * 10;
+  document.getElementById('or-budget-input').value = cols;
+  syncPresetButtons(OR_BUDGET_TL);
   const sub = OR_BUDGET_MODE === 'fp'
-    ? `${fmtInt(OR_BUDGET_TL)} TL tavan altında en yüksek F/P kuponu aranıyor`
-    : `${MODE_LABELS[OR_MODE]} modda 5 kolon optimize ediliyor`;
-  runWithCalcOverlay(`${fmtInt(OR_BUDGET_TL)} TL Kupon`, sub, () => generateRecommendedCoupon());
+    ? L(`${fmtCols(cols)} tavan altında en verimli dağılım aranıyor`, `Scanning most efficient layout under ${fmtCols(cols)} cap`)
+    : L(`${MODE_LABELS[OR_MODE]} modda 5 blok optimize ediliyor`, `Optimizing 5 blocks in ${MODE_LABELS[OR_MODE]} mode`);
+  runWithCalcOverlay(`${fmtCols(cols, true)} ${L('Planlayıcı', 'Planner')}`, sub, () => generateRecommendedCoupon());
 }
 
 function generateRecommendedCoupon() {
@@ -4652,12 +4647,13 @@ function toggleUserLock(matchIdx, bit) {
   if (LOCK_DEBOUNCE_TIMER) clearTimeout(LOCK_DEBOUNCE_TIMER);
   LOCK_DEBOUNCE_TIMER = setTimeout(() => {
     const ls = getLockStats();
+    const cols = colsFromTL(OR_BUDGET_TL);
     const title = ls.lockedCount > 0
-      ? `${ls.lockedCount} Kilitli Maça Göre Optimize Ediliyor`
-      : `${fmtInt(OR_BUDGET_TL)} TL Kupon Yeniden Optimize Ediliyor`;
+      ? L(`${ls.lockedCount} Kilitli Maça Göre Optimize Ediliyor`, `Optimizing Around ${ls.lockedCount} Locked Picks`)
+      : L(`${fmtCols(cols, true)} Yeniden Optimize Ediliyor`, `Re-optimizing ${fmtCols(cols, true)}`);
     const sub = ls.lockedCount > 0
-      ? 'Kilitli tahminlerin korunarak kalan maçlar en yüksek 12+ için dağıtılıyor'
-      : 'Tüm maçlar serbest bırakıldı, 5 kolon optimize ediliyor';
+      ? L('Kilitli tercihlerin korunarak kalan maçlar en yüksek 12+ için dağıtılıyor', 'Keeping locked picks fixed while optimizing remaining matches')
+      : L('Tüm maçlar serbest bırakıldı, 5 blok optimize ediliyor', 'All matches unlocked, optimizing 5 blocks');
     runWithCalcOverlay(title, sub, () => generateRecommendedCoupon());
   }, 320);
 }
@@ -4666,7 +4662,12 @@ function clearAllLocks() {
   if (LOCK_DEBOUNCE_TIMER) clearTimeout(LOCK_DEBOUNCE_TIMER);
   USER_LOCKS.fill(0);
   LOCK_MIN_WARN_TL = 0;
-  runWithCalcOverlay('Kilitler Temizlendi', `${fmtInt(OR_BUDGET_TL)} TL kupon yeniden optimize ediliyor`, () => generateRecommendedCoupon());
+  const cols = colsFromTL(OR_BUDGET_TL);
+  runWithCalcOverlay(
+    L('Kilitler Temizlendi', 'Locks Cleared'),
+    L(`${fmtCols(cols)} dağılımı yeniden optimize ediliyor`, `Re-optimizing ${fmtCols(cols)} layout`),
+    () => generateRecommendedCoupon()
+  );
 }
 
 function resetToRecommended() {
@@ -4751,34 +4752,44 @@ function renderCouponStudio() {
     const txt = document.getElementById('btn-clear-locks-txt');
     if (txt) txt.textContent = L(`Kilitleri Temizle (${lockStats.lockedCount})`, `Clear Locks (${lockStats.lockedCount})`);
   }
-  const bmTag = OR_BUDGET_MODE === 'fp' ? ` · ${L('F/P', 'Value')} ≤${fmtInt(OR_BUDGET_TL)}` : '';
+  const capCols = colsFromTL(OR_BUDGET_TL);
+  const usedCols = colsFromTL(stats.usedTL);
+  const bmTag = OR_BUDGET_MODE === 'fp' ? ` · ${L('Verimli', 'Eff.')} ≤${fmtInt(capCols)}` : '';
   const lckTag = lockStats.lockedCount > 0 ? ` · ${lockStats.lockedCount} ${L('kilit', 'locks')}` : '';
-  document.getElementById('mob-sum-main').textContent = `${fmtInt(stats.usedTL)} TL, ${MODE_LABELS[OR_MODE]}`;
-  document.getElementById('mob-sum-sub').textContent = `${bmTag}${lckTag} · ${stats.activeCount} ${L('kolon', 'cols')}${modified ? L(' · Özel', ' · Custom') : ''}`;
+  document.getElementById('mob-sum-main').textContent = `${fmtCols(usedCols, true)}, ${MODE_LABELS[OR_MODE]}`;
+  document.getElementById('mob-sum-sub').textContent = `${bmTag}${lckTag} · ${stats.activeCount} ${L('blok', 'blocks')}${modified ? L(' · Özel', ' · Custom') : ''}`;
 
-  // Dynamic F/P, Lock Feasibility & +10..+40 TL Step-Up Opportunity Ribbon
+  // Dynamic Efficiency, Lock Feasibility & Small Column-Step Opportunity Ribbon (ZERO currency!)
   const fpEl = document.getElementById('toto-fp-strip');
   if (fpEl) {
     if (LOCK_MIN_WARN_TL > 0) {
+      const minCols = colsFromTL(LOCK_MIN_WARN_TL);
       fpEl.className = 'toto-fp-strip show nudge';
-      fpEl.innerHTML = `<div class="fp-left"><span class="ms">lock</span><span class="fp-main">${L(`Seçtiğin kilitler tek kolonda en az ${fmtInt(LOCK_MIN_WARN_TL)} TL gerektiriyor`, `Your locked picks require at least ${fmtInt(LOCK_MIN_WARN_TL)} TL per column`)}</span><span class="fp-sub">${L(`Bütçe ${fmtInt(OR_BUDGET_TL)} TL yerine ${fmtInt(LOCK_MIN_WARN_TL)} TL üzerinden tek kolona uyarlandı`, `Adjusted to 1 column at ${fmtInt(LOCK_MIN_WARN_TL)} TL`)}</span></div><div class="fp-actions"><button class="fp-alt-btn" onclick="clearAllLocks()">${L('Kilitleri Temizle', 'Clear Locks')}</button></div>`;
+      fpEl.innerHTML = `<div class="fp-left"><span class="ms">lock</span><span class="fp-main">${L(`Seçtiğin kilitler tek blokta en az ${fmtCols(minCols)} gerektiriyor`, `Your locked picks require at least ${fmtCols(minCols)} per block`)}</span><span class="fp-sub">${L(`${fmtCols(capCols)} yerine ${fmtCols(minCols)} üzerinden tek bloğa uyarlandı`, `Adjusted to 1 block at ${fmtCols(minCols)}`)}</span></div><div class="fp-actions"><button class="fp-alt-btn" onclick="clearAllLocks()">${L('Kilitleri Temizle', 'Clear Locks')}</button></div>`;
     } else if (!modified && (FP_REPORT || STEP_UP_TIP)) {
       const hasFP = Boolean(FP_REPORT);
       const isNudgeOnly = !hasFP && Boolean(STEP_UP_TIP);
       fpEl.className = `toto-fp-strip show${isNudgeOnly ? ' nudge' : ''}`;
       let leftHtml = '', actHtml = '';
       if (hasFP) {
-        if (FP_REPORT.savedTL > 0) {
-          leftHtml = `<span class="ms">savings</span><span class="fp-main">${L('En İyi F/P', 'Best Value')}: ${fmtInt(FP_REPORT.chosenTL)} TL</span><span class="fp-sub">${L(`${fmtInt(FP_REPORT.capTL)} TL tavan altında ${fmtInt(FP_REPORT.savedTL)} TL tasarruf · 12+ şansının %${FP_REPORT.retainPct}'i korundu`, `Saves ${fmtInt(FP_REPORT.savedTL)} TL under ${fmtInt(FP_REPORT.capTL)} TL cap · retains ${FP_REPORT.retainPct}% of 12+ odds`)}</span>`;
-          actHtml += `<button class="fp-alt-btn" onclick="applyBudgetDirectly(${FP_REPORT.capTL}, true)">${L(`Tam ${fmtInt(FP_REPORT.capTL)} TL Kullan`, `Use Full ${fmtInt(FP_REPORT.capTL)} TL`)}</button>`;
+        const chCols = colsFromTL(FP_REPORT.chosenTL);
+        const cpCols = colsFromTL(FP_REPORT.capTL);
+        const svCols = colsFromTL(FP_REPORT.savedTL);
+        if (svCols > 0) {
+          leftHtml = `<span class="ms">tune</span><span class="fp-main">${L('Verimli Nokta', 'Best Efficiency')}: ${fmtCols(chCols)}</span><span class="fp-sub">${L(`${fmtCols(cpCols)} tavan altında ${fmtCols(svCols)} daha az · 12+ kapsamanın %${FP_REPORT.retainPct}'i korundu`, `Uses ${fmtCols(svCols)} fewer under ${fmtCols(cpCols)} cap · retains ${FP_REPORT.retainPct}% of 12+ coverage`)}</span>`;
+          actHtml += `<button class="fp-alt-btn" onclick="applyBudgetDirectly(${FP_REPORT.capTL}, true)">${L(`Tam ${fmtCols(cpCols)} Kullan`, `Use Full ${fmtCols(cpCols)}`)}</button>`;
         } else {
-          leftHtml = `<span class="ms">verified</span><span class="fp-main">${L('En İyi F/P', 'Best Value')}: ${fmtInt(FP_REPORT.chosenTL)} TL</span><span class="fp-sub">${L(`${fmtInt(FP_REPORT.capTL)} TL tavanı bu hafta en verimli kombinezon noktası`, `${fmtInt(FP_REPORT.capTL)} TL is already the top value point under your cap`)}</span>`;
+          leftHtml = `<span class="ms">verified</span><span class="fp-main">${L('Verimli Nokta', 'Best Efficiency')}: ${fmtCols(chCols)}</span><span class="fp-sub">${L(`${fmtCols(cpCols)} tavanı bu hafta en verimli kombinasyon noktası`, `${fmtCols(cpCols)} is already the top efficiency point under your cap`)}</span>`;
         }
       } else if (STEP_UP_TIP) {
-        leftHtml = `<span class="ms">north_east</span><span class="fp-main">${L(`+${fmtInt(STEP_UP_TIP.deltaTL)} TL ile ${fmtInt(STEP_UP_TIP.targetTL)} TL fırsatı`, `+${fmtInt(STEP_UP_TIP.deltaTL)} TL upgrade to ${fmtInt(STEP_UP_TIP.targetTL)} TL`)}</span><span class="fp-sub">${L(`Küçük farkla 12+ şansı +${fmtNum(STEP_UP_TIP.gainP12, 2)} puan artar`, `Small step boosts 12+ odds by +${fmtNum(STEP_UP_TIP.gainP12, 2)} pp`)} (${fmtPct(stats.p12m, 1)} → ${fmtPct(STEP_UP_TIP.newP12, 1)})</span>`;
+        const dCols = colsFromTL(STEP_UP_TIP.deltaTL);
+        const tCols = colsFromTL(STEP_UP_TIP.targetTL);
+        leftHtml = `<span class="ms">north_east</span><span class="fp-main">${L(`+${fmtCols(dCols)} ile ${fmtCols(tCols)} fırsatı`, `+${fmtCols(dCols)} step to ${fmtCols(tCols)}`)}</span><span class="fp-sub">${L(`Küçük farkla 12+ olasılığı +${fmtNum(STEP_UP_TIP.gainP12, 2)} puan artar`, `Small step lifts 12+ odds by +${fmtNum(STEP_UP_TIP.gainP12, 2)} pp`)} (${fmtPct(stats.p12m, 1)} → ${fmtPct(STEP_UP_TIP.newP12, 1)})</span>`;
       }
       if (STEP_UP_TIP) {
-        actHtml += `<button class="fp-nudge-btn" onclick="applyBudgetDirectly(${STEP_UP_TIP.targetTL}, true)"><span class="ms">add</span> +${fmtInt(STEP_UP_TIP.deltaTL)} TL (${fmtInt(STEP_UP_TIP.targetTL)} TL)</button>`;
+        const dCols = colsFromTL(STEP_UP_TIP.deltaTL);
+        const tCols = colsFromTL(STEP_UP_TIP.targetTL);
+        actHtml += `<button class="fp-nudge-btn" onclick="applyBudgetDirectly(${STEP_UP_TIP.targetTL}, true)"><span class="ms">add</span> +${fmtInt(dCols)} (${fmtCols(tCols)})</button>`;
       }
       fpEl.innerHTML = `<div class="fp-left">${leftHtml}</div><div class="fp-actions">${actHtml}</div>`;
     } else {
@@ -4790,19 +4801,19 @@ function renderCouponStudio() {
   // Mobile A..E Tabs
   document.getElementById('mob-col-tabs').innerHTML = colLetters.map((ltr, c) => {
     const pk = USER_TICKETS[c], cols = ticketCostCols(pk);
-    const lbl = !pk ? L('Kapalı', 'Off') : (cols < 0 ? L('Eksik', 'Empty') : `${fmtInt(cols * 10)} TL`);
+    const lbl = !pk ? L('Kapalı', 'Off') : (cols < 0 ? L('Eksik', 'Empty') : fmtCols(cols));
     return `<button class="mctab ${c === MOB_ACTIVE_COL ? 'active' : ''} ${!pk ? 'off' : ''}" onclick="selectMobCol(${c})"><b>${ltr}</b><span>${lbl}</span></button>`;
   }).join('');
 
   const actPk = USER_TICKETS[MOB_ACTIVE_COL], actRec = REC_TICKETS[MOB_ACTIVE_COL];
   const actCols = ticketCostCols(actPk), actLtr = colLetters[MOB_ACTIVE_COL];
-  const actCostStr = !actPk ? L('Kapalı', 'Off') : (actCols < 0 ? L('Boş maç var', 'Incomplete') : `${fmtInt(actCols * 10)} TL`);
+  const actCostStr = !actPk ? L('Kapalı', 'Off') : (actCols < 0 ? L('Boş maç var', 'Incomplete') : fmtCols(actCols));
   document.getElementById('mob-col-bar').innerHTML = `
-    <strong>${L(`${actLtr} Kolonu`, `Col ${actLtr}`)} · ${actCostStr}</strong>
+    <strong>${L(`${actLtr} Bloğu`, `Block ${actLtr}`)} · ${actCostStr}</strong>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       ${lockStats.lockedCount > 0 ? `<button class="btn btn-secondary btn-sm btn-lock-clear" onclick="clearAllLocks()">${L(`Kilitleri Aç (${lockStats.lockedCount})`, `Clear Locks (${lockStats.lockedCount})`)}</button>` : ''}
       ${MOB_ACTIVE_COL > 0 ? `<button class="btn btn-secondary btn-sm" onclick="copyFromPrevCol(${MOB_ACTIVE_COL})">${L(`${colLetters[MOB_ACTIVE_COL-1]}'den Taşı`, `Copy ${colLetters[MOB_ACTIVE_COL-1]}`)}</button>` : ''}
-      <button class="btn btn-secondary btn-sm" onclick="toggleColumnActive(${MOB_ACTIVE_COL})">${actPk ? L('Kolonu Kapat', 'Close Col') : L('Kolonu Aç', 'Enable Col')}</button>
+      <button class="btn btn-secondary btn-sm" onclick="toggleColumnActive(${MOB_ACTIVE_COL})">${actPk ? L('Bloğu Kapat', 'Close Block') : L('Bloğu Aç', 'Enable Block')}</button>
     </div>
   `;
 
@@ -4841,25 +4852,25 @@ function renderCouponStudio() {
     </div>`;
   }).join('');
 
-  // Desktop Table Header (Kilitle/Lock LEFT of Model 1 X 2, Oynanma/Public 1 X 2, A..E Columns)
+  // Desktop Table Header (Kilitle/Lock LEFT of Model 1 X 2, Toplum/Public 1 X 2, A..E Blocks)
   document.getElementById('or-thead').innerHTML = `
     <tr>
       <th class="th-left" style="width:32px">#</th>
       <th class="th-left">${L('Karşılaşma', 'Match')}</th>
-      <th class="col-div" style="width:98px" title="${L('Kendi tahminini seçerek bu maçı tüm kolonlarda kilitle; kalan bütçe diğer maçlara en optimum şekilde dağıtılır', 'Lock your own pick across all columns; remaining budget is optimized across all other matches')}">
+      <th class="col-div" style="width:98px" title="${L('Kendi tercihini seçerek bu maçı tüm bloklarda kilitle; kalan kolonlar diğer maçlara en optimum şekilde dağıtılır', 'Lock your own pick across all blocks; remaining columns are optimized across all other matches')}">
         <div><span class="ms" style="font-size:13px;vertical-align:-2px;margin-right:2px">lock</span>${L('Kilitle', 'Lock')}</div>
         <div class="tri-nums" style="grid-template-columns:repeat(3,26px)"><span>1</span><span>X</span><span>2</span></div>
       </th>
       <th class="col-div" style="width:96px"><div>${L('Model', 'Model')}</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
-      <th class="col-div" style="width:96px"><div>${L('Oynanma', 'Public')}</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
+      <th class="col-div" style="width:96px"><div>${L('Toplum', 'Public')}</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
       ${colLetters.map((ltr, c) => {
         const pk = USER_TICKETS[c], cols = ticketCostCols(pk);
-        const costTxt = !pk ? L('Kapalı', 'Off') : (cols < 0 ? L('Eksik', 'Empty') : `${fmtInt(cols * 10)} TL`);
+        const costTxt = !pk ? L('Kapalı', 'Off') : (cols < 0 ? L('Eksik', 'Empty') : fmtCols(cols));
         return `<th class="col-div">
           <div class="th-col-top">
-            <span class="th-col-name">${L(`${ltr} Kolonu`, `Col ${ltr}`)}</span>
+            <span class="th-col-name">${L(`${ltr} Bloğu`, `Block ${ltr}`)}</span>
             <span class="th-col-cost">${costTxt}</span>
-            <button class="col-x-btn" onclick="toggleColumnActive(${c})" aria-label="${pk ? L(`${ltr} Kolonunu kapat`, `Close Col ${ltr}`) : L(`${ltr} Kolonunu aç`, `Enable Col ${ltr}`)}" title="${pk ? L('Kolonu kapat', 'Close column') : L('Kolonu aç', 'Enable column')}">
+            <button class="col-x-btn" onclick="toggleColumnActive(${c})" aria-label="${pk ? L(`${ltr} Bloğunu kapat`, `Close Block ${ltr}`) : L(`${ltr} Bloğunu aç`, `Enable Block ${ltr}`)}" title="${pk ? L('Bloğu kapat', 'Close block') : L('Bloğu aç', 'Enable block')}">
               <span class="ms">${pk ? 'close' : 'add'}</span>
             </button>
           </div>
@@ -4913,11 +4924,11 @@ function renderCouponStudio() {
     </tr>`;
   }).join('');
 
-  // Sticky White Bottom Summary (Bilingual, zero em-dashes!)
-  document.getElementById('tlb-cost-big').textContent = `${fmtInt(stats.usedTL)} TL`;
+  // Sticky White Bottom Summary (Bilingual, pure column units, zero currency, zero em-dashes!)
+  document.getElementById('tlb-cost-big').textContent = fmtCols(usedCols, true);
   const dupCnt = stats.totalCols - stats.unique;
   document.getElementById('tlb-cost-sub').textContent = stats.incompleteCols > 0
-    ? L(`${stats.incompleteCols} kolonda işaretlenmemiş maç var`, `${stats.incompleteCols} column(s) have unselected matches`)
+    ? L(`${stats.incompleteCols} blokta işaretlenmemiş maç var`, `${stats.incompleteCols} block(s) have unselected matches`)
     : (dupCnt > 0
       ? L(`${fmtInt(stats.unique)} farklı kombinasyon (${dupCnt} tekrarlı)`, `${fmtInt(stats.unique)} unique combinations (${dupCnt} overlap)`)
       : L(`${fmtInt(stats.unique)} farklı kombinasyon (tekrar yok)`, `${fmtInt(stats.unique)} unique combinations (zero overlap)`));
@@ -4938,7 +4949,7 @@ function renderCouponStudio() {
     const clsDiff = stats.p12m - stats.classic12m;
     const relLift = stats.classic12m > 0.1 ? Math.round((clsDiff / stats.classic12m) * 100) : 0;
     noteEl.className = `tf-delta ${clsDiff >= 0 ? 'pos' : ''}`;
-    noteEl.innerHTML = `<span class="ms">trending_up</span><span><span class="tf-delta-main">${clsDiff >= 0 ? '+' : ''}${fmtNum(clsDiff, 1)} ${L('puan 12+ avantajı', 'pp 12+ lift')}${relLift >= 3 ? (isEN() ? ` (${relLift}% higher)` : ` (%${relLift} daha yüksek)`) : ''}</span> · <span class="tf-delta-sub">${L('Klasik tek kupon', 'Classic single slip')} ${fmtPct(stats.classic12m, 1)} → ${fmtPct(stats.p12m, 1)}</span></span>`;
+    noteEl.innerHTML = `<span class="ms">trending_up</span><span><span class="tf-delta-main">${clsDiff >= 0 ? '+' : ''}${fmtNum(clsDiff, 1)} ${L('puan 12+ avantajı', 'pp 12+ lift')}${relLift >= 3 ? (isEN() ? ` (${relLift}% higher)` : ` (%${relLift} daha yüksek)`) : ''}</span> · <span class="tf-delta-sub">${L('Tek blok dağılımı', 'Single-block baseline')} ${fmtPct(stats.classic12m, 1)} → ${fmtPct(stats.p12m, 1)}</span></span>`;
   }
 }
 
