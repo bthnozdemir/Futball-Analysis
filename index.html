@@ -875,6 +875,44 @@
   .modal-tag.bad { color: var(--bad); }
   .modal-tag.warn { color: var(--warn); }
 
+  /* Tabbed Manual Updates Modal (Each Update in Its Own Clean Tab!) */
+  .chg-tabs {
+    display: flex; align-items: center; gap: var(--s1);
+    overflow-x: auto; scrollbar-width: none;
+    padding: 3px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .chg-tabs::-webkit-scrollbar { display: none; }
+  .chg-tab {
+    flex: 1 0 auto; height: 32px; padding: 0 var(--s3);
+    border: none; border-radius: var(--r-cell);
+    background: transparent; color: var(--muted);
+    font-size: var(--t-12); font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap; transition: all .14s var(--ease);
+  }
+  .chg-tab:hover { color: var(--ink); }
+  .chg-tab.active { background: var(--ink); color: var(--ink-inverse); font-weight: 700; }
+  .chg-tab .ct-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); flex-shrink: 0; }
+  .chg-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap;
+    padding: var(--s2) var(--s3); border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    font-size: var(--t-12); color: var(--ink); font-weight: 600;
+  }
+  .chg-list { display: flex; flex-direction: column; gap: var(--s2); }
+  .chg-row {
+    cursor: pointer; padding: var(--s3); border: 1px solid var(--line); border-left: 3px solid var(--line-strong);
+    border-radius: var(--r-cell); background: var(--surface);
+    display: flex; flex-direction: column; gap: var(--s1);
+    transition: background-color .14s var(--ease), border-color .14s var(--ease);
+  }
+  .chg-row:hover { background: var(--surface-subtle); border-color: var(--ink); }
+  .chg-row.good { border-left-color: var(--good); }
+  .chg-row.warn { border-left-color: var(--warn); }
+  .chg-row.bad { border-left-color: var(--bad); }
+
   /* Visual Chart-First Match Summary Modal */
   .msum-hero {
     padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-panel);
@@ -1224,7 +1262,7 @@
 
   <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son manuel oran, kadro ve model güncellemelerini gör">
     <span class="update-dot"></span>
-    <span id="hdr-update-txt">Son manuel güncelleme 20:18</span>
+    <span id="hdr-update-txt">Son manuel güncelleme 12:00</span>
   </button>
 </header>
 
@@ -1366,7 +1404,7 @@
         <div class="rsec">
           <div class="rsec-hd">
             <span class="rsec-title">Haftanın Oran İçgörüsü</span>
-            <button class="tip-btn" data-tip="Açılıştan son güncellemeye (20:18) kadar Pinnacle para akışı, model-piyasa farkı ve toplum oynanma yüzdesi karşılaştırmasından üretilen en kritik sinyal." aria-label="Oran içgörüsü açıklaması">?</button>
+            <button class="tip-btn" data-tip="Açılıştan son güncellemeye (29 Ara 12:00) kadar Pinnacle para akışı, model-piyasa farkı ve toplum oynanma yüzdesi karşılaştırmasından üretilen en kritik sinyal." aria-label="Oran içgörüsü açıklaması">?</button>
           </div>
           <div id="weekly-insight-box" class="insight-card"></div>
           <div id="live-sim-strip" class="live-sim-strip">
@@ -1687,28 +1725,60 @@ function mobSwitch(tab) {
   }
 }
 
+let ACTIVE_CHANGE_REV = 0;
+
+function getChangeRevisions() {
+  const lc = OV.live_changes;
+  if (!lc) return [];
+  if (Array.isArray(lc.revisions) && lc.revisions.length > 0) return lc.revisions;
+  return [{ id: 'latest', tab_label: lc.updated_trt || 'Son', updated_trt: lc.updated_trt || '', headline: lc.headline || '', items: lc.items || [] }];
+}
+
+function renderChangesRevision(idx) {
+  const revs = getChangeRevisions();
+  if (!revs.length) return;
+  ACTIVE_CHANGE_REV = Math.max(0, Math.min(revs.length - 1, idx));
+  const rev = revs[ACTIVE_CHANGE_REV];
+  document.getElementById('modal-title').textContent = `Manuel Güncellemeler · ${rev.updated_trt || rev.tab_label}`;
+  document.querySelectorAll('#chg-tabs .chg-tab').forEach((b, i) => b.classList.toggle('active', i === ACTIVE_CHANGE_REV));
+  const hdEl = document.getElementById('chg-hd');
+  if (hdEl) {
+    hdEl.innerHTML = `<span>${rev.headline || 'Oran ve kadro özeti'}</span><span class="rsec-sub">${rev.items.length} kayıt · maça tıkla</span>`;
+  }
+  const clsOf = t => t === 'steam' ? 'good' : (t === 'drift' ? 'warn' : (t === 'injury' ? 'bad' : ''));
+  const listEl = document.getElementById('chg-list');
+  if (listEl) {
+    listEl.innerHTML = rev.items.map(it => `
+      <div class="chg-row ${clsOf(it.type)}" onclick="closeInfoModal();selectMatch('${it.match_id}');switchView('cockpit')">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <strong>${it.title}</strong>
+          <span class="modal-tag ${clsOf(it.type)}">${it.badge.replace(/\./g, ',')}</span>
+        </div>
+        <div class="rsec-sub">${it.desc.replace(/(\d)\.(\d)/g, '$1,$2')}</div>
+      </div>`).join('');
+  }
+}
+
 function openChangesModal() {
   const hdrBtn = document.getElementById('hdr-update');
   if (hdrBtn) hdrBtn.classList.remove('unread');
-  const lc = OV.live_changes;
-  document.getElementById('modal-title').textContent = `Son Güncellemeler (${lc ? lc.updated_trt : '28 Aralık 16:40'})`;
+  const revs = getChangeRevisions();
   const bodyEl = document.getElementById('modal-body');
-  if (!lc || !lc.items) {
+  if (!revs.length) {
+    document.getElementById('modal-title').textContent = 'Manuel Güncellemeler';
     bodyEl.innerHTML = `<div class="rsec-sub">Güncelleme kaydı bulunamadı.</div>`;
   } else {
-    const clsOf = t => t === 'steam' ? 'good' : (t === 'drift' ? 'warn' : (t === 'injury' ? 'bad' : ''));
     bodyEl.innerHTML = `
-      <div class="rsec-sub">Son oran, kadro ve model güncellemeleri. Bir satıra tıklayarak maç analizine geçebilirsiniz.</div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${lc.items.map(it => `
-          <div class="modal-row click" onclick="closeInfoModal();selectMatch('${it.match_id}');switchView('cockpit')">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <strong>${it.title}</strong>
-              <span class="modal-tag ${clsOf(it.type)}">${it.badge.replace(/\./g, ',')}</span>
-            </div>
-            <div class="rsec-sub">${it.desc.replace(/(\d)\.(\d)/g, '$1,$2')}</div>
-          </div>`).join('')}
-      </div>`;
+      <div id="chg-tabs" class="chg-tabs" role="tablist" aria-label="Güncelleme Sekmeleri">
+        ${revs.map((r, i) => `
+          <button class="chg-tab ${i === 0 ? 'active' : ''}" role="tab" onclick="renderChangesRevision(${i})">
+            ${i === 0 ? '<span class="ct-dot"></span>' : ''}<span>${r.tab_label}</span>
+          </button>`).join('')}
+      </div>
+      <div id="chg-hd" class="chg-hd"></div>
+      <div id="chg-list" class="chg-list"></div>
+    `;
+    renderChangesRevision(0);
   }
   document.getElementById('info-modal').classList.add('show');
 }
