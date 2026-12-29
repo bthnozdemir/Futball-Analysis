@@ -893,7 +893,7 @@
     border: 1px solid var(--line-strong); border-radius: var(--r-cell); background: var(--surface);
   }
   .budget-field input {
-    width: 68px; border: none; background: transparent; color: var(--ink);
+    width: 96px; border: none; background: transparent; color: var(--ink);
     font-size: var(--t-14); font-weight: 700; text-align: right; outline: none;
   }
   .budget-field span { font-size: var(--t-12); color: var(--muted); font-weight: 600; }
@@ -989,6 +989,16 @@
   .col-lock-btn .ms { font-size: 14px; }
   .col-lock-btn:hover { border-color: var(--home); color: var(--home); background: var(--home-tint); }
   .col-lock-btn.on { border-color: var(--home); background: var(--home); color: var(--ink-inverse); }
+  .col-pop-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    width: 22px; height: 22px; border-radius: var(--r-cell);
+    cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0;
+    transition: all .14s var(--ease);
+  }
+  .col-pop-btn .ms { font-size: 14px; }
+  .col-pop-btn:hover { border-color: var(--ink); background: var(--ink); color: var(--ink-inverse); }
+  .col-pop-btn:disabled { opacity: 0.32; cursor: not-allowed; pointer-events: none; }
+  .preset-btn.max-pct { border-color: var(--line-strong); font-weight: 700; }
   .th-col-acts { display: inline-flex; align-items: center; gap: 3px; }
   .mctab-lock { font-size: 12px; color: var(--home); vertical-align: -2px; margin-left: 2px; }
   .mctab.active .mctab-lock { color: var(--ink-inverse); }
@@ -1794,7 +1804,7 @@
       <div class="toto-bar">
         <div class="toto-bar-group">
           <div class="budget-field">
-            <input id="or-budget-input" type="number" min="4" max="2500" step="1" value="48" aria-label="Kolon Sayısı" onkeydown="if(event.key==='Enter') runORFromInput()" />
+            <input id="or-budget-input" type="number" min="1" max="14348907" step="1" value="48" aria-label="Kolon Sayısı" onkeydown="if(event.key==='Enter') runORFromInput()" />
             <span id="lbl-col-unit">Kolon</span>
           </div>
           <button class="btn btn-primary" onclick="runORFromInput()">Dağılım Hesapla</button>
@@ -1802,6 +1812,7 @@
             <button id="or-bm-exact" class="seg-btn" onclick="setORBudgetMode('exact', this)">Tam Kapasite</button>
             <button id="or-bm-fp" class="seg-btn active" onclick="setORBudgetMode('fp', this)">Verimli Nokta</button>
           </div>
+          <button id="btn-export-xlsx" class="btn btn-secondary" onclick="exportColumnPlanXLSX()" title="Tüm 15 maç tahminlerini ve A-E bloklarını Excel (.xlsx) dosyası olarak indir"><span class="ms" style="font-size:16px">download</span><span id="btn-export-xlsx-txt">Excel (.xlsx)</span></button>
           <button id="btn-clear-locks" class="btn btn-secondary btn-lock-clear" onclick="clearAllLocks()" style="display:none"><span class="ms" style="font-size:16px">lock_open</span><span id="btn-clear-locks-txt">Kilitleri Temizle</span></button>
           <button id="btn-reset-rec" class="btn btn-secondary" onclick="resetToRecommended()" style="display:none">Öneriye Dön</button>
         </div>
@@ -1809,11 +1820,11 @@
         <div class="preset-row">
           <button class="preset-btn" data-cols="24" onclick="setORBudget(240)">24</button>
           <button class="preset-btn active" data-cols="48" onclick="setORBudget(480)">48</button>
-          <button class="preset-btn" data-cols="72" onclick="setORBudget(720)">72</button>
           <button class="preset-btn" data-cols="100" onclick="setORBudget(1000)">100</button>
-          <button class="preset-btn" data-cols="150" onclick="setORBudget(1500)">150</button>
           <button class="preset-btn" data-cols="250" onclick="setORBudget(2500)">250</button>
           <button class="preset-btn" data-cols="500" onclick="setORBudget(5000)">500</button>
+          <button class="preset-btn" data-cols="5000" onclick="setORBudget(50000)">5.000</button>
+          <button class="preset-btn max-pct" data-cols="14348907" onclick="applyBudgetDirectly(143489070, true)" title="15 maçın tamamı 1-X-2 kapalı (%100 kapsama · 14.348.907 kolon)">%100</button>
         </div>
 
         <div class="seg">
@@ -2011,7 +2022,7 @@
     </div>
     <div style="display:flex;gap:8px;align-items:center">
       <div class="budget-field" style="flex:1;height:44px">
-        <input id="mob-budget-input" type="number" min="4" max="2500" step="1" value="48" style="width:100%" />
+        <input id="mob-budget-input" type="number" min="1" max="14348907" step="1" value="48" style="width:100%" />
         <span id="mob-col-unit">Kolon</span>
       </div>
       <button class="btn btn-primary" onclick="applyMobBudgetSheet()">Uygula</button>
@@ -2019,11 +2030,11 @@
     <div class="preset-row">
       <button class="preset-btn" data-cols="24" onclick="pickMobPreset(240)">24</button>
       <button class="preset-btn" data-cols="48" onclick="pickMobPreset(480)">48</button>
-      <button class="preset-btn" data-cols="72" onclick="pickMobPreset(720)">72</button>
       <button class="preset-btn" data-cols="100" onclick="pickMobPreset(1000)">100</button>
-      <button class="preset-btn" data-cols="150" onclick="pickMobPreset(1500)">150</button>
       <button class="preset-btn" data-cols="250" onclick="pickMobPreset(2500)">250</button>
       <button class="preset-btn" data-cols="500" onclick="pickMobPreset(5000)">500</button>
+      <button class="preset-btn" data-cols="5000" onclick="pickMobPreset(50000)">5.000</button>
+      <button class="preset-btn max-pct" data-cols="14348907" onclick="closeMobBudgetSheet();applyBudgetDirectly(143489070, true)">%100</button>
     </div>
     <div class="seg seg-fill">
       <button id="mob-bm-exact" class="seg-btn" onclick="pickMobBudgetMode('exact')">Tam Kapasite</button>
@@ -2245,6 +2256,7 @@ function applyStaticI18n() {
   setTxt('#mob-col-unit', L('Kolon', 'Cols'));
   setTxt('#or-bm-exact', L('Tam Kapasite', 'Full Capacity'));
   setTxt('#or-bm-fp', L('Verimli Nokta', 'Best Efficiency'));
+  setTxt('#btn-export-xlsx-txt', L('Excel (.xlsx)', 'Excel (.xlsx)'));
   setTxt('#btn-reset-rec', L('Öneriye Dön', 'Reset Suggested'));
   setTxt('#or-m-bal', L('Dengeli', 'Balanced'));
   setTxt('#or-m-ev', L('Ayrışmalı', 'Contrarian'));
@@ -4157,6 +4169,8 @@ function getLockStats() {
   return { lockedCount, lockedN1, lockedN2, lockedN3, lockedMult, freeCount: 15 - lockedCount };
 }
 
+const MAX_TOTO_COLS = 14348907; // 3^15 = %100 tam kapsama (15 macin tamami 1-X-2)
+
 function validTicketSizes(maxCols, ignoreLocks = false) {
   // Superset Lock Semantics ("En Az Kilitli"):
   // - Locked triples (n3) must stay triples: b >= lockedN3
@@ -4165,10 +4179,10 @@ function validTicketSizes(maxCols, ignoreLocks = false) {
   const ls = ignoreLocks ? { lockedN2: 0, lockedN3: 0 } : getLockStats();
   const minMulti = ls.lockedN2 + ls.lockedN3;
   const res = [];
-  for (let a = 0; a <= 12; a++) {
-    for (let b = ls.lockedN3; b <= 8; b++) {
+  for (let a = 0; a <= 15; a++) {
+    for (let b = ls.lockedN3; b <= 15 - a; b++) {
       if (a + b < minMulti || a + b > 15) continue;
-      const c = (1 << a) * Math.pow(3, b);
+      const c = Math.pow(2, a) * Math.pow(3, b);
       if (c >= 1 && c <= maxCols) res.push({ cols: c, n2: a, n3: b });
     }
   }
@@ -4824,7 +4838,11 @@ function evaluatePortfolioArray(tickets) {
 }
 
 function solveORPortfolio(budgetTL, mode, fastScan = false) {
-  const bCols = Math.max(4, Math.floor(budgetTL / 10));
+  const bCols = Math.max(1, Math.min(MAX_TOTO_COLS, Math.floor(budgetTL / 10)));
+  // Full 100% coverage shortcut (3^15 = 14,348,907 columns -> single full 1X2 block, zero duplicates!)
+  if (bCols >= MAX_TOTO_COLS) {
+    return [new Array(15).fill(7), null, null, null, null];
+  }
   const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
   const allParts = chooseORPartitions(bCols);
   const parts = fastScan ? allParts.slice(0, 2) : allParts;
@@ -4867,7 +4885,11 @@ function computeFPScore(st) {
 
 /* Scans real combinatorial breakpoints <= capTL to find the highest F/P coupon at or under user's price ceiling */
 function findBestValueUnderCap(capTL, mode) {
-  const milestones = [80, 120, 180, 240, 300, 360, 420, 480, 540, 600, 720, 810, 900, 1000, 1080, 1200, 1350, 1500, 1800, 2160, 2500, 3000, 3600, 4200, 5000, 7500, 10000, 15000];
+  const milestones = [
+    80, 120, 180, 240, 300, 360, 420, 480, 540, 600, 720, 810, 900, 1000, 1080, 1200,
+    1350, 1500, 1800, 2160, 2500, 3000, 3600, 4200, 5000, 7500, 10000, 15000, 25000,
+    50000, 100000, 250000, 500000, 1000000, 2500000, 5000000, 10000000, 25000000, 50000000, 100000000
+  ];
   const minFloor = Math.max(40, Math.floor((capTL * 0.48) / 10) * 10);
   let cands = milestones.filter(x => x >= minFloor && x < capTL);
   const mid75 = Math.floor((capTL * 0.75) / 10) * 10;
@@ -5033,7 +5055,7 @@ function setORBudget(tl) {
 
 function runORFromInput() {
   const v = parseInt(document.getElementById('or-budget-input').value, 10);
-  const cols = isNaN(v) ? 48 : Math.max(4, Math.min(2500, v));
+  const cols = isNaN(v) ? 48 : Math.max(1, Math.min(MAX_TOTO_COLS, v));
   OR_BUDGET_TL = cols * 10;
   document.getElementById('or-budget-input').value = cols;
   syncPresetButtons(OR_BUDGET_TL);
@@ -5261,6 +5283,8 @@ function renderCouponStudio() {
     <strong>${L(`${actLtr} Bloğu`, `Block ${actLtr}`)} · ${actCostStr}</strong>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn btn-secondary btn-sm ${actLocked ? 'btn-lock-clear' : ''}" onclick="toggleBlockLock(${MOB_ACTIVE_COL})" title="${L('Bu bloğa kilitli tahminlerini uygula veya serbest bırak', 'Toggle your locked picks on this block')}"><span class="ms" style="font-size:15px">${actLocked ? 'lock' : 'lock_open'}</span> ${actLocked ? L('Kilit Dahil', 'Locked') : L('Serbest', 'Free')}</button>
+      ${actPk ? `<button class="btn btn-secondary btn-sm" onclick="copyBlockText(${MOB_ACTIVE_COL})"><span class="ms" style="font-size:15px">content_copy</span> ${L('Kopyala', 'Copy')}</button>` : ''}
+      <button class="btn btn-secondary btn-sm" onclick="exportColumnPlanXLSX()"><span class="ms" style="font-size:15px">download</span> Excel</button>
       ${lockStats.lockedCount > 0 ? `<button class="btn btn-secondary btn-sm btn-lock-clear" onclick="clearAllLocks()">${L(`Kilitleri Aç (${lockStats.lockedCount})`, `Clear Locks (${lockStats.lockedCount})`)}</button>` : ''}
       ${MOB_ACTIVE_COL > 0 ? `<button class="btn btn-secondary btn-sm" onclick="copyFromPrevCol(${MOB_ACTIVE_COL})">${L(`${colLetters[MOB_ACTIVE_COL-1]}'den Taşı`, `Copy ${colLetters[MOB_ACTIVE_COL-1]}`)}</button>` : ''}
       <button class="btn btn-secondary btn-sm" onclick="toggleColumnActive(${MOB_ACTIVE_COL})">${actPk ? L('Bloğu Kapat', 'Close Block') : L('Bloğu Aç', 'Enable Block')}</button>
@@ -5322,6 +5346,9 @@ function renderCouponStudio() {
             <span class="th-col-name">${L(`${ltr} Bloğu`, `Block ${ltr}`)}</span>
             <span class="th-col-cost">${costTxt}</span>
             <div class="th-col-acts">
+              <button class="col-pop-btn" ${!pk ? 'disabled' : ''} onclick="openBlockFloatWindow(${c})" aria-label="${L(`${ltr} Bloğunu yan pencerede aç`, `Pop out Block ${ltr} window`)}" title="${L('Yan pencerede aç (kolon boyutunda · kolay işaretleme)', 'Open compact floating window (side-by-side marking)')}">
+                <span class="ms">content_copy</span>
+              </button>
               <button class="col-lock-btn ${bLck ? 'on' : ''}" onclick="toggleBlockLock(${c})" aria-label="${bLck ? L(`${ltr} Bloğundan kilitleri kaldır`, `Disable locks on Block ${ltr}`) : L(`${ltr} Bloğuna kilitlerini uygula`, `Apply locks to Block ${ltr}`)}" title="${bLck ? L('Kilitli tahminlerin bu blokta dahil (kaldırmak için tıkla)', 'Your locked picks are included in this block (click to unlock)') : L('Kilitli tahminlerini bu bloğa da dahil et', 'Include your locked picks in this block')}">
                 <span class="ms">${bLck ? 'lock' : 'lock_open'}</span>
               </button>
@@ -5407,6 +5434,394 @@ function renderCouponStudio() {
     noteEl.className = `tf-delta ${clsDiff >= 0 ? 'pos' : ''}`;
     noteEl.innerHTML = `<span class="ms">trending_up</span><span><span class="tf-delta-main">${clsDiff >= 0 ? '+' : ''}${fmtNum(clsDiff, 1)} ${L('puan 12+ avantajı', 'pp 12+ lift')}${relLift >= 3 ? (isEN() ? ` (${relLift}% higher)` : ` (%${relLift} daha yüksek)`) : ''}</span> · <span class="tf-delta-sub">${L('Tek blok dağılımı', 'Single-block baseline')} ${fmtPct(stats.classic12m, 1)} → ${fmtPct(stats.p12m, 1)}</span></span>`;
   }
+}
+
+/* ===== COLUMN PLANNER EXPORT: NATIVE .XLSX + ALWAYS-ON-TOP FLOATING MINI WINDOW ===== */
+function maskToPickStr(msk) {
+  if (!msk) return '-';
+  return ((msk & 1) ? '1' : '') + ((msk & 2) ? 'X' : '') + ((msk & 4) ? '2' : '');
+}
+
+function buildBlockPlainText(colIdx) {
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+  const pk = USER_TICKETS[colIdx];
+  if (!pk) return '';
+  const cols = ticketCostCols(pk);
+  const lines = [`ICTUS · ${letters[colIdx]} ${L('Bloğu', 'Block')} (${fmtCols(Math.max(0, cols))})`];
+  TOTO_ROWS.forEach((r, j) => {
+    const p = maskToPickStr(pk[j]);
+    lines.push(`${String(r.no).padStart(2, '0')}. ${p.padEnd(3, ' ')} | ${r.home} - ${r.away}`);
+  });
+  return lines.join('\n');
+}
+
+function showSimpleToast(msg) {
+  const t = document.getElementById('toast');
+  const m = document.getElementById('toast-msg');
+  const u = document.getElementById('toast-undo');
+  if (!t || !m) return;
+  m.textContent = msg;
+  if (u) u.style.display = 'none';
+  t.classList.add('show');
+  clearTimeout(window._simpleToastTimer);
+  window._simpleToastTimer = setTimeout(() => {
+    t.classList.remove('show');
+    if (u) u.style.display = '';
+  }, 2400);
+}
+
+function copyBlockText(colIdx) {
+  const txt = buildBlockPlainText(colIdx);
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showSimpleToast(L('Blok panoya kopyalandı', 'Block copied to clipboard'))).catch(() => {});
+  }
+}
+
+/* Zero-Dependency Native .xlsx Builder (CRC32 + STORED ZIP + valid OOXML with UTF-8 Turkish support!) */
+function _xlsxCrc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+  }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function _xlsxZip(entries) {
+  const enc = new TextEncoder();
+  const parts = [], centrals = [];
+  let offset = 0;
+  for (const [name, text] of entries) {
+    const nb = enc.encode(name);
+    const db = enc.encode(text);
+    const crc = _xlsxCrc32(db);
+    const lh = new Uint8Array(30 + nb.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(8, 0, true); // STORED
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, db.length, true);
+    lv.setUint32(22, db.length, true);
+    lv.setUint16(26, nb.length, true);
+    lh.set(nb, 30);
+    parts.push(lh, db);
+
+    const ch = new Uint8Array(46 + nb.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, db.length, true);
+    cv.setUint32(24, db.length, true);
+    cv.setUint16(28, nb.length, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nb, 46);
+    centrals.push(ch);
+    offset += lh.length + db.length;
+  }
+  const cdLen = centrals.reduce((a, b) => a + b.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdLen, true);
+  ev.setUint32(16, offset, true);
+  return new Blob([...parts, ...centrals, eocd], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function _xmlEsc(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function _colLetter(idx) {
+  let s = '', n = idx + 1;
+  while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+
+function exportColumnPlanXLSX() {
+  if (!TOTO_ROWS.length) return;
+  const stats = evaluatePortfolioArray(USER_TICKETS);
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+  const header = [
+    '#', L('Karşılaşma', 'Match'), L('Lig', 'League'),
+    'Model 1 (%)', 'Model X (%)', 'Model 2 (%)',
+    L('Toplum 1 (%)', 'Public 1 (%)'), L('Toplum X (%)', 'Public X (%)'), L('Toplum 2 (%)', 'Public 2 (%)'),
+    ...letters.map(l => L(`${l} Bloğu`, `Block ${l}`))
+  ];
+  const rows = [header];
+  TOTO_ROWS.forEach((r, j) => {
+    rows.push([
+      r.no, `${r.home} - ${r.away}`, r.lg,
+      Math.round(r.hyb[0]), Math.round(r.hyb[1]), Math.round(r.hyb[2]),
+      r.q[0], r.q[1], r.q[2],
+      ...letters.map((_, c) => USER_TICKETS[c] ? maskToPickStr(USER_TICKETS[c][j]) : '')
+    ]);
+  });
+  rows.push([]);
+  rows.push([
+    '', L('Blok Kolon Sayısı', 'Block Columns'), '', '', '', '', '', '', '',
+    ...letters.map((_, c) => {
+      const pk = USER_TICKETS[c];
+      if (!pk) return L('Kapalı', 'Off');
+      const cc = ticketCostCols(pk);
+      return cc > 0 ? cc : L('Eksik', 'Empty');
+    })
+  ]);
+  rows.push(['', L('Toplam Kolon', 'Total Columns'), colsFromTL(stats.usedTL), '', L('Tekil Kombinasyon', 'Unique Combos'), stats.unique]);
+  rows.push(['', L('12+ İhtimali (%)', '12+ Odds (%)'), Number(stats.p12m.toFixed(2)), '', L('13+ İhtimali (%)', '13+ Odds (%)'), Number(stats.p13m.toFixed(2))]);
+  rows.push(['', L('14+ İhtimali (%)', '14+ Odds (%)'), Number(stats.p14m.toFixed(2)), '', '15/15 (%)', Number(stats.p15pct.toFixed(3))]);
+  rows.push(['', L('Strateji Modu', 'Strategy Mode'), MODE_LABELS[OR_MODE], '', L('Kaynak', 'Source'), 'ICTUS Football']);
+
+  const colWidths = [5, 34, 8, 12, 12, 12, 13, 13, 13, 11, 11, 11, 11, 11];
+  const colsXml = '<cols>' + colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+  const sheetRowsXml = rows.map((row, rIdx) => {
+    if (!row.length) return `<row r="${rIdx + 1}"/>`;
+    const isHdr = rIdx === 0;
+    const isSum = rIdx >= 17;
+    const cellsXml = row.map((val, cIdx) => {
+      if (val === '' || val === null || val === undefined) return '';
+      const ref = `${_colLetter(cIdx)}${rIdx + 1}`;
+      const styleId = isHdr ? 1 : (isSum && cIdx === 1 ? 2 : (cIdx >= 9 && rIdx >= 1 && rIdx <= 15 ? 3 : 0));
+      if (typeof val === 'number' && isFinite(val)) {
+        return `<c r="${ref}" s="${styleId}"><v>${val}</v></c>`;
+      }
+      return `<c r="${ref}" t="inlineStr" s="${styleId}"><is><t>${_xmlEsc(val)}</t></is></c>`;
+    }).join('');
+    return `<row r="${rIdx + 1}">${cellsXml}</row>`;
+  }).join('');
+
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${colsXml}<sheetData>${sheetRowsXml}</sheetData></worksheet>`;
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="3">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF14201B"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="4">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF14201B"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF3F5F4"/></patternFill></fill>
+  </fills>
+  <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="4">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+  const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="ICTUS_Kolon_Plani" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const ctXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+
+  const blob = _xlsxZip([
+    ['[Content_Types].xml', ctXml],
+    ['_rels/.rels', rootRels],
+    ['xl/workbook.xml', wbXml],
+    ['xl/_rels/workbook.xml.rels', wbRels],
+    ['xl/styles.xml', stylesXml],
+    ['xl/worksheets/sheet1.xml', sheetXml],
+  ]);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ICTUS_Kolon_Plani_${colsFromTL(stats.usedTL)}kolon.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showSimpleToast(L('Excel (.xlsx) indirildi', 'Excel (.xlsx) downloaded'));
+}
+
+/* Desktop Column-Sized Floating Window (Chrome/Edge Always-On-Top Document PiP + Popup Fallback!) */
+let BLOCK_FLOAT_WIN = null;
+
+function _shortTeamFloat(name) {
+  const s = String(name || '');
+  const map = {
+    'Tottenham Hotspur': 'Tottenham', 'Brighton & Hove Albion': 'Brighton',
+    'Manchester City': 'Man City', 'Manchester United': 'Man Utd',
+    'Crystal Palace': 'C. Palace', 'AFC Bournemouth': 'Bournemouth',
+    'Newcastle United': 'Newcastle', 'Nottingham Forest': 'N. Forest',
+    'Wolverhampton Wanderers': 'Wolves', 'Queens Park Rangers': 'QPR',
+    'West Ham United': 'West Ham', 'Birmingham City': 'Birmingham',
+    'Coventry City': 'Coventry', 'Swansea City': 'Swansea',
+    'Cardiff City': 'Cardiff', 'Leeds United': 'Leeds',
+    'Hull City': 'Hull', 'Ipswich Town': 'Ipswich',
+  };
+  return map[s] || (s.length > 13 ? s.slice(0, 12) + '.' : s);
+}
+
+function _mountFloatWindow(win, initColIdx) {
+  const doc = win.document;
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+  const cBg = tok('--bg'), cSurf = tok('--surface'), cSub = tok('--surface-subtle');
+  const cInk = tok('--ink'), cInv = tok('--ink-inverse'), cMut = tok('--muted');
+  const cLine = tok('--line'), cGood = tok('--good'), cGoodT = tok('--good-tint');
+
+  doc.head.innerHTML = '';
+  doc.body.innerHTML = '';
+  const meta = doc.createElement('meta');
+  meta.setAttribute('charset', 'UTF-8');
+  doc.head.appendChild(meta);
+
+  const st = doc.createElement('style');
+  st.textContent = `
+    *{box-sizing:border-box;margin:0;padding:0;font-family:"Archivo",system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+    body{background:${cBg};color:${cInk};height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+    .hd{background:${cSurf};border-bottom:1px solid ${cLine};padding:8px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+    .hd-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .brand{font-size:13px;font-weight:700;letter-spacing:0.12em;display:flex;align-items:center;gap:6px}
+    .dot{width:8px;height:8px;border-radius:2px;background:${cInk}}
+    .copy-btn{border:1px solid ${cLine};background:${cSurf};color:${cInk};border-radius:4px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer}
+    .copy-btn:hover{border-color:${cInk};background:${cSub}}
+    .copy-btn.ok{background:${cGoodT};border-color:${cGood};color:${cGood}}
+    .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+    .tab{border:1px solid ${cLine};background:${cSub};color:${cMut};border-radius:4px;padding:4px 0;font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+    .tab.on{background:${cInk};color:${cInv};border-color:${cInk}}
+    .tab.off{opacity:0.35;cursor:not-allowed}
+    .list{flex:1;overflow-y:auto;background:${cSurf};padding:2px 0}
+    .row{display:grid;grid-template-columns:22px 1fr 96px;align-items:center;gap:6px;padding:5px 10px;border-bottom:1px solid ${cLine};cursor:pointer;transition:background .12s}
+    .row:last-child{border-bottom:none}
+    .row:hover{background:${cSub}}
+    .row.done{background:${cGoodT};opacity:0.65}
+    .rno{font-size:11px;font-weight:700;color:${cMut};text-align:right}
+    .row.done .rno{color:${cGood}}
+    .rname{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .row.done .rname{text-decoration:line-through;color:${cMut}}
+    .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+    .pk{height:24px;border-radius:4px;border:1px solid ${cLine};background:${cSurf};color:${cMut};font-size:12px;font-weight:700;display:grid;place-items:center}
+    .pk.on{background:${cInk};color:${cInv};border-color:${cInk}}
+    .ft{background:${cSurf};border-top:1px solid ${cLine};padding:7px 10px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:${cMut};flex-shrink:0}
+    .ft b{color:${cInk};font-size:12px}
+    .rst{border:1px solid ${cLine};background:${cSurf};color:${cMut};border-radius:4px;padding:3px 7px;font-size:11px;font-weight:600;cursor:pointer}
+    .rst:hover{color:${cInk};border-color:${cInk}}
+  `;
+  doc.head.appendChild(st);
+
+  doc.body.innerHTML = `
+    <div class="hd">
+      <div class="hd-top">
+        <div class="brand"><span class="dot"></span><span id="f-title"></span></div>
+        <button id="f-copy" class="copy-btn">${L('Metin Kopyala', 'Copy Text')}</button>
+      </div>
+      <div id="f-tabs" class="tabs"></div>
+    </div>
+    <div id="f-list" class="list"></div>
+    <div class="ft">
+      <span id="f-meta"></span>
+      <button id="f-rst" class="rst">${L('Tikleri Temizle', 'Reset Ticks')}</button>
+    </div>
+  `;
+
+  let cur = initColIdx;
+  const doneMap = {};
+
+  function renderFloat() {
+    const pk = USER_TICKETS[cur];
+    const ltr = letters[cur];
+    const colsFmt = pk ? fmtCols(Math.max(0, ticketCostCols(pk))) : L('Kapalı', 'Off');
+    doc.title = `ICTUS · ${ltr} ${L('Bloğu', 'Block')}`;
+    doc.getElementById('f-title').textContent = `ICTUS · ${ltr} ${L('Bloğu', 'Block')}`;
+    const tabsEl = doc.getElementById('f-tabs');
+    tabsEl.innerHTML = letters.map((l, idx) => {
+      const act = Boolean(USER_TICKETS[idx]);
+      return `<button class="tab ${idx === cur ? 'on' : ''} ${!act ? 'off' : ''}" data-i="${idx}" ${!act ? 'disabled' : ''}>${l}</button>`;
+    }).join('');
+    tabsEl.querySelectorAll('.tab').forEach(btn => {
+      btn.onclick = () => { cur = Number(btn.dataset.i); renderFloat(); };
+    });
+
+    const dSet = doneMap[cur] || (doneMap[cur] = new Set());
+    const listEl = doc.getElementById('f-list');
+    listEl.innerHTML = TOTO_ROWS.map((r, j) => {
+      const m = pk ? pk[j] : 0;
+      const dn = dSet.has(r.no);
+      const lbl = `${_shortTeamFloat(r.home)} - ${_shortTeamFloat(r.away)}`;
+      return `<div class="row ${dn ? 'done' : ''}" data-no="${r.no}" title="${r.home} - ${r.away}">
+        <span class="rno">${dn ? '✓' : r.no}</span>
+        <span class="rname">${lbl}</span>
+        <div class="picks">
+          <span class="pk ${(m & 1) ? 'on' : ''}">1</span>
+          <span class="pk ${(m & 2) ? 'on' : ''}">X</span>
+          <span class="pk ${(m & 4) ? 'on' : ''}">2</span>
+        </div>
+      </div>`;
+    }).join('');
+    listEl.querySelectorAll('.row').forEach(el => {
+      el.onclick = () => {
+        const no = Number(el.dataset.no);
+        if (dSet.has(no)) dSet.delete(no); else dSet.add(no);
+        renderFloat();
+      };
+    });
+    doc.getElementById('f-meta').innerHTML = `<b>${colsFmt}</b> · ${dSet.size}/15`;
+  }
+
+  doc.getElementById('f-copy').onclick = () => {
+    const txt = buildBlockPlainText(cur);
+    const btn = doc.getElementById('f-copy');
+    const cp = (win.navigator && win.navigator.clipboard) || navigator.clipboard;
+    if (cp && cp.writeText && txt) {
+      cp.writeText(txt).then(() => {
+        btn.classList.add('ok');
+        btn.textContent = L('Kopyalandı ✓', 'Copied ✓');
+        setTimeout(() => { btn.classList.remove('ok'); btn.textContent = L('Metin Kopyala', 'Copy Text'); }, 1600);
+      }).catch(() => {});
+    }
+  };
+  doc.getElementById('f-rst').onclick = () => { doneMap[cur] = new Set(); renderFloat(); };
+  renderFloat();
+}
+
+async function openBlockFloatWindow(colIdx) {
+  if (!USER_TICKETS[colIdx]) return;
+
+  // 1) Preferred on Chrome/Edge Desktop: Native Always-On-Top Document Picture-in-Picture Window!
+  if ('documentPictureInPicture' in window) {
+    try {
+      if (window.documentPictureInPicture.window) {
+        window.documentPictureInPicture.window.close();
+      }
+      const pipWin = await window.documentPictureInPicture.requestWindow({ width: 326, height: 675 });
+      _mountFloatWindow(pipWin, colIdx);
+      BLOCK_FLOAT_WIN = pipWin;
+      showSimpleToast(L('Kolon üstte kalan yan pencerede açıldı', 'Block opened in always-on-top mini window'));
+      return;
+    } catch (_) {
+      // Fall back cleanly to standard column-sized popup window
+    }
+  }
+
+  // 2) Universal Fallback: Sleek column-sized standalone popup window
+  const left = Math.max(20, (window.screenX || 0) + window.outerWidth - 350);
+  const top = Math.max(20, (window.screenY || 0) + 40);
+  const win = window.open('', 'ictus_col_float', `popup=yes,width=332,height=700,left=${left},top=${top},resizable=yes,scrollbars=yes`);
+  if (!win) {
+    copyBlockText(colIdx);
+    showSimpleToast(L('Açılır pencere engellendi · blok metin olarak kopyalandı', 'Popup blocked · block copied as text'));
+    return;
+  }
+  _mountFloatWindow(win, colIdx);
+  win.focus();
+  BLOCK_FLOAT_WIN = win;
 }
 
 /* ===== CANLI MAÇ COCKPIT (TODAY ONLY · SMART POLLING ONLY WHEN LIVE · FULL STADIUM + ALL MARKETS) ===== */
