@@ -971,6 +971,18 @@
     cursor: pointer; display: inline-grid; place-items: center;
   }
   .col-x-btn:hover { background: var(--surface-active); color: var(--ink); }
+  .col-lock-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    width: 22px; height: 22px; border-radius: var(--r-cell);
+    cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0;
+    transition: background-color .14s var(--ease), color .14s var(--ease), border-color .14s var(--ease);
+  }
+  .col-lock-btn .ms { font-size: 14px; }
+  .col-lock-btn:hover { border-color: var(--home); color: var(--home); background: var(--home-tint); }
+  .col-lock-btn.on { border-color: var(--home); background: var(--home); color: var(--ink-inverse); }
+  .th-col-acts { display: inline-flex; align-items: center; gap: 3px; }
+  .mctab-lock { font-size: 12px; color: var(--home); vertical-align: -2px; margin-left: 2px; }
+  .mctab.active .mctab-lock { color: var(--ink-inverse); }
 
   .tri-nums { display: inline-grid; grid-template-columns: repeat(3, 28px); gap: 2px; font-size: var(--t-12); color: var(--muted); }
   .tri-nums .hi { font-weight: 700; color: var(--ink); }
@@ -3943,6 +3955,7 @@ let FP_REPORT = null;
 let STEP_UP_TIP = null;
 let MOB_ACTIVE_COL = 0;
 let USER_LOCKS = new Array(15).fill(0);
+let BLOCK_USE_LOCKS = [true, false, false, false, false]; // Per-block lock toggle (A locked by default, user can toggle A..E!)
 let LOCK_MIN_WARN_TL = 0;
 let LOCK_DEBOUNCE_TIMER = null;
 
@@ -4025,47 +4038,119 @@ function buildFreeBlockPartitions(remCols, maxBlocks = 4) {
     .map(x => x.part);
 }
 
+/* Partition helper for up to maxBlocks LOCKED (superset-valid) blocks summing <= budgetCols */
+function buildLockedBlockPartitions(budgetCols, maxBlocks) {
+  const ls = getLockStats();
+  const minOne = ls.lockedMult;
+  if (budgetCols < minOne || maxBlocks < 1) return [];
+  const lockSizes = validTicketSizes(budgetCols, false);
+  const minSpec = lockSizes.filter(s => s.cols === minOne)[0] || { cols: minOne, n2: ls.lockedN2, n3: ls.lockedN3 };
+  const fitCount = Math.min(maxBlocks, Math.floor(budgetCols / minOne));
+  const out = [];
+  const seen = new Set();
+  const pushArr = (arr) => {
+    if (!arr.length || arr.length > maxBlocks) return;
+    const used = arr.reduce((a, b) => a + b.cols, 0);
+    if (used > budgetCols) return;
+    const sorted = arr.slice().sort((a, b) => b.cols - a.cols);
+    const key = sorted.map(x => `${x.cols}:${x.n2}:${x.n3}`).join(',');
+    if (!seen.has(key)) { seen.add(key); out.push({ part: sorted, used }); }
+  };
+
+  if (fitCount === 1) {
+    pushArr([minSpec]);
+    for (const mult of [1.5, 2.0, 3.0]) {
+      const sp = lockSizes.find(s => s.cols <= Math.floor(Math.min(budgetCols, minOne * mult)) && s.cols > minOne);
+      if (sp) pushArr([sp]);
+    }
+    const maxSp = lockSizes[0];
+    if (maxSp && maxSp.cols > minOne) pushArr([maxSp]);
+  } else {
+    // 1) Compact baseline: all fitCount locked blocks at minSpec
+    pushArr(Array.from({ length: fitCount }, () => minSpec));
+    // 2) Expand block #0 while keeping remaining (fitCount-1) locked blocks at minSpec
+    const maxFirst = budgetCols - (fitCount - 1) * minOne;
+    for (const tgt of [Math.round(minOne * 1.5), minOne * 2, maxFirst]) {
+      const cap = Math.min(maxFirst, tgt);
+      const sp = lockSizes.find(s => s.cols <= cap && s.cols > minOne);
+      if (sp) pushArr([sp, ...Array.from({ length: fitCount - 1 }, () => minSpec)]);
+    }
+    // 3) Balanced multi-locked fill across fitCount blocks
+    for (const f1 of [0.46, 0.36]) {
+      const remMin = (fitCount - 1) * minOne;
+      const a1 = lockSizes.find(s => s.cols <= Math.max(minOne, Math.min(budgetCols - remMin, Math.floor(budgetCols * f1))) && s.cols >= minOne);
+      if (!a1) continue;
+      const arr = [a1];
+      let r = budgetCols - a1.cols;
+      for (let k = 1; k < fitCount; k++) {
+        const reserve = (fitCount - 1 - k) * minOne;
+        const maxHere = r - reserve;
+        const sp = lockSizes.find(s => s.cols <= Math.min(arr[arr.length - 1].cols, maxHere) && s.cols >= minOne)
+                || lockSizes.find(s => s.cols <= maxHere && s.cols >= minOne)
+                || minSpec;
+        arr.push(sp);
+        r -= sp.cols;
+      }
+      pushArr(arr);
+    }
+  }
+  return out
+    .sort((a, b) => (b.part.length - a.part.length) || (b.used - a.used))
+    .slice(0, 3)
+    .map(x => x.part);
+}
+
 function chooseORPartitions(budgetCols) {
   const ls = getLockStats();
-  const hasLocks = ls.lockedCount > 0;
+  const lockedSlots = [];
+  const freeSlots = [];
+  for (let c = 0; c < 5; c++) {
+    if (BLOCK_USE_LOCKS[c]) lockedSlots.push(c);
+    else freeSlots.push(c);
+  }
+  const activeLocks = ls.lockedCount > 0 && lockedSlots.length > 0;
   const minOne = ls.lockedMult;
-  const effBudget = Math.max(budgetCols, minOne);
+  const effBudget = Math.max(budgetCols, activeLocks ? minOne : 4);
   const cands = [];
 
-  // LOCKED MODE: A Block = User's Locked Anchor (exact minOne OR smartly expanded superset!)
-  //              B, C, D, E Blocks = Up to 4 FREE complementary blocks using remaining (effBudget - A.cols)!
-  if (hasLocks) {
-    const lockSizes = validTicketSizes(effBudget, false);
-    const minASpec = lockSizes.filter(s => s.cols === minOne)[0] || { cols: minOne, n2: ls.lockedN2, n3: ls.lockedN3 };
-    const aOpts = [minASpec];
-    // Try expanding A Block (e.g. adding 1 extra option on a locked/unlocked match: ~1.5x, ~2x, or natural ~35%-55% anchor)
-    const expTargets = [
-      Math.round(minOne * 1.5),
-      minOne * 2,
-      Math.floor(effBudget * 0.38),
-      Math.floor(effBudget * 0.54),
-    ];
-    for (const tgt of expTargets) {
-      if (tgt <= minOne || tgt > Math.floor(effBudget * 0.75)) continue;
-      const sp = lockSizes.find(s => s.cols <= tgt && s.cols > minOne);
-      if (sp && !aOpts.some(x => x.cols === sp.cols && x.n2 === sp.n2 && x.n3 === sp.n3)) aOpts.push(sp);
+  // LOCKED MODE: Each block with BLOCK_USE_LOCKS[c]=true honors USER_LOCKS (superset);
+  //              all other blocks (BLOCK_USE_LOCKS[c]=false) are 100% FREE complementary blocks!
+  if (activeLocks) {
+    const kL = lockedSlots.length;
+    const kF = freeSlots.length;
+    const fitL = Math.min(kL, Math.floor(effBudget / minOne));
+    const minNeededL = fitL * minOne;
+    const allocBudgets = [];
+    if (kF === 0) {
+      allocBudgets.push(effBudget);
+    } else {
+      allocBudgets.push(minNeededL);
+      const t1 = Math.min(Math.floor(effBudget * 0.72), Math.round(minNeededL * 1.5));
+      const t2 = Math.min(Math.floor(effBudget * 0.76), minNeededL * 2);
+      const t3 = Math.floor(effBudget * Math.min(0.75, 0.25 + 0.16 * fitL));
+      for (const t of [t1, t2, t3]) {
+        if (t > minNeededL && t <= effBudget - 1) allocBudgets.push(t);
+      }
     }
+    const uniqAlloc = Array.from(new Set(allocBudgets));
     const seen = new Set();
-    for (const aSp of aOpts.slice(0, 4)) {
-      const rem = effBudget - aSp.cols;
-      if (rem < 1) {
-        const key = `${aSp.cols}:${aSp.n2}:${aSp.n3}`;
-        if (!seen.has(key)) { seen.add(key); cands.push({ part: [aSp], used: aSp.cols }); }
-      } else {
-        for (const freeRest of buildFreeBlockPartitions(rem, 4)) {
-          const full = [aSp, ...freeRest];
-          const used = full.reduce((a, b) => a + b.cols, 0);
-          const key = full.map(x => `${x.cols}:${x.n2}:${x.n3}`).join(',');
-          if (!seen.has(key)) { seen.add(key); cands.push({ part: full, used }); }
+    for (const bL of uniqAlloc) {
+      const lParts = buildLockedBlockPartitions(bL, fitL);
+      for (const lp of lParts) {
+        const usedL = lp.reduce((a, b) => a + b.cols, 0);
+        const remF = effBudget - usedL;
+        const fParts = (kF > 0 && remF >= 1) ? buildFreeBlockPartitions(remF, kF) : [[]];
+        for (const fp of fParts) {
+          const entries = [];
+          for (let i = 0; i < lp.length; i++) entries.push({ slot: lockedSlots[i], spec: lp[i], locked: true });
+          for (let i = 0; i < fp.length; i++) entries.push({ slot: freeSlots[i], spec: fp[i], locked: false });
+          const used = entries.reduce((a, b) => a + b.spec.cols, 0);
+          const key = entries.map(e => `${e.slot}:${e.locked?1:0}:${e.spec.cols}:${e.spec.n2}:${e.spec.n3}`).join(',');
+          if (!seen.has(key)) { seen.add(key); cands.push({ entries, used }); }
         }
       }
     }
-    return cands.sort((a, b) => (b.part.length - a.part.length) || (b.used - a.used)).slice(0, 5);
+    return cands.sort((a, b) => (b.entries.length - a.entries.length) || (b.used - a.used)).slice(0, 6);
   }
 
   // UNLOCKED MODE: Proven 5-Block Orthogonal Max-Coverage Partitions
@@ -4073,7 +4158,8 @@ function chooseORPartitions(budgetCols) {
   const addPart = (part) => {
     const used = part.reduce((a, b) => a + b.cols, 0);
     if (used >= effBudget * 0.90 && used <= effBudget && part.length <= 5) {
-      cands.push({ part: part.slice().sort((a, b) => b.cols - a.cols), used });
+      const sorted = part.slice().sort((a, b) => b.cols - a.cols);
+      cands.push({ entries: sorted.map((spec, idx) => ({ slot: idx, spec, locked: false })), used });
     }
   };
   if (budgetCols === 24) {
@@ -4105,16 +4191,16 @@ function chooseORPartitions(budgetCols) {
     addPart([{cols:162,n2:1,n3:4},{cols:108,n2:2,n3:3},{cols:96,n2:5,n3:1},{cols:72,n2:3,n3:2},{cols:54,n2:1,n3:3}]);
   }
 
-  // General 5-column balanced covering generator (lock-compatible!)
+  // General 5-block balanced covering generator (unlocked)
   for (const f1 of [0.54, 0.44, 0.34, 0.72]) {
-    const a1 = sizes.find(s => s.cols <= Math.max(minOne, Math.floor(effBudget * f1)) && s.cols >= minOne);
+    const a1 = sizes.find(s => s.cols <= Math.max(1, Math.floor(effBudget * f1)));
     if (!a1) continue;
     const arr = [a1];
     let r = effBudget - a1.cols;
     for (const frac of [0.42, 0.48, 0.62, 1.0]) {
-      if (r < minOne || arr.length >= 5) break;
-      const cap = Math.min(arr[arr.length - 1].cols, Math.max(minOne, Math.floor(r * frac)));
-      const nxt = sizes.find(s => s.cols <= cap && s.cols >= minOne) || sizes.find(s => s.cols <= r && s.cols >= minOne);
+      if (r < 1 || arr.length >= 5) break;
+      const cap = Math.min(arr[arr.length - 1].cols, Math.max(1, Math.floor(r * frac)));
+      const nxt = sizes.find(s => s.cols <= cap) || sizes.find(s => s.cols <= r);
       if (!nxt) break;
       arr.push(nxt);
       r -= nxt.cols;
@@ -4123,21 +4209,21 @@ function chooseORPartitions(budgetCols) {
   }
   if (!cands.length) {
     const out = []; let r = effBudget;
-    for (let k = 0; k < 5 && r >= minOne; k++) {
-      const s = sizes.find(x => x.cols <= r && x.cols >= minOne);
+    for (let k = 0; k < 5 && r >= 1; k++) {
+      const s = sizes.find(x => x.cols <= r);
       if (!s) break;
       out.push(s); r -= s.cols;
     }
-    if (!out.length) out.push({ cols: minOne, n2: ls.lockedN2, n3: ls.lockedN3 });
-    cands.push({ part: out, used: out.reduce((a, b) => a + b.cols, 0) });
+    if (!out.length) out.push({ cols: 1, n2: 0, n3: 0 });
+    cands.push({ entries: out.map((spec, idx) => ({ slot: idx, spec, locked: false })), used: out.reduce((a, b) => a + b.cols, 0) });
   }
 
   const seen = new Set(), uniq = [];
   for (const c of cands) {
-    const key = c.part.map(x => `${x.cols}:${x.n2}:${x.n3}`).join(',');
+    const key = c.entries.map(e => `${e.slot}:${e.spec.cols}:${e.spec.n2}:${e.spec.n3}`).join(',');
     if (!seen.has(key)) { seen.add(key); uniq.push(c); }
   }
-  return uniq.sort((a, b) => (b.part.length - a.part.length) || (b.used - a.used)).slice(0, 4);
+  return uniq.sort((a, b) => (b.entries.length - a.entries.length) || (b.used - a.used)).slice(0, 4);
 }
 
 function buildORSimulations() {
@@ -4321,7 +4407,7 @@ function getModeWeights(mode) {
   return { w12: 3.2, w13: 1.8, w14: 4.5, w15: 45.0, wEV: 0.05 };
 }
 
-function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, mode, ticketIdx) {
+function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, mode, ticketIdx, honorLocks = false) {
   const { w12, w13, w14, w15, wEV } = getModeWeights(mode);
   const invN = 1.0 / OR_NSIM;
 
@@ -4336,7 +4422,7 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
     return wEV * b * 0.05;
   };
 
-  // Complementary Blocks (B..E): 100% FREE (honorLocks=false) to cover UNCOVERED 9..11 near-miss failure clusters of Block A!
+  // Target UNCOVERED 9..11 near-miss failure clusters (honoring locks ONLY if this block has lock enabled!)
   const cands = [];
   for (const [w11, w10, w9] of [[9.0, 4.5, 1.5], [12.0, 3.0, 0.5]]) {
     const empP = Array.from({ length: 15 }, () => [1e-4, 1e-4, 1e-4]);
@@ -4350,13 +4436,13 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
       }
     }
     const empR = empP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
-    cands.push(optimizeSingleAnchor(spec, empR, empP, false));
+    cands.push(optimizeSingleAnchor(spec, empR, empP, honorLocks));
   }
 
-  // Orthogonal shock-hedge branch: flip a fragile single in Block A (including hedging user's riskiest singles in B..E!)
+  // Orthogonal shock-hedge branch: flip a fragile single in anchor (skipping locked matches if honorLocks=true)
   const anchor = existingTickets[0];
   const singleJs = [];
-  for (let j = 0; j < 15; j++) if (popcnt3(anchor[j]) === 1) singleJs.push(j);
+  for (let j = 0; j < 15; j++) if ((!honorLocks || USER_LOCKS[j] === 0) && popcnt3(anchor[j]) === 1) singleJs.push(j);
   singleJs.sort((a, b) => {
     const missA = 100 - maskProb(TOTO_ROWS[a].hyb, anchor[a]) * 100;
     const missB = 100 - maskProb(TOTO_ROWS[b].hyb, anchor[b]) * 100;
@@ -4367,8 +4453,8 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
     const altO = ranked[fj].find(o => !(anchor[fj] & (1 << o))) ?? ranked[fj][1];
     const modP = TOTO_ROWS.map((r, j) => j === fj ? [0.001, 0.001, 0.001].map((_, o) => o === altO ? 99.9 : 0.05) : r.hyb);
     const modR = modP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
-    const t = optimizeSingleAnchor(spec, modR, modP, false);
-    t[fj] = (1 << altO);
+    const t = optimizeSingleAnchor(spec, modR, modP, honorLocks);
+    if (!honorLocks || USER_LOCKS[fj] === 0) t[fj] = (1 << altO);
     cands.push(t);
   }
 
@@ -4388,8 +4474,8 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
   return best;
 }
 
-/* Joint Coordinate-Ascent Refinement across ALL active tickets with EXACT P(15/15) + strict cost preservation */
-function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2) {
+/* Joint Coordinate-Ascent Refinement across ALL active tickets with EXACT P(15/15) + per-block lock enforcement */
+function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2, blockLocksArr = null) {
   const K = tickets.length;
   const { w12, w13, w14, w15, wEV } = getModeWeights(mode);
   const invN = 1.0 / OR_NSIM;
@@ -4432,9 +4518,10 @@ function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2) {
       const tk = cur[k], hk = hitsArr[k];
       let curSc = evalObj(otherMax, hk);
 
-      // Move 1: Flip pick within same popcount (1->1 or 2->2). Block 0 (A) strictly preserves superset locks; B..E are free!
+      const useLck = blockLocksArr ? Boolean(blockLocksArr[k]) : (k === 0);
+      // Move 1: Flip pick within same popcount (1->1 or 2->2), strictly honoring superset locks on locked blocks!
       for (let j = 0; j < 15; j++) {
-        const lck = (k === 0) ? USER_LOCKS[j] : 0;
+        const lck = useLck ? USER_LOCKS[j] : 0;
         const pc = popcnt3(tk[j]); if (pc === 3) continue;
         if (lck > 0 && popcnt3(lck) >= pc) continue; // Cannot change without dropping a locked pick
         const oldM = tk[j], off = j * OR_NSIM;
@@ -4458,10 +4545,10 @@ function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2) {
         }
       }
 
-      // Move 2: Strictly cost-invariant Double/Triple swap (Block A preserves superset locks; B..E are completely free!)
+      // Move 2: Strictly cost-invariant Double/Triple swap (honors superset locks on locked blocks, free on unlocked!)
       for (let j1 = 0; j1 < 15; j1++) {
         const pc1 = popcnt3(tk[j1]); if (pc1 < 2) continue;
-        const lck1 = (k === 0) ? USER_LOCKS[j1] : 0, lpc1 = popcnt3(lck1);
+        const lck1 = useLck ? USER_LOCKS[j1] : 0, lpc1 = popcnt3(lck1);
         if (lpc1 >= pc1) continue; // Cannot shrink j1 below its locked pick count
         const old1 = tk[j1], off1 = j1 * OR_NSIM;
         let swapped = false;
@@ -4470,7 +4557,7 @@ function refinePortfolioOR(tickets, ranked, mode, maxPasses = 2) {
           const pc2 = popcnt3(tk[j2]);
           if (pc2 >= pc1) continue; // Only swap larger (pc1) with smaller (pc2): 3<->1, 2<->1, or 3<->2
           if (lpc1 > pc2) continue; // j1 shrinking to pc2 must still fit lck1!
-          const lck2 = (k === 0) ? USER_LOCKS[j2] : 0;
+          const lck2 = useLck ? USER_LOCKS[j2] : 0;
           const old2 = tk[j2], off2 = j2 * OR_NSIM;
           const nm1 = pc2 === 1
             ? (lck1 > 0 ? lck1 : (1 << ranked[j1][0]))
@@ -4562,24 +4649,30 @@ function solveORPortfolio(budgetTL, mode, fastScan = false) {
   const runForMode = (mMode) => {
     let bestRes = null;
     for (const cand of parts) {
+      const entries = cand.entries;
       const tickets = [];
+      const locksArr = entries.map(e => e.locked);
       let maxM = new Uint8Array(OR_NSIM), maxH = new Uint8Array(OR_NSIM);
-      for (let idx = 0; idx < cand.part.length; idx++) {
-        const spec = cand.part[idx];
-        const pk = idx === 0 ? optimizeSingleAnchor(spec, ranked) : optimizeNextTicket(spec, maxM, maxH, tickets, ranked, mMode, idx);
+      for (let idx = 0; idx < entries.length; idx++) {
+        const ent = entries[idx];
+        const pk = idx === 0
+          ? optimizeSingleAnchor(ent.spec, ranked, null, ent.locked)
+          : optimizeNextTicket(ent.spec, maxM, maxH, tickets, ranked, mMode, idx, ent.locked);
         tickets.push(pk);
         const hm = evalHits(OR_SIM_MKT, pk), hh = evalHits(OR_SIM_HYB, pk);
         for (let i = 0; i < OR_NSIM; i++) { if (hm[i] > maxM[i]) maxM[i] = hm[i]; if (hh[i] > maxH[i]) maxH[i] = hh[i]; }
       }
-      const refined = refinePortfolioOR(tickets, ranked, mMode, fastScan ? 1 : 2);
-      if (!bestRes || refined.obj > bestRes.obj) bestRes = refined;
+      const refined = refinePortfolioOR(tickets, ranked, mMode, fastScan ? 1 : 2, locksArr);
+      if (!bestRes || refined.obj > bestRes.obj) bestRes = { tickets: refined.tickets, obj: refined.obj, entries };
     }
     return bestRes;
   };
 
   const bestRes = runForMode(mode);
   const padded = [null, null, null, null, null];
-  bestRes.tickets.slice(0, 5).forEach((t, i) => { padded[i] = t.slice(); });
+  bestRes.entries.forEach((ent, i) => {
+    if (bestRes.tickets[i]) padded[ent.slot] = bestRes.tickets[i].slice();
+  });
   return padded;
 }
 
@@ -4773,7 +4866,8 @@ function generateRecommendedCoupon() {
   FP_REPORT = null;
   STEP_UP_TIP = null;
   const ls = getLockStats();
-  const minOneTL = ls.lockedMult * 10;
+  const hasLockedBlocks = ls.lockedCount > 0 && BLOCK_USE_LOCKS.some(Boolean);
+  const minOneTL = hasLockedBlocks ? (ls.lockedMult * 10) : 0;
   LOCK_MIN_WARN_TL = (minOneTL > OR_BUDGET_TL) ? minOneTL : 0;
   if (OR_BUDGET_MODE === 'fp' && LOCK_MIN_WARN_TL === 0) {
     const fp = findBestValueUnderCap(OR_BUDGET_TL, OR_MODE);
@@ -4788,6 +4882,27 @@ function generateRecommendedCoupon() {
   STEP_UP_TIP = LOCK_MIN_WARN_TL === 0 ? findSmallStepUpgrade(REC_STATS.usedTL, REC_STATS, OR_MODE) : null;
   MOB_ACTIVE_COL = 0;
   renderCouponStudio();
+}
+
+function toggleBlockLock(colIdx) {
+  BLOCK_USE_LOCKS[colIdx] = !BLOCK_USE_LOCKS[colIdx];
+  const colLetters = ['A', 'B', 'C', 'D', 'E'];
+  const ls = getLockStats();
+  if (ls.lockedCount === 0) {
+    renderCouponStudio();
+    showToast(BLOCK_USE_LOCKS[colIdx]
+      ? L(`${colLetters[colIdx]} Bloğu kilitleri alacak şekilde açıldı`, `Block ${colLetters[colIdx]} set to include locked picks`)
+      : L(`${colLetters[colIdx]} Bloğu serbest bırakıldı`, `Block ${colLetters[colIdx]} set to free mode`));
+    return;
+  }
+  const activeNames = colLetters.filter((_, i) => BLOCK_USE_LOCKS[i]).join(', ');
+  const title = activeNames
+    ? L(`Kilitli Bloklar: ${activeNames}`, `Locked Blocks: ${activeNames}`)
+    : L('Tüm Bloklar Serbest Bırakıldı', 'All Blocks Unlocked');
+  const sub = activeNames
+    ? L(`${activeNames} bloklarında kilitlerin korunuyor; kalan bloklar serbestçe optimize ediliyor`, `Keeping your locks in ${activeNames}; remaining blocks optimize freely`)
+    : L('5 blok tamamen serbest optimize ediliyor', 'Optimizing all 5 blocks freely');
+  runWithCalcOverlay(title, sub, () => generateRecommendedCoupon());
 }
 
 function toggleUserLock(matchIdx, bit) {
@@ -4952,15 +5067,18 @@ function renderCouponStudio() {
   document.getElementById('mob-col-tabs').innerHTML = colLetters.map((ltr, c) => {
     const pk = USER_TICKETS[c], cols = ticketCostCols(pk);
     const lbl = !pk ? L('Kapalı', 'Off') : (cols < 0 ? L('Eksik', 'Empty') : fmtCols(cols));
-    return `<button class="mctab ${c === MOB_ACTIVE_COL ? 'active' : ''} ${!pk ? 'off' : ''}" onclick="selectMobCol(${c})"><b>${ltr}</b><span>${lbl}</span></button>`;
+    const lckIco = BLOCK_USE_LOCKS[c] ? '<span class="ms mctab-lock">lock</span>' : '';
+    return `<button class="mctab ${c === MOB_ACTIVE_COL ? 'active' : ''} ${!pk ? 'off' : ''}" onclick="selectMobCol(${c})"><b>${ltr}${lckIco}</b><span>${lbl}</span></button>`;
   }).join('');
 
   const actPk = USER_TICKETS[MOB_ACTIVE_COL], actRec = REC_TICKETS[MOB_ACTIVE_COL];
   const actCols = ticketCostCols(actPk), actLtr = colLetters[MOB_ACTIVE_COL];
   const actCostStr = !actPk ? L('Kapalı', 'Off') : (actCols < 0 ? L('Boş maç var', 'Incomplete') : fmtCols(actCols));
+  const actLocked = BLOCK_USE_LOCKS[MOB_ACTIVE_COL];
   document.getElementById('mob-col-bar').innerHTML = `
     <strong>${L(`${actLtr} Bloğu`, `Block ${actLtr}`)} · ${actCostStr}</strong>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm ${actLocked ? 'btn-lock-clear' : ''}" onclick="toggleBlockLock(${MOB_ACTIVE_COL})" title="${L('Bu bloğa kilitli tahminlerini uygula veya serbest bırak', 'Toggle your locked picks on this block')}"><span class="ms" style="font-size:15px">${actLocked ? 'lock' : 'lock_open'}</span> ${actLocked ? L('Kilit Dahil', 'Locked') : L('Serbest', 'Free')}</button>
       ${lockStats.lockedCount > 0 ? `<button class="btn btn-secondary btn-sm btn-lock-clear" onclick="clearAllLocks()">${L(`Kilitleri Aç (${lockStats.lockedCount})`, `Clear Locks (${lockStats.lockedCount})`)}</button>` : ''}
       ${MOB_ACTIVE_COL > 0 ? `<button class="btn btn-secondary btn-sm" onclick="copyFromPrevCol(${MOB_ACTIVE_COL})">${L(`${colLetters[MOB_ACTIVE_COL-1]}'den Taşı`, `Copy ${colLetters[MOB_ACTIVE_COL-1]}`)}</button>` : ''}
       <button class="btn btn-secondary btn-sm" onclick="toggleColumnActive(${MOB_ACTIVE_COL})">${actPk ? L('Bloğu Kapat', 'Close Block') : L('Bloğu Aç', 'Enable Block')}</button>
@@ -4975,7 +5093,7 @@ function renderCouponStudio() {
     const isErr = actPk !== null && msk === 0;
     const mkMob = (bit, lbl, qi) => {
       const on = (msk & bit) !== 0;
-      const isLckBit = MOB_ACTIVE_COL === 0 && lck > 0 && (lck & bit) !== 0;
+      const isLckBit = BLOCK_USE_LOCKS[MOB_ACTIVE_COL] && lck > 0 && (lck & bit) !== 0;
       return `<div class="mt-cell">
         <button class="mt-btn ${on ? 'on' : ''} ${isLckBit ? 'locked-cell' : ''}" onclick="toggleCellPick(${MOB_ACTIVE_COL},${j},${bit})">${lbl}</button>
         <span class="mt-q ${r.q[qi]===qMax?'hi':''}">${fmtPct(r.q[qi])}</span>
@@ -5016,13 +5134,19 @@ function renderCouponStudio() {
       ${colLetters.map((ltr, c) => {
         const pk = USER_TICKETS[c], cols = ticketCostCols(pk);
         const costTxt = !pk ? L('Kapalı', 'Off') : (cols < 0 ? L('Eksik', 'Empty') : fmtCols(cols));
+        const bLck = BLOCK_USE_LOCKS[c];
         return `<th class="col-div">
           <div class="th-col-top">
             <span class="th-col-name">${L(`${ltr} Bloğu`, `Block ${ltr}`)}</span>
             <span class="th-col-cost">${costTxt}</span>
-            <button class="col-x-btn" onclick="toggleColumnActive(${c})" aria-label="${pk ? L(`${ltr} Bloğunu kapat`, `Close Block ${ltr}`) : L(`${ltr} Bloğunu aç`, `Enable Block ${ltr}`)}" title="${pk ? L('Bloğu kapat', 'Close block') : L('Bloğu aç', 'Enable block')}">
-              <span class="ms">${pk ? 'close' : 'add'}</span>
-            </button>
+            <div class="th-col-acts">
+              <button class="col-lock-btn ${bLck ? 'on' : ''}" onclick="toggleBlockLock(${c})" aria-label="${bLck ? L(`${ltr} Bloğundan kilitleri kaldır`, `Disable locks on Block ${ltr}`) : L(`${ltr} Bloğuna kilitlerini uygula`, `Apply locks to Block ${ltr}`)}" title="${bLck ? L('Kilitli tahminlerin bu blokta dahil (kaldırmak için tıkla)', 'Your locked picks are included in this block (click to unlock)') : L('Kilitli tahminlerini bu bloğa da dahil et', 'Include your locked picks in this block')}">
+                <span class="ms">${bLck ? 'lock' : 'lock_open'}</span>
+              </button>
+              <button class="col-x-btn" onclick="toggleColumnActive(${c})" aria-label="${pk ? L(`${ltr} Bloğunu kapat`, `Close Block ${ltr}`) : L(`${ltr} Bloğunu aç`, `Enable Block ${ltr}`)}" title="${pk ? L('Bloğu kapat', 'Close block') : L('Bloğu aç', 'Enable block')}">
+                <span class="ms">${pk ? 'close' : 'add'}</span>
+              </button>
+            </div>
           </div>
         </th>`;
       }).join('')}
@@ -5045,7 +5169,7 @@ function renderCouponStudio() {
       const mkBtn = (bit, lbl) => {
         const on = (msk & bit) !== 0;
         const edited = pk !== null && (((msk & bit) !== (recMsk & bit)) || recPk === null);
-        const isLckBit = c === 0 && lck > 0 && (lck & bit) !== 0;
+        const isLckBit = BLOCK_USE_LOCKS[c] && lck > 0 && (lck & bit) !== 0;
         return `<button class="pick-btn ${on ? 'on' : ''} ${edited ? 'edited' : ''} ${isLckBit ? 'locked-cell' : ''}" onclick="toggleCellPick(${c},${j},${bit})">${lbl}</button>`;
       };
       return `<td class="col-div"><div class="pick-grp ${!pk ? 'off' : ''} ${isErr ? 'err' : ''}">${mkBtn(1,'1')}${mkBtn(2,'X')}${mkBtn(4,'2')}</div></td>`;
