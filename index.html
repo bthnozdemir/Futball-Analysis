@@ -1602,7 +1602,7 @@
     </div>
     <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son manuel oran, kadro ve model güncellemelerini gör">
       <span class="update-dot"></span>
-      <span id="hdr-update-txt">Son manuel güncelleme 15:25</span>
+      <span id="hdr-update-txt">Son güncelleme 15:25</span>
     </button>
   </div>
 </header>
@@ -2181,9 +2181,9 @@ function applyStaticI18n() {
 
   if (OV && OV.live_changes && OV.live_changes.updated_trt) {
     const tm = OV.live_changes.updated_trt.split('·').pop().trim();
-    setTxt('#hdr-update-txt', L(`Son manuel güncelleme ${tm}`, `Manual update ${tm}`));
+    setTxt('#hdr-update-txt', L(`Son güncelleme ${tm}`, `Last update ${tm}`));
   } else {
-    setTxt('#hdr-update-txt', L('Son manuel güncelleme', 'Manual update'));
+    setTxt('#hdr-update-txt', L('Son güncelleme', 'Last update'));
   }
 
   setTxt('#panel-matches .panel-title', L('Haftanın Maçları', 'Weekly Fixtures'));

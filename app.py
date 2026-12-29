@@ -380,19 +380,37 @@ class RenderApp:
         self._live_cache: dict | None = None
         self._live_cache_ts: float = 0.0
         self._odds_lock = threading.Lock()
+        self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
+        self._auto_odds_last_status: str = "no_api_key"
         self._start_auto_odds_thread()
 
+    def _has_upcoming_match_window(self) -> bool:
+        """True if at least 1 tracked match kicks off within the next 30 hours (protects 500/mo free API quota)."""
+        now_trt = datetime.now(TRT_TZ)
+        for m in self.bundle["matches"]:
+            if not m.get("is_sportoto"):
+                continue
+            dt = self._to_trt_dt(str(m.get("kickoff_utc", "")))
+            if dt is None:
+                continue
+            hrs = (dt - now_trt).total_seconds() / 3600.0
+            if -0.25 <= hrs <= 30.0:
+                return True
+        return False
+
     def _start_auto_odds_thread(self):
-        """Zero-cost 30-min autonomous odds refresher (activates automatically if THE_ODDS_API_KEY env var is set on Render)."""
+        """Zero-cost 30-min autonomous odds refresher (activates automatically when THE_ODDS_API_KEY env var is set on Render)."""
         api_key = os.environ.get("THE_ODDS_API_KEY", "").strip()
         if not api_key:
+            self._auto_odds_last_status = "missing_env_THE_ODDS_API_KEY"
             return
 
         def _loop():
+            time.sleep(5)  # Let HTTP server bind /healthz immediately first
             while True:
                 try:
-                    self._refresh_prematch_odds_once(api_key)
+                    self.trigger_auto_odds_refresh(force=False)
                 except Exception:
                     pass
                 time.sleep(1800)  # 30 minutes
@@ -400,7 +418,33 @@ class RenderApp:
         t = threading.Thread(target=_loop, daemon=True)
         t.start()
 
-    def _refresh_prematch_odds_once(self, api_key: str):
+    def trigger_auto_odds_refresh(self, force: bool = False) -> dict:
+        """Rate-limited (25-min cooldown) autonomous odds & probability refresh callable by background thread or GitHub Actions cron."""
+        api_key = os.environ.get("THE_ODDS_API_KEY", "").strip()
+        if not api_key:
+            return {"ok": False, "auto_odds_active": False, "reason": "THE_ODDS_API_KEY env var not set on Render"}
+        now = time.time()
+        elapsed = now - self._auto_odds_last_ts
+        if not force and self._auto_odds_last_ts > 0 and elapsed < 1500.0:
+            return {
+                "ok": True, "auto_odds_active": True, "refreshed": False,
+                "reason": "cooldown", "next_allowed_in_sec": int(1500.0 - elapsed),
+                "updated_trt": self._auto_odds_last_trt,
+            }
+        if not force and not self._has_upcoming_match_window():
+            self._auto_odds_last_status = "outside_matchday_window"
+            return {
+                "ok": True, "auto_odds_active": True, "refreshed": False,
+                "reason": "outside_30h_match_window_quota_saved",
+                "updated_trt": self._auto_odds_last_trt,
+            }
+        cnt = self._refresh_prematch_odds_once(api_key)
+        return {
+            "ok": True, "auto_odds_active": True, "refreshed": cnt > 0,
+            "updated_matches": cnt, "updated_trt": self._auto_odds_last_trt,
+        }
+
+    def _refresh_prematch_odds_once(self, api_key: str) -> int:
         raw_evs = []
         for sport in ("soccer_epl", "soccer_efl_champ", "soccer_portugal_primeira_liga"):
             url = f"https://api.the-odds-api.com/v4/sports/{sport}/odds?apiKey={api_key}&regions=eu&markets=h2h&oddsFormat=decimal&bookmakers=pinnacle"
@@ -408,8 +452,10 @@ class RenderApp:
             with urllib.request.urlopen(req, timeout=12) as r:
                 raw_evs.extend(json.loads(r.read().decode("utf-8")))
         if not raw_evs:
-            return
+            return 0
         updated_cnt = 0
+        movers: list[tuple[float, dict]] = []
+        now_trt_dt = datetime.now(TRT_TZ)
         with self._odds_lock:
             st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
             for m in self.bundle["matches"]:
@@ -443,26 +489,91 @@ class RenderApp:
                 flb = 0.063 * float((pm[0] - pm[2]) ** 3)
                 logits[0] += flb
                 logits[2] -= flb
-                if datetime.now(TRT_TZ).month in (12, 1):
+                if now_trt_dt.month in (12, 1):
                     logits[1] += 0.056
                 logits -= logits.max()
                 lp = np.exp(logits)
                 lp /= lp.sum()
-                m["Mkt1"] = round(float(pm[0] * 100.0), 1)
-                m["MktX"] = round(float(pm[1] * 100.0), 1)
-                m["Mkt2"] = round(100.0 - m["Mkt1"] - m["MktX"], 1)
+
+                old_mkt = [float(m.get("Mkt1") or 33.3), float(m.get("MktX") or 33.3), float(m.get("Mkt2") or 33.4)]
+                new_m1 = round(float(pm[0] * 100.0), 1)
+                new_mx = round(float(pm[1] * 100.0), 1)
+                new_m2 = round(100.0 - new_m1 - new_mx, 1)
+                new_mkt = [new_m1, new_mx, new_m2]
+                fav_i = int(np.argmax([float(lp[0]), float(lp[1]), float(lp[2])]))
+                step_dp = round(new_mkt[fav_i] - old_mkt[fav_i], 1)
+
+                m["Mkt1"], m["MktX"], m["Mkt2"] = new_m1, new_mx, new_m2
                 m["Hyb1"] = round(float(lp[0] * 100.0), 1)
                 m["HybX"] = round(float(lp[1] * 100.0), 1)
                 m["Hyb2"] = round(100.0 - m["Hyb1"] - m["HybX"], 1)
+                if m.get("pinnacle_t0") and len(m["pinnacle_t0"]) == 3:
+                    p0 = [1.0 / float(x) for x in m["pinnacle_t0"]]
+                    s0 = sum(p0)
+                    open_p = [100.0 * x / s0 for x in p0]
+                    m["dp_total"] = round(new_mkt[fav_i] - open_p[fav_i], 1)
+                m["dp_fav"] = step_dp
+                if m.get("toto_q") and len(m["toto_q"]) == 3:
+                    hyb_now = [m["Hyb1"], m["HybX"], m["Hyb2"]]
+                    m["pq_fav"] = round(hyb_now[fav_i] / max(float(m["toto_q"][fav_i]), 2.0), 2)
+
                 sm = st_by_no.get(int(m["sportoto_no"]))
                 if sm:
-                    for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2"):
-                        sm[k] = m[k]
+                    for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "dp_total", "dp_fav", "pq_fav"):
+                        if k in m:
+                            sm[k] = m[k]
+                det_m = self.bundle["match_details"].get(m["id"], {}).get("match")
+                if det_m:
+                    for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "dp_total", "dp_fav", "pq_fav"):
+                        if k in m:
+                            det_m[k] = m[k]
+
+                if abs(step_dp) >= 0.3:
+                    fav_team = m["home"] if fav_i == 0 else (m["away"] if fav_i == 2 else "Beraberlik")
+                    movers.append((abs(step_dp), {
+                        "type": "steam" if step_dp > 0 else "drift",
+                        "match_id": m["id"],
+                        "title": f"#{int(m['sportoto_no']):02d} {m['home']} - {m['away']}",
+                        "badge": f"Oto {'▲ +' if step_dp > 0 else '▼ '}{step_dp:.1f}p · %{new_mkt[fav_i]:.1f}",
+                        "desc": f"{fav_team} piyasa olasılığı %{old_mkt[fav_i]:.1f} seviyesinden %{new_mkt[fav_i]:.1f} bandına güncellendi (açılıştan {m.get('dp_total', 0):+.1f}p).",
+                    }))
                 updated_cnt += 1
+
             if updated_cnt > 0:
-                now_trt = datetime.now(TRT_TZ).strftime("%d.%m.%Y · %H:%M")
-                self._auto_odds_last_trt = now_trt
-                self.bundle["overview"]["live_changes"]["updated_trt"] = now_trt
+                self._auto_odds_last_ts = time.time()
+                hhmm = now_trt_dt.strftime("%H:%M")
+                day_lbl = now_trt_dt.strftime("%d.%m")
+                full_trt = f"{now_trt_dt.strftime('%d.%m.%Y')} · {hhmm}"
+                self._auto_odds_last_trt = full_trt
+                self._auto_odds_last_status = f"ok_{updated_cnt}"
+                lc = self.bundle["overview"]["live_changes"]
+                lc["updated_trt"] = full_trt
+                movers.sort(key=lambda x: -x[0])
+                items_auto = [x[1] for x in movers[:6]]
+                if not items_auto:
+                    items_auto = [{
+                        "type": "steam",
+                        "match_id": "st_01",
+                        "title": f"15 Maç Piyasa Kontrolü ({hhmm})",
+                        "badge": "Piyasa Sakin",
+                        "desc": "Son 30 dakikada tüm 15 karşılaşmanın piyasa olasılıkları kontrol edildi; ±0,3p üzerinde belirgin kırılım oluşmadı.",
+                    }]
+                rev_auto = {
+                    "id": f"auto_{now_trt_dt.strftime('%H%M')}",
+                    "tab_label": f"{day_lbl} {hhmm} (Oto)",
+                    "updated_trt": full_trt,
+                    "headline": f"Otomatik 30 dk Piyasa Güncellemesi ({hhmm})",
+                    "items": items_auto,
+                }
+                revs = lc.get("revisions", [])
+                if revs and str(revs[0].get("id", "")).startswith("auto_") and revs[0].get("tab_label") == rev_auto["tab_label"]:
+                    revs[0] = rev_auto
+                else:
+                    revs.insert(0, rev_auto)
+                lc["revisions"] = revs[:10]
+                lc["headline"] = rev_auto["headline"]
+                lc["items"] = rev_auto["items"]
+        return updated_cnt
 
     def _fetch_espn_league(self, lg: str) -> list[dict]:
         url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard"
@@ -930,10 +1041,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(APP.html_bytes)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(APP.html_bytes)
         elif path == "/healthz":
             self._json({"status": "ok"})
+        elif path == "/api/auto_refresh":
+            self._json(APP.trigger_auto_odds_refresh(force=False))
         elif path == "/api/matches":
             self._json({"matches": APP.bundle["matches"]})
         elif path.startswith("/api/match/"):
