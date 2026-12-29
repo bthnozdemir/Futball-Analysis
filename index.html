@@ -1285,23 +1285,8 @@
     .rsec { padding: var(--s2) var(--s3); }
   }
 
-  /* ===== LIVE MATCH COCKPIT (SINGLE-MATCH STADIUM + FULL LIVE MARKETS, SAME 3-COL SYSTEM!) ===== */
+  /* ===== LIVE MATCH COCKPIT (REUSES EXACT .cockpit / .match-rail / .pitch-panel / .right-panel DESIGN!) ===== */
   body.view-live main { padding: var(--s3) var(--s4); }
-  .live-cockpit {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr) 320px;
-    gap: var(--s4);
-    align-items: start;
-  }
-  .live-rail {
-    position: sticky; top: 68px;
-    height: calc(100vh - 80px);
-    display: flex; flex-direction: column; overflow: hidden;
-  }
-  .live-rail-hd {
-    padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line);
-    display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-shrink: 0;
-  }
   .live-pill {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 3px var(--s2); border-radius: var(--r-cell);
@@ -1311,14 +1296,6 @@
   .live-pill.on { background: var(--good-tint); color: var(--good); border-color: var(--good); }
   .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); animation: livePulse 1.6s infinite; }
   @keyframes livePulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.25); } }
-  .live-center { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
-  .live-status-strip {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap;
-    padding: var(--s2) var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
-    font-size: var(--t-12); color: var(--muted);
-  }
-  .live-st-left { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-  .live-hero { padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
   .lc-rc {
     display: inline-block; width: 9px; height: 13px; border-radius: 2px;
     background: var(--bad); flex-shrink: 0; vertical-align: -1px;
@@ -1332,19 +1309,13 @@
   .lc-delta { font-size: var(--t-12); font-weight: 600; color: var(--muted); }
   .lc-delta.up { color: var(--good); }
   .lc-delta.dn { color: var(--bad); }
-  .live-pitch-panel { display: flex; flex-direction: column; overflow: hidden; }
   .live-pitch-foot {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2);
-    padding: var(--s2) var(--s3); border-top: 1px solid var(--line); background: var(--surface);
+    padding: var(--s1) var(--s3); border-top: 1px solid var(--line); background: var(--surface); flex-shrink: 0;
   }
-  .lpf-cell { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: var(--t-12); }
-  .lpf-cell b { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
-  .lpf-cell span { color: var(--muted); }
-  .live-right {
-    position: sticky; top: 68px;
-    max-height: calc(100vh - 80px);
-    display: flex; flex-direction: column;
-  }
+  .lpf-cell { display: flex; flex-direction: column; align-items: center; gap: 0; font-size: var(--t-12); line-height: 1.25; }
+  .lpf-cell b { font-size: var(--t-12); font-weight: 700; color: var(--ink); }
+  .lpf-cell span { color: var(--muted); font-size: 11px; }
   .lmkt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
   .lmkt-box {
     padding: var(--s2); border-radius: var(--r-cell); background: var(--surface-subtle);
@@ -1353,10 +1324,10 @@
   .lmkt-box.hi { border-color: var(--ink); background: var(--surface); }
   .lmkt-box span { font-size: var(--t-12); color: var(--muted); font-weight: 600; }
   .lmkt-box b { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
-  .lmkt-pair-list { display: flex; flex-direction: column; gap: var(--s2); }
+  .lmkt-pair-list { display: flex; flex-direction: column; gap: 6px; }
   .lmkt-pair {
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s2);
-    padding: 6px var(--s2); border-radius: var(--r-cell); background: var(--surface-subtle); border: 1px solid var(--line);
+    padding: 5px var(--s2); border-radius: var(--r-cell); background: var(--surface-subtle); border: 1px solid var(--line);
     font-size: var(--t-12);
   }
   .lmkt-pair-lbl { font-weight: 600; color: var(--muted); text-align: center; }
@@ -1371,8 +1342,7 @@
   .lscore-fill { height: 100%; background: var(--ink); border-radius: 3px; }
   .lscore-row:first-child .lscore-fill { background: var(--good); }
   .lscore-pct { text-align: right; font-weight: 700; color: var(--ink); }
-  .lr-row-score { font-size: var(--t-14); font-weight: 700; color: var(--ink); white-space: nowrap; }
-  .lr-badge { font-size: var(--t-12); font-weight: 700; color: var(--muted); }
+  .lr-badge { font-weight: 700; color: var(--muted); }
   .lr-badge.in { color: var(--good); }
 
   @media (max-width: 960px) {
@@ -1406,9 +1376,6 @@
       padding-bottom: env(safe-area-inset-bottom, 0px);
       background: var(--surface); border-top: 1px solid var(--line);
     }
-    .live-cockpit { display: flex; flex-direction: column; gap: var(--s3); }
-    .live-rail { display: none; }
-    .live-right { position: static; max-height: none; width: 100%; }
     .live-pitch-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .mob-nbtn {
       border: none; background: transparent; color: var(--muted);
@@ -1879,51 +1846,77 @@
 
     </div>
   </section>
-  <!-- ==================== VIEW 3: CANLI MAÇ (SINGLE-MATCH LIVE STADIUM COCKPIT, TODAY ONLY) ==================== -->
+  <!-- ==================== VIEW 3: CANLI MAÇ (IDENTICAL .cockpit DESIGN TO MAÇ ANALİZİ, TODAY ONLY) ==================== -->
   <section id="view-live" class="view">
-    <div class="live-cockpit">
-      <!-- LEFT RAIL: TODAY'S MATCHES ONLY -->
-      <aside class="panel live-rail">
-        <div class="live-rail-hd">
+    <div class="cockpit">
+      <!-- LEFT RAIL: TODAY'S MATCHES ONLY (EXACT SAME .match-rail & .mrow AS MAÇ ANALİZİ!) -->
+      <aside class="panel match-rail">
+        <div class="panel-hd">
           <span id="live-rail-title" class="panel-title">Bugünün Maçları</span>
           <span id="live-rail-cnt" class="rsec-sub">0 maç</span>
         </div>
         <div id="live-match-list" class="match-rows scroll-y"></div>
+        <div class="rail-foot">
+          <span id="live-meta-txt">Canlı takip</span>
+          <span>28 · 1903</span>
+        </div>
       </aside>
 
-      <!-- CENTER: LIVE STATUS + SINGLE MATCH HERO + 2D LIVE STADIUM + REMAINING TEMPO -->
-      <div class="live-center">
+      <!-- CENTER COLUMN: EXACT SAME .center-stack -> .match-hero + .pitch-panel (FULL 2D STADIUM + SPONSORS!) + .tempo-panel -->
+      <div class="center-stack">
         <div id="mob-live-picker" class="mob-match-picker"></div>
 
-        <div class="live-status-strip">
-          <div class="live-st-left">
-            <span id="live-status-pill" class="live-pill"><span id="live-status-txt">Bugünkü maçlar yükleniyor</span></span>
-            <span id="live-meta-txt"></span>
-          </div>
-          <button id="live-refresh-btn" class="btn btn-secondary btn-sm" onclick="fetchLiveMatches(true)">
-            <span class="ms" style="font-size:16px">refresh</span> <span id="live-refresh-lbl">Yenile</span>
-          </button>
-        </div>
-
-        <div class="panel live-hero">
+        <div class="panel match-hero">
           <div id="live-hero-top" class="hero-top"></div>
           <div class="prob-block">
             <div class="prob-top-row">
               <div id="live-prob-labels" class="prob-labels"></div>
-              <span id="live-hero-badge" class="live-pill"></span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span id="live-status-pill" class="live-pill"><span id="live-status-txt">Bugünkü maçlar yükleniyor</span></span>
+                <button id="live-refresh-btn" class="btn btn-secondary btn-sm" onclick="fetchLiveMatches(true)" title="Canlı veriyi yenile">
+                  <span class="ms" style="font-size:15px">refresh</span> <span id="live-refresh-lbl">Yenile</span>
+                </button>
+              </div>
             </div>
             <div id="live-prob-track" class="prob-bar"></div>
           </div>
           <div id="live-events-strip" class="lc-events" style="display:none"></div>
         </div>
 
-        <div class="panel live-pitch-panel">
-          <div class="panel-hd">
-            <span id="live-pitch-title" class="panel-title">Canlı Saha Görünümü</span>
-            <span id="live-pitch-sub" class="rsec-sub"></span>
+        <div class="panel pitch-panel">
+          <div class="pitch-toolbar">
+            <div class="pitch-ctrls">
+              <span id="live-hero-badge" class="live-pill"></span>
+              <span id="live-pitch-sub" class="pitch-status"></span>
+            </div>
+            <div class="pitch-ctrls">
+              <span id="live-pitch-title" class="pitch-status">Canlı Saha Görünümü</span>
+            </div>
           </div>
-          <div class="pitch-body">
-            <svg id="live-pitch-svg" class="pitch-svg" viewBox="0 0 1320 780" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="pitch-stage">
+            <aside class="sp-board sp-left" aria-label="Sponsor">
+              <span class="sp-tag">Sponsor</span>
+              <div class="sp-brand">
+                <div class="sp-emblem"><span class="ms" style="font-size:22px">campaign</span></div>
+                <div class="sp-stripe"></div>
+                <span class="sp-name">Sponsor</span>
+              </div>
+              <span class="sp-code">28</span>
+            </aside>
+
+            <div class="pitch-body">
+              <svg id="live-pitch-svg" class="pitch-svg" viewBox="0 0 1320 780" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+
+            <aside class="sp-board sp-right" aria-label="Sponsor">
+              <span class="sp-tag">Sponsor</span>
+              <div class="sp-brand">
+                <div class="sp-emblem"><span class="ms" style="font-size:22px">campaign</span></div>
+                <div class="sp-stripe"></div>
+                <span class="sp-name">Sponsor</span>
+              </div>
+              <span class="sp-code">1903</span>
+            </aside>
           </div>
           <div id="live-pitch-foot" class="live-pitch-foot"></div>
         </div>
@@ -1942,8 +1935,8 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: ALL LIVE PROBABILITIES (1X2, ÇİFTE ŞANS, KG, 1.5-4.5 ALT/ÜST, SIRADAKİ GOL, TOP 6 SKOR) -->
-      <aside class="panel live-right scroll-y">
+      <!-- RIGHT COLUMN: EXACT SAME .right-panel WITH ALL LIVE MARKETS & TOP 6 SCORES -->
+      <aside class="panel right-panel scroll-y">
         <div class="rsec">
           <div class="rsec-hd">
             <span id="live-r1-title" class="rsec-title">Canlı 1X2 ve Çifte Şans</span>
@@ -3321,22 +3314,10 @@ function computeFormationLayout(ht, at, G) {
 
 let LAST_FORMATION_NODES = [];
 
-function buildPitchSVG() {
-  const { home_tactics: ht, away_tactics: at, defensive_dynamics: dd } = CURRENT_DETAIL;
-  const G = getPitchGeom();
-  const svg = document.getElementById('pitch-svg');
-  svg.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
-
-  const cPitch = tok('--pitch');
-  const cLine = tok('--pitch-line');
-  const cHome = tok('--home');
-  const cAway = tok('--away');
-  const cInk = tok('--ink');
-  const cInv = tok('--ink-inverse');
-  const cZone = tok('--pitch-zone');
-  const cPill = tok('--pitch-pill');
-  const cWarn = tok('--warn');
-
+/* Shared Architectural 2D Stadium + Pitch Shell (used identically by BOTH Maç Analizi AND Canlı Maç!) */
+function buildArchitecturalStadiumSVG(G, pfx = '') {
+  const cPitch = tok('--pitch'), cLine = tok('--pitch-line');
+  const cHome = tok('--home'), cAway = tok('--away'), cInv = tok('--ink-inverse');
   const fw = G.X1 - G.X0, fh = G.Y1 - G.Y0;
   const cx = G.W / 2, cy = G.H / 2;
   const cOuter = tok('--stad-outer'), cRoof = tok('--stad-roof'), cRib = tok('--stad-roof-rib');
@@ -3346,103 +3327,74 @@ function buildPitchSVG() {
   const cLineS = tok('--line-strong');
 
   let s = `<defs>
-    <marker id="mArr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="${cInv}"/></marker>
-    <pattern id="netPat" width="6" height="6" patternUnits="userSpaceOnUse">
+    <marker id="${pfx}mArr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="${cInv}"/></marker>
+    <pattern id="${pfx}netPat" width="6" height="6" patternUnits="userSpaceOnUse">
       <path d="M 6 0 L 0 0 0 6" fill="none" stroke="${cNet}" stroke-width="0.8"/>
     </pattern>
-    <clipPath id="roofClip"><rect x="6" y="6" width="${G.W - 12}" height="${G.H - 12}" rx="${G.vert ? 106 : 138}" ry="${G.vert ? 106 : 132}"/></clipPath>
-    <clipPath id="bowlClip"><rect x="${G.vert ? 24 : 34}" y="${G.vert ? 24 : 22}" width="${G.W - (G.vert ? 48 : 68)}" height="${G.H - (G.vert ? 48 : 44)}" rx="${G.vert ? 86 : 114}" ry="${G.vert ? 86 : 108}"/></clipPath>
+    <clipPath id="${pfx}roofClip"><rect x="6" y="6" width="${G.W - 12}" height="${G.H - 12}" rx="${G.vert ? 106 : 138}" ry="${G.vert ? 106 : 132}"/></clipPath>
+    <clipPath id="${pfx}bowlClip"><rect x="${G.vert ? 24 : 34}" y="${G.vert ? 24 : 22}" width="${G.W - (G.vert ? 48 : 68)}" height="${G.H - (G.vert ? 48 : 44)}" rx="${G.vert ? 86 : 114}" ry="${G.vert ? 86 : 108}"/></clipPath>
   </defs>`;
 
-  // 1. OUTER ARCHITECTURAL STADIUM SHELL (4-sided curved PTFE canopy + radial ribs + 2-tier monochrome bowl)
   s += `<rect x="0" y="0" width="${G.W}" height="${G.H}" fill="${cOuter}"/>`;
   const rxOut = G.vert ? 106 : 138, ryOut = G.vert ? 106 : 132;
   s += `<rect x="6" y="6" width="${G.W - 12}" height="${G.H - 12}" rx="${rxOut}" ry="${ryOut}" fill="${cRoof}" stroke="${cLineS}" stroke-width="2"/>`;
 
-  // Radial tensile roof ribs (Dolmabahçe-inspired elliptical membrane canopy)
-  s += `<g clip-path="url(#roofClip)" opacity="0.9">`;
+  s += `<g clip-path="url(#${pfx}roofClip)" opacity="0.9">`;
   const ribN = G.vert ? 32 : 44;
   for (let i = 0; i < ribN; i++) {
     const ang = (i / ribN) * Math.PI * 2;
-    const x2 = cx + Math.cos(ang) * (G.W * 0.62);
-    const y2 = cy + Math.sin(ang) * (G.H * 0.62);
-    s += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${cRib}" stroke-width="1.3"/>`;
+    s += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(ang) * (G.W * 0.62)).toFixed(1)}" y2="${(cy + Math.sin(ang) * (G.H * 0.62)).toFixed(1)}" stroke="${cRib}" stroke-width="1.3"/>`;
   }
   s += `</g>`;
 
-  // Upper Tier Bowl (4 sides continuous rounded stadium stands)
   const bPadX = G.vert ? 24 : 34, bPadY = G.vert ? 24 : 22;
   const rxB = G.vert ? 86 : 114, ryB = G.vert ? 86 : 108;
   s += `<rect x="${bPadX}" y="${bPadY}" width="${G.W - bPadX * 2}" height="${G.H - bPadY * 2}" rx="${rxB}" ry="${ryB}" fill="${cTierB}" stroke="${cRoof}" stroke-width="2.5"/>`;
 
-  // Tiered seat rows + radial stairway aisles (2-tier black & white architectural rhythm)
-  s += `<g clip-path="url(#bowlClip)">`;
-  const stepA = G.vert ? [6, 13, 20] : [8, 16, 24];
-  stepA.forEach(d => {
+  s += `<g clip-path="url(#${pfx}bowlClip)">`;
+  (G.vert ? [6, 13, 20] : [8, 16, 24]).forEach(d => {
     s += `<rect x="${bPadX + d}" y="${bPadY + d}" width="${G.W - (bPadX + d) * 2}" height="${G.H - (bPadY + d) * 2}" rx="${Math.max(24, rxB - d)}" ry="${Math.max(24, ryB - d)}" fill="none" stroke="${cSeat}" stroke-width="1.1"/>`;
   });
-
-  // Mid-tier executive concourse ring (iconic 2-tier separation)
   const cPadX = G.vert ? 46 : 68, cPadY = G.vert ? 50 : 44;
   const rxC = G.vert ? 64 : 84, ryC = G.vert ? 64 : 78;
   s += `<rect x="${cPadX}" y="${cPadY}" width="${G.W - cPadX * 2}" height="${G.H - cPadY * 2}" rx="${rxC}" ry="${ryC}" fill="${cTierA}" stroke="${cConc}" stroke-width="3.2"/>`;
-
-  // Lower Tier seat rows closer to the pitch
-  const stepB = G.vert ? [7, 14, 21] : [8, 16, 24];
-  stepB.forEach(d => {
+  (G.vert ? [7, 14, 21] : [8, 16, 24]).forEach(d => {
     s += `<rect x="${cPadX + d}" y="${cPadY + d}" width="${G.W - (cPadX + d) * 2}" height="${G.H - (cPadY + d) * 2}" rx="${Math.max(14, rxC - d)}" ry="${Math.max(14, ryC - d)}" fill="none" stroke="${cSeat}" stroke-width="1.1"/>`;
   });
-
-  // Radial stairway aisles across all 4 stands
   const aisleAngles = G.vert
     ? [0.14, 0.36, 0.64, 0.86, 1.14, 1.36, 1.64, 1.86, 0, 0.5, 1, 1.5]
     : [0.08, 0.20, 0.34, 0.44, 0.56, 0.66, 0.80, 0.92, 1.08, 1.20, 1.34, 1.44, 1.56, 1.66, 1.80, 1.92];
   aisleAngles.forEach(f => {
     const ang = f * Math.PI;
-    const x2 = cx + Math.cos(ang) * (G.W * 0.56);
-    const y2 = cy + Math.sin(ang) * (G.H * 0.56);
-    s += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${cAisle}" stroke-width="2.2"/>`;
+    s += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(ang) * (G.W * 0.56)).toFixed(1)}" y2="${(cy + Math.sin(ang) * (G.H * 0.56)).toFixed(1)}" stroke="${cAisle}" stroke-width="2.2"/>`;
   });
   s += `</g>`;
 
-  // 2. INNER PITCH APRON + PERIMETER LED ADVERTISING BOARDS (RIGHT AT PITCH EDGE, INSIDE STANDS!)
-  const apX = G.vert ? G.X0 - 16 : G.X0 - 44;
-  const apY = G.vert ? G.Y0 - 40 : G.Y0 - 24;
-  const apW = G.vert ? fw + 32 : fw + 88;
-  const apH = G.vert ? fh + 80 : fh + 48;
+  const apX = G.vert ? G.X0 - 16 : G.X0 - 44, apY = G.vert ? G.Y0 - 40 : G.Y0 - 24;
+  const apW = G.vert ? fw + 32 : fw + 88, apH = G.vert ? fh + 80 : fh + 48;
   s += `<rect x="${apX}" y="${apY}" width="${apW}" height="${apH}" rx="12" fill="${cApron}" stroke="${cConc}" stroke-width="1.6"/>`;
 
   if (G.vert) {
-    // Mobile Vertical: Clean Neutral Sponsor LED Boards
     s += `<rect x="${G.X0 + 36}" y="${G.Y0 - 34}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.2"/>`;
     s += `<text x="${cx}" y="${G.Y0 - 20}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">SPONSOR · 28</text>`;
-
     s += `<rect x="${G.X0 + 36}" y="${G.Y1 + 14}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.2"/>`;
     s += `<text x="${cx}" y="${G.Y1 + 28}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">SPONSOR · 1903</text>`;
-
     s += `<rect x="${G.X0 - 13}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
     s += `<rect x="${G.X1 + 5}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
   } else {
-    // Desktop Horizontal: Clean Neutral Sponsor LED Boards + Dugouts
     s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.3"/>`;
     s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cLedGold}"/>`;
     s += `<text x="${G.X0 - 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(-90 ${G.X0 - 21} ${cy})">SPONSOR · 28</text>`;
-
     s += `<rect x="${G.X1 + 14}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.3"/>`;
     s += `<rect x="${G.X1 + 32}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cInv}"/>`;
     s += `<text x="${G.X1 + 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(90 ${G.X1 + 21} ${cy})">SPONSOR · 1903</text>`;
-
-    // Top Touchline LED Perimeter Strip
-    const segW = (fw - 140) / 3;
-    const tY = G.Y0 - 19;
+    const segW = (fw - 140) / 3, tY = G.Y0 - 19;
     s += `<rect x="${G.X0 + 54}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="0.9"/>`;
     s += `<text x="${G.X0 + 54 + segW / 2}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">SPONSOR</text>`;
     s += `<rect x="${G.X0 + 70 + segW}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLineS}" stroke-width="0.9"/>`;
     s += `<text x="${G.X0 + 70 + segW * 1.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">ICTUS · SAHA</text>`;
     s += `<rect x="${G.X0 + 86 + segW * 2}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cInv}" stroke-width="0.9"/>`;
     s += `<text x="${G.X0 + 86 + segW * 2.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">SPONSOR</text>`;
-
-    // Bottom Touchline: Team Dugouts flanking Center Tunnel + Side LED Strips
     const bY = G.Y1 + 5;
     s += `<rect x="${G.X0 + 54}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
     s += `<text x="${G.X0 + 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">SPONSOR</text>`;
@@ -3453,28 +3405,24 @@ function buildPitchSVG() {
     s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">SPONSOR</text>`;
   }
 
-  // 3. INNER GREEN PITCH TURF + CRISP FIELD MARKINGS + 2D GOALS
   s += `<rect x="${G.X0 - 4}" y="${G.Y0 - 3}" width="${fw + 8}" height="${fh + 6}" rx="4" fill="${cPitch}"/>`;
   s += `<rect x="${G.X0}" y="${G.Y0}" width="${fw}" height="${fh}" fill="none" stroke="${cLine}" stroke-width="2"/>`;
   if (G.vert) {
     s += `<line x1="${G.X0}" y1="${cy}" x2="${G.X1}" y2="${cy}" stroke="${cLine}" stroke-width="2"/>`;
     s += `<circle cx="${cx}" cy="${cy}" r="74" fill="none" stroke="${cLine}" stroke-width="2"/>`;
     s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${cLine}"/>`;
-    // Penalty boxes & 6-yard boxes
     s += `<rect x="${cx - 168}" y="${G.Y0}" width="336" height="136" fill="none" stroke="${cLine}" stroke-width="2"/>`;
     s += `<rect x="${cx - 78}" y="${G.Y0}" width="156" height="46" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
     s += `<path d="M ${cx - 56} ${G.Y0 + 136} A 64 64 0 0 0 ${cx + 56} ${G.Y0 + 136}" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
     s += `<rect x="${cx - 168}" y="${G.Y1 - 136}" width="336" height="136" fill="none" stroke="${cLine}" stroke-width="2"/>`;
     s += `<rect x="${cx - 78}" y="${G.Y1 - 46}" width="156" height="46" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
     s += `<path d="M ${cx - 56} ${G.Y1 - 136} A 64 64 0 0 1 ${cx + 56} ${G.Y1 - 136}" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
-    // 2D Goals with net hatch
-    s += `<rect x="${cx - 42}" y="${G.Y0 - 10}" width="84" height="10" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
-    s += `<rect x="${cx - 42}" y="${G.Y1}" width="84" height="10" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
+    s += `<rect x="${cx - 42}" y="${G.Y0 - 10}" width="84" height="10" fill="url(#${pfx}netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
+    s += `<rect x="${cx - 42}" y="${G.Y1}" width="84" height="10" fill="url(#${pfx}netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
   } else {
     s += `<line x1="${cx}" y1="${G.Y0}" x2="${cx}" y2="${G.Y1}" stroke="${cLine}" stroke-width="2"/>`;
     s += `<circle cx="${cx}" cy="${cy}" r="80" fill="none" stroke="${cLine}" stroke-width="2"/>`;
     s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${cLine}"/>`;
-    // Left & Right penalty boxes + penalty arcs
     s += `<rect x="${G.X0}" y="${cy - 174}" width="152" height="348" fill="none" stroke="${cLine}" stroke-width="2"/>`;
     s += `<rect x="${G.X0}" y="${cy - 80}" width="50" height="160" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
     s += `<circle cx="${G.X0 + 106}" cy="${cy}" r="3" fill="${cLine}"/>`;
@@ -3483,12 +3431,27 @@ function buildPitchSVG() {
     s += `<rect x="${G.X1 - 50}" y="${cy - 80}" width="50" height="160" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
     s += `<circle cx="${G.X1 - 106}" cy="${cy}" r="3" fill="${cLine}"/>`;
     s += `<path d="M ${G.X1 - 152} ${cy - 58} A 68 68 0 0 0 ${G.X1 - 152} ${cy + 58}" fill="none" stroke="${cLine}" stroke-width="1.8"/>`;
-    // Corner arcs
     s += `<path d="M ${G.X0 + 14} ${G.Y0} A 14 14 0 0 1 ${G.X0} ${G.Y0 + 14} M ${G.X1 - 14} ${G.Y0} A 14 14 0 0 0 ${G.X1} ${G.Y0 + 14} M ${G.X0} ${G.Y1 - 14} A 14 14 0 0 1 ${G.X0 + 14} ${G.Y1} M ${G.X1} ${G.Y1 - 14} A 14 14 0 0 0 ${G.X1 - 14} ${G.Y1}" fill="none" stroke="${cLine}" stroke-width="1.6"/>`;
-    // 2D Goals with net hatch (sits cleanly between goal line and LED boards!)
-    s += `<rect x="${G.X0 - 12}" y="${cy - 44}" width="12" height="88" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
-    s += `<rect x="${G.X1}" y="${cy - 44}" width="12" height="88" fill="url(#netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
+    s += `<rect x="${G.X0 - 12}" y="${cy - 44}" width="12" height="88" fill="url(#${pfx}netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
+    s += `<rect x="${G.X1}" y="${cy - 44}" width="12" height="88" fill="url(#${pfx}netPat)" stroke="${cInv}" stroke-width="1.8"/>`;
   }
+  return s;
+}
+
+function buildPitchSVG() {
+  const { home_tactics: ht, away_tactics: at, defensive_dynamics: dd } = CURRENT_DETAIL;
+  const G = getPitchGeom();
+  const svg = document.getElementById('pitch-svg');
+  svg.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
+
+  const cLine = tok('--pitch-line');
+  const cHome = tok('--home');
+  const cAway = tok('--away');
+  const cInk = tok('--ink');
+  const cInv = tok('--ink-inverse');
+  const cZone = tok('--pitch-zone');
+  const cPill = tok('--pitch-pill');
+  let s = buildArchitecturalStadiumSVG(G, '');
 
   // Subtle layers: active attack corridor spotlight + roaming zone + attack trails (only during Oynat / active slice!)
   s += `<rect id="ov-zone-glow" x="0" y="0" width="0" height="0" rx="8" fill="${cZone}" stroke="${cInv}" stroke-width="1.5" stroke-dasharray="6 4" opacity="0"/>`;
@@ -5527,74 +5490,27 @@ function renderLivePitchSVG(m, det) {
   if (!svg) return;
   const G = getPitchGeom();
   svg.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
-  const cHome = tok('--home'), cAway = tok('--away'), cPitch = tok('--pitch'), cPitchLine = tok('--pitch-line');
-  const cInk = tok('--ink'), cInv = tok('--ink-inverse'), cLine = tok('--line');
+  const cHome = tok('--home'), cAway = tok('--away'), cInk = tok('--ink'), cInv = tok('--ink-inverse'), cPill = tok('--pitch-pill');
 
-  const pad = G.vert ? 16 : 26;
-  const gx = G.X0 + pad, gy = G.Y0 + pad;
-  const gw = G.X1 - G.X0 - pad * 2, gh = G.Y1 - G.Y0 - pad * 2;
-  const cx = G.W / 2, cy = G.H / 2;
+  // Reuse the EXACT same Dolmabahçe architectural 2D stadium, stands, LED perimeter boards & field markings as Maç Analizi!
+  let s = buildArchitecturalStadiumSVG(G, 'lv-');
 
-  let lines = '';
-  let stadium = '';
-  if (G.vert) {
-    stadium = `
-      <rect x="0" y="0" width="${G.W}" height="${G.H}" fill="#172026"/>
-      <rect x="14" y="14" width="${G.W-28}" height="${G.H-28}" rx="44" fill="#212E36" stroke="#364652" stroke-width="2"/>
-      <rect x="40" y="54" width="${G.W-80}" height="${G.H-108}" rx="28" fill="#182229" stroke="#2D3D48" stroke-width="1.5"/>
-      <rect x="${G.X0-16}" y="${G.Y0-16}" width="${G.X1-G.X0+32}" height="${G.Y1-G.Y0+32}" rx="8" fill="#224D33"/>
-      <rect x="${G.X0}" y="${G.Y0}" width="${G.X1-G.X0}" height="${G.Y1-G.Y0}" fill="${cPitch}"/>
-    `;
-    const penW = gw * 0.56, penH = gh * 0.165, boxW = gw * 0.28, boxH = gh * 0.062;
-    lines = `
-      <rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <line x1="${gx}" y1="${cy}" x2="${gx+gw}" y2="${cy}" stroke="${cPitchLine}" stroke-width="2"/>
-      <circle cx="${cx}" cy="${cy}" r="74" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <circle cx="${cx}" cy="${cy}" r="4" fill="${cPitchLine}"/>
-      <rect x="${cx-penW/2}" y="${gy}" width="${penW}" height="${penH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <rect x="${cx-boxW/2}" y="${gy}" width="${boxW}" height="${boxH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <rect x="${cx-penW/2}" y="${gy+gh-penH}" width="${penW}" height="${penH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <rect x="${cx-boxW/2}" y="${gy+gh-boxH}" width="${boxW}" height="${boxH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-    `;
-  } else {
-    stadium = `
-      <rect x="0" y="0" width="${G.W}" height="${G.H}" fill="#172026"/>
-      <rect x="14" y="10" width="${G.W-28}" height="${G.H-20}" rx="56" fill="#212E36" stroke="#364652" stroke-width="2"/>
-      <rect x="76" y="44" width="${G.W-152}" height="${G.H-88}" rx="34" fill="#182229" stroke="#2D3D48" stroke-width="1.5"/>
-      <rect x="${G.X0-22}" y="${G.Y0-18}" width="${G.X1-G.X0+44}" height="${G.Y1-G.Y0+36}" rx="10" fill="#224D33"/>
-      <rect x="${G.X0}" y="${G.Y0}" width="${G.X1-G.X0}" height="${G.Y1-G.Y0}" fill="${cPitch}"/>
-    `;
-    const penW = gw * 0.16, penH = gh * 0.56, boxW = gw * 0.055, boxH = gh * 0.27;
-    lines = `
-      <rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <line x1="${cx}" y1="${gy}" x2="${cx}" y2="${gy+gh}" stroke="${cPitchLine}" stroke-width="2"/>
-      <circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <circle cx="${cx}" cy="${cy}" r="4" fill="${cPitchLine}"/>
-      <rect x="${gx}" y="${cy-penH/2}" width="${penW}" height="${penH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <rect x="${gx}" y="${cy-boxH/2}" width="${boxW}" height="${boxH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <rect x="${gx+gw-penW}" y="${cy-penH/2}" width="${penW}" height="${penH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-      <rect x="${gx+gw-boxW}" y="${cy-boxH/2}" width="${boxW}" height="${boxH}" fill="none" stroke="${cPitchLine}" stroke-width="2"/>
-    `;
-  }
-
-  // Players: use real absence-filtered Starting XI from detail if available, otherwise clean 4-4-2 formation nodes!
-  let nodesHtml = '';
   if (det && det.home_tactics && det.away_tactics) {
     const savedMode = PITCH_MODE;
     PITCH_MODE = 'both';
     const nodes = computeFormationLayout(det.home_tactics, det.away_tactics, G);
     PITCH_MODE = savedMode;
-    nodesHtml = nodes.map(n => {
+    nodes.forEach(n => {
       const col = n.side === 'home' ? cHome : cAway;
       const sn = surname(n.p.name);
       const pw = Math.max(58, sn.length * 7.6 + 14);
-      return `<g transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})">
+      s += `<g transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})">
         <circle r="16" fill="${col}" stroke="${cInv}" stroke-width="2.2"/>
-        <text y="4.5" text-anchor="middle" fill="${cInv}" font-size="11.5" font-weight="700">${n.p.jersey || n.idx + 1}</text>
-        <rect x="${(-pw/2).toFixed(1)}" y="19" width="${pw.toFixed(1)}" height="18" rx="3" fill="${cInk}" fill-opacity="0.88"/>
-        <text y="32" text-anchor="middle" fill="${cInv}" font-size="11.5" font-weight="600">${sn}</text>
+        <text y="4.5" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700">${n.p.jersey || n.idx + 1}</text>
+        <rect x="${(-pw/2).toFixed(1)}" y="19" width="${pw.toFixed(1)}" height="18" rx="3" fill="${cPill}"/>
+        <text y="32" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600">${sn}</text>
       </g>`;
-    }).join('');
+    });
   } else {
     const defCoords = [[7,34],[22,12],[20,26],[20,42],[22,56],[34,12],[33,27],[33,41],[34,56],[44,25],[44,43]];
     const drawTeam = (side, col) => defCoords.map(([xm, ym], i) => {
@@ -5602,22 +5518,22 @@ function renderLivePitchSVG(m, det) {
       const fy = side === 'home' ? ym : (68 - ym);
       const [px, py] = fieldToPx(fx, fy, G);
       return `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
-        <circle r="15" fill="${col}" stroke="${cInv}" stroke-width="2"/>
-        <text y="4.5" text-anchor="middle" fill="${cInv}" font-size="11" font-weight="700">${i + 1}</text>
+        <circle r="15" fill="${col}" stroke="${cInv}" stroke-width="2.2"/>
+        <text y="4.5" text-anchor="middle" fill="${cInv}" font-size="11.5" font-weight="700">${i + 1}</text>
       </g>`;
     }).join('');
-    nodesHtml = drawTeam('home', cHome) + drawTeam('away', cAway);
+    s += drawTeam('home', cHome) + drawTeam('away', cAway);
   }
 
-  // Live territorial ball position (shifted by live possession or live 1X2 edge when in play)
-  const possH = (m.live_stats && m.live_stats.poss_h != null) ? Number(m.live_stats.poss_h) : (50 + (m.forecast.p1 - m.forecast.p2) * 0.18);
-  const ballXm = Math.max(22, Math.min(83, 52.5 + (possH - 50) * 0.75));
-  const [bx, by] = fieldToPx(ballXm, 34, G);
-  const ballHtml = m.state === 'in'
-    ? `<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)})"><circle r="12" fill="rgba(255,255,255,0.28)"/><circle r="7" fill="${cInv}" stroke="${cInk}" stroke-width="2"/></g>`
-    : '';
+  // Live ball marker when match is actually IN PLAY
+  if (m.state === 'in') {
+    const possH = (m.live_stats && m.live_stats.poss_h != null) ? Number(m.live_stats.poss_h) : (50 + (m.forecast.p1 - m.forecast.p2) * 0.18);
+    const ballXm = Math.max(22, Math.min(83, 52.5 + (possH - 50) * 0.75));
+    const [bx, by] = fieldToPx(ballXm, 34, G);
+    s += `<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)})"><circle r="13" fill="rgba(255,255,255,0.28)"/><circle r="7" fill="${cInv}" stroke="${cInk}" stroke-width="2"/></g>`;
+  }
 
-  svg.innerHTML = `${stadium}${lines}${nodesHtml}${ballHtml}`;
+  svg.innerHTML = s;
 }
 
 function renderLiveTempoChart(m) {
@@ -5669,27 +5585,27 @@ async function renderLivePage() {
     return;
   }
 
+  // Use the EXACT SAME .mrow / .mrow-teams / .mrow-probs classes as Maç Analizi's match list!
   listEl.innerHTML = list.map(m => {
     const act = m.match_id === LIVE_SELECTED_ID ? 'active' : '';
     const stTxt = m.state === 'in' ? `${L('CANLI', 'LIVE')} ${m.clock}` : (m.state === 'post' ? L('MS', 'FT') : m.kickoff_hhmm);
-    const scTxt = m.state === 'pre' ? m.kickoff_hhmm : `${m.score_h} – ${m.score_a}`;
+    const scBit = m.state === 'pre' ? '' : ` · <strong>${m.score_h}–${m.score_a}</strong>`;
     const fc = m.forecast;
-    const fav = Math.max(fc.p1, fc.px, fc.p2);
-    return `<div class="m-row ${act}" onclick="selectLiveMatch('${m.match_id}')">
-      <div class="m-teams">
-        <span class="m-meta"><span class="lr-badge ${m.state === 'in' ? 'in' : ''}">${stTxt}</span> · ${shortLg(m.league)}</span>
-        <span class="m-tname">${m.home}</span>
-        <span class="m-tname">${m.away}</span>
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-        <span class="lr-row-score">${scTxt}</span>
-        <div class="m-probs">
-          <span class="mp ${fc.p1===fav?'fav':''}">${Math.round(fc.p1)}</span>
-          <span class="mp ${fc.px===fav?'fav':''}">${Math.round(fc.px)}</span>
-          <span class="mp ${fc.p2===fav?'fav':''}">${Math.round(fc.p2)}</span>
+    const p1 = Math.round(fc.p1), px = Math.round(fc.px), p2 = Math.round(fc.p2);
+    const fav = Math.max(p1, px, p2);
+    return `
+      <button class="mrow ${act}" onclick="selectLiveMatch('${m.match_id}')">
+        <div class="mrow-teams">
+          <span class="mrow-name">${m.home}</span>
+          <span class="mrow-name">${m.away}</span>
+          <span class="mrow-sub"><span class="lr-badge ${m.state === 'in' ? 'in' : ''}">${stTxt}</span>${scBit} · ${m.sportoto_no ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}</span>
         </div>
-      </div>
-    </div>`;
+        <div class="mrow-probs" aria-label="Canlı 1 X 2 yüzdeleri">
+          <span class="${p1===fav?'fav':''}">${p1}</span>
+          <span class="${px===fav?'fav':''}">${px}</span>
+          <span class="${p2===fav?'fav':''}">${p2}</span>
+        </div>
+      </button>`;
   }).join('');
 
   if (mobPick) {
@@ -5716,12 +5632,16 @@ async function renderLivePage() {
 
   const hForm = det ? det.home_tactics.primary_formation : '4-4-2';
   const aForm = det ? det.away_tactics.primary_formation : '4-4-2';
+  const fsq = arr => (arr || []).map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
   const rcs = (n) => n > 0 ? Array.from({ length: n }, () => ' <span class="lc-rc"></span>').join('') : '';
 
   document.getElementById('live-hero-top').innerHTML = `
     <div class="hero-team">
       <div class="hero-tname-row"><span class="team-swatch h"></span><span class="hero-tname">${m.home}${rcs(m.red_h)}</span></div>
-      <div class="hero-meta-row"><span class="hero-form-txt">${hForm} · ${m.league_name}</span></div>
+      <div class="hero-meta-row">
+        <span class="hero-form-txt">${hForm}</span>
+        ${det ? `<span class="form-sq-row">${fsq(det.home_tactics.recent_form)}</span>` : ''}
+      </div>
     </div>
     <div class="hero-center">
       <div class="hero-score">${m.score_h} – ${m.score_a}</div>
@@ -5729,7 +5649,10 @@ async function renderLivePage() {
     </div>
     <div class="hero-team away">
       <div class="hero-tname-row"><span class="hero-tname">${rcs(m.red_a)}${m.away}</span><span class="team-swatch a"></span></div>
-      <div class="hero-meta-row"><span class="hero-form-txt">${aForm}</span></div>
+      <div class="hero-meta-row">
+        <span class="hero-form-txt">${aForm}</span>
+        ${det ? `<span class="form-sq-row">${fsq(det.away_tactics.recent_form)}</span>` : ''}
+      </div>
     </div>
   `;
 
