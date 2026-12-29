@@ -385,6 +385,7 @@ class RenderApp:
         self._live_cache_ts: float = 0.0
         self._live_det_lock = threading.Lock()
         self._live_det_cache: dict[str, tuple[float, bytes, bytes]] = {}
+        self._tracked_results: dict[str, dict] = {}
         self._odds_lock = threading.Lock()
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
@@ -411,6 +412,10 @@ class RenderApp:
 
     def _rebuild_http_caches(self):
         """Pre-encode & pre-gzip static HTML and JSON payloads once in RAM (cuts CPU ~10x and bandwidth ~80%)."""
+        for m in self.bundle["matches"]:
+            det_m = self.bundle["match_details"].get(m["id"], {})
+            if det_m.get("predicted_score"):
+                m["predicted_score"] = det_m["predicted_score"]
         html_gz = gzip.compress(self.html_bytes, compresslevel=6)
         m_raw = json.dumps({"matches": self.bundle["matches"]}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         m_gz = gzip.compress(m_raw, compresslevel=6)
@@ -1039,12 +1044,19 @@ class RenderApp:
             fc_now["d5_o25"] = round(fc_now["o25"] - fc_prev["o25"], 1)
             fc_now["d5_btts"] = round(fc_now["btts"] - fc_prev["btts"], 1)
 
-        # 1) Tracked bundle matches playing TODAY ONLY (zero tomorrow matches!)
+        # 1) Tracked bundle matches: capture live/finished results for Match Analysis rail, and show TODAY matches in Live view
         for m in self.bundle["matches"]:
             ev = next(
                 (e for e in espn_events if _team_match_score(m["home"], e["home"]) >= 80 and _team_match_score(m["away"], e["away"]) >= 80),
                 None,
             )
+            if ev and ev["state"] in ("in", "post"):
+                self._tracked_results[m["id"]] = {
+                    "state": ev["state"],
+                    "score_h": ev["score_h"],
+                    "score_a": ev["score_a"],
+                    "clock": ev["clock"],
+                }
             dt_m = self._to_trt_dt(ev["kickoff_utc"]) if ev else self._to_trt_dt(m.get("kickoff_utc", ""))
             st_cand = ev["state"] if ev else "pre"
             if not _is_today_match(dt_m, st_cand):
@@ -1137,6 +1149,7 @@ class RenderApp:
             "next_kickoff_hhmm": next_ko,
             "auto_odds_active": bool(os.environ.get("THE_ODDS_API_KEY", "").strip()),
             "auto_odds_last_trt": self._auto_odds_last_trt,
+            "results_map": dict(self._tracked_results),
             "matches": cards,
         }
         raw_b = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")

@@ -1329,6 +1329,22 @@
   .lc-delta.up { color: var(--good); }
   .lc-delta.dn { color: var(--bad); }
 
+  /* Match Analysis Left Rail: Finished Match Accuracy Highlighting (Exact / Side / Miss) */
+  .mrow.res-exact { background: #DCFCE7; box-shadow: inset 3px 0 0 var(--good); }
+  .mrow.res-exact:hover, .mrow.res-exact.active { background: #CCF5DB; }
+  .mrow.res-side { background: var(--good-tint); box-shadow: inset 3px 0 0 rgba(21, 128, 61, 0.45); }
+  .mrow.res-side:hover, .mrow.res-side.active { background: #E0F8EA; }
+  .mrow.res-miss { background: var(--bad-tint); box-shadow: inset 3px 0 0 rgba(185, 28, 28, 0.45); }
+  .mrow.res-miss:hover, .mrow.res-miss.active { background: #FDE5E5; }
+  .mres-tag { font-weight: 700; }
+  .mres-tag.exact { color: var(--good); }
+  .mres-tag.side { color: var(--good); }
+  .mres-tag.miss { color: var(--bad); }
+  .mmp-btn.res-exact { background: #DCFCE7; border-color: var(--good); color: var(--ink); }
+  .mmp-btn.res-side { background: var(--good-tint); border-color: rgba(21, 128, 61, 0.45); color: var(--ink); }
+  .mmp-btn.res-miss { background: var(--bad-tint); border-color: rgba(185, 28, 28, 0.40); color: var(--ink); }
+  .mmp-btn.res-exact.active, .mmp-btn.res-side.active, .mmp-btn.res-miss.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
+
   /* Left Rail Status Tabs & League Group Headers */
   .live-rail-tabs {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
@@ -3380,6 +3396,13 @@ async function init() {
     renderMatchList();
     if (MATCHES.length > 0) await selectMatch(MATCHES[0].id);
     await runTotoOpt();
+    // Non-blocking fetch of finished match results to color-code the Match Analysis rail
+    fetch('/api/live_matches').then(r => r.json()).then(lr => {
+      if (lr && lr.results_map) {
+        MATCH_RESULTS = lr.results_map;
+        renderMatchList();
+      }
+    }).catch(() => {});
   } catch (err) {
     document.getElementById('hero-short-verdict').textContent = L('Veriler yüklenemedi. Lütfen sayfayı yenileyin.', 'Failed to load data. Please refresh the page.');
   } finally {
@@ -3440,6 +3463,28 @@ function filterMatches(f, btn) {
   renderMatchList();
 }
 
+let MATCH_RESULTS = {};
+
+function evalMatchResultState(m) {
+  const res = MATCH_RESULTS[m.id];
+  if (!res || res.state !== 'post') return null;
+  const sh = Number(res.score_h || 0), sa = Number(res.score_a || 0);
+  const actualStr = `${sh}-${sa}`;
+  const predStr = String(m.predicted_score || '').trim().replace(/\s+/g, '');
+  if (predStr && predStr === actualStr) {
+    return { cls: 'res-exact', tagCls: 'exact', scoreTxt: `${sh}–${sa}`, label: L('Tam Skor ✓', 'Exact ✓') };
+  }
+  const actualSide = sh > sa ? 0 : (sh === sa ? 1 : 2);
+  const probs = [Number(m.Hyb1 || 0), Number(m.HybX || 0), Number(m.Hyb2 || 0)];
+  let favSide = 0;
+  if (probs[1] > probs[favSide]) favSide = 1;
+  if (probs[2] > probs[favSide]) favSide = 2;
+  if (actualSide === favSide) {
+    return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L('Taraf ✓', 'Side ✓') };
+  }
+  return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
+}
+
 function renderMatchList() {
   const list = MATCHES.filter(m => {
     if (CURRENT_FILTER === 'sportoto') return m.is_sportoto;
@@ -3452,12 +3497,14 @@ function renderMatchList() {
   document.getElementById('match-list').innerHTML = list.map(m => {
     const p1 = Math.round(m.Hyb1), px = Math.round(m.HybX), p2 = Math.round(m.Hyb2);
     const mx = Math.max(p1, px, p2);
+    const ev = evalMatchResultState(m);
+    const resBit = ev ? ` · <span class="mres-tag ${ev.tagCls}">${ev.scoreTxt} ${ev.label}</span>` : '';
     return `
-      <button class="mrow ${m.id === activeId ? 'active' : ''}" onclick="selectMatch('${m.id}', true)">
+      <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}', true)">
         <div class="mrow-teams">
           <span class="mrow-name">${m.home}</span>
           <span class="mrow-name">${m.away}</span>
-          <span class="mrow-sub">${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}${m.kickoff_utc ? ` · ${fmtKickoff(m.kickoff_utc)}` : ''}</span>
+          <span class="mrow-sub">${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}${ev ? resBit : (m.kickoff_utc ? ` · ${fmtKickoff(m.kickoff_utc)}` : '')}</span>
         </div>
         <div class="mrow-probs" aria-label="1 X 2 yüzdeleri">
           <span class="${p1===mx?'fav':''}">${p1}</span>
@@ -3467,11 +3514,13 @@ function renderMatchList() {
       </button>`;
   }).join('');
 
-  document.getElementById('mob-match-picker').innerHTML = list.map(m => `
-    <button class="mmp-btn ${m.id === activeId ? 'active' : ''}" onclick="selectMatch('${m.id}')">
-      ${m.is_sportoto ? `${m.sportoto_no}. ` : ''}${m.home.split(' ')[0]} – ${m.away.split(' ')[0]}
-    </button>
-  `).join('');
+  document.getElementById('mob-match-picker').innerHTML = list.map(m => {
+    const ev = evalMatchResultState(m);
+    return `
+    <button class="mmp-btn ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}')">
+      ${m.is_sportoto ? `${m.sportoto_no}. ` : ''}${m.home.split(' ')[0]} ${ev ? ev.scoreTxt : '–'} ${m.away.split(' ')[0]}
+    </button>`;
+  }).join('');
 }
 
 async function selectMatch(matchId, fromMobList = false) {
@@ -6332,6 +6381,10 @@ async function fetchLiveMatches(force = false) {
     }
     list.forEach(m => { LIVE_PREV_SCORES[m.match_id] = { h: m.score_h, a: m.score_a }; });
     LIVE_DATA = res;
+    if (res && res.results_map) {
+      MATCH_RESULTS = res.results_map;
+      if (MATCHES.length) renderMatchList();
+    }
     if (!LIVE_SELECTED_ID || !list.some(x => x.match_id === LIVE_SELECTED_ID)) {
       LIVE_SELECTED_ID = list.length ? list[0].match_id : null;
     }
@@ -6694,9 +6747,10 @@ async function renderLivePage() {
     ? `<span class="live-dot"></span>${m.clock === 'İY' ? L('Devre Arası', 'HT') : m.clock}`
     : (m.state === 'post' ? L('Maç Sonucu', 'FT') : m.kickoff_hhmm);
   const progPct = m.state === 'post' ? 100 : (m.state === 'pre' ? 0 : Math.min(100, Math.max(2, Math.round((Number(m.minute || 0) / 90) * 100))));
+  const preScFmt = String(m.pre_score || '1-1').replace('-', ' – ');
   const centerSub = m.state === 'post'
-    ? L('Karşılaşma tamamlandı', 'Match finished')
-    : `${L('Tahmini Skor', 'Proj. Score')}: <b>${String(fc.live_score || '1-1').replace('-', ' – ')}</b> (${fmtPct(fc.live_score_prob || 0, 1)})`;
+    ? `${L('Maç Sonucu', 'Full Time')} · ${L('Maç Öncesi Tahmin', 'Pre-Match Prediction')}: <b>${preScFmt}</b>`
+    : `${L('Maç Öncesi Skor Tahmini', 'Pre-Match Score Prediction')}: <b>${preScFmt}</b>`;
 
   document.getElementById('live-hero-top').innerHTML = `
     <div class="hero-team">
@@ -6898,16 +6952,9 @@ async function renderLivePage() {
       <span class="lscore-pct">${fmtPct(s.prob, 1)}</span>
     </div>`).join('');
 
-  // Subtle pre-match ICTUS predicted score reference chip
+  // Pre-match score prediction is now shown directly below the live score in the hero card
   const prePredEl = document.getElementById('live-pre-pred');
-  if (prePredEl) {
-    if (m.pre_score) {
-      prePredEl.style.display = 'flex';
-      prePredEl.innerHTML = `<span>${L('Maç Öncesi ICTUS Tahmini', 'Pre-Match ICTUS Call')}</span><b>${String(m.pre_score).replace('-', ' – ')}</b>`;
-    } else {
-      prePredEl.style.display = 'none';
-    }
-  }
+  if (prePredEl) prePredEl.style.display = 'none';
 }
 
 init();
