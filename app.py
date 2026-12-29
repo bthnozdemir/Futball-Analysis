@@ -671,7 +671,7 @@ class RenderApp:
 
             hs_m, as_m = _stat_map(h_c), _stat_map(a_c)
 
-            # Parse goals & red cards from details
+            # Parse goals, red cards & yellow cards from ESPN details (zero extra requests!)
             red_h = red_a = 0
             events_out = []
             for det in comp.get("details", []) or []:
@@ -681,7 +681,8 @@ class RenderApp:
                     continue
                 is_goal = bool(det.get("scoringPlay"))
                 is_red = bool(det.get("redCard"))
-                if not (is_goal or is_red):
+                is_yellow = bool(det.get("yellowCard"))
+                if not (is_goal or is_red or is_yellow):
                     continue
                 if is_red:
                     if side == "home":
@@ -691,10 +692,14 @@ class RenderApp:
                 clk_d = str(det.get("clock", {}).get("displayValue", ""))
                 aths = det.get("athletesInvolved") or []
                 pname = str(aths[0].get("shortName") or aths[0].get("displayName") or "") if aths else ""
+                ev_type = (
+                    "red" if is_red
+                    else ("pen" if det.get("penaltyKick") else ("og" if det.get("ownGoal") else ("goal" if is_goal else "yellow")))
+                )
                 events_out.append({
                     "minute": clk_d,
                     "side": side,
-                    "type": "red" if is_red else ("pen" if det.get("penaltyKick") else ("og" if det.get("ownGoal") else "goal")),
+                    "type": ev_type,
                     "player": pname,
                 })
 
@@ -706,11 +711,12 @@ class RenderApp:
                 "home": h_name, "away": a_name,
                 "state": state, "clock": clock, "minute": minute, "period": max(1, period) if state == "in" else period,
                 "score_h": sh, "score_a": sa, "red_h": red_h, "red_a": red_a,
-                "events": events_out[-12:],
+                "events": events_out[-16:],
                 "live_stats": {
                     "poss_h": hs_m.get("possessionPct"), "poss_a": as_m.get("possessionPct"),
                     "shots_h": hs_m.get("totalShots"), "shots_a": as_m.get("totalShots"),
                     "sot_h": hs_m.get("shotsOnTarget"), "sot_a": as_m.get("shotsOnTarget"),
+                    "corners_h": hs_m.get("wonCorners"), "corners_a": as_m.get("wonCorners"),
                 },
             })
         return out

@@ -1328,13 +1328,131 @@
   .lc-delta { font-size: var(--t-12); font-weight: 600; color: var(--muted); }
   .lc-delta.up { color: var(--good); }
   .lc-delta.dn { color: var(--bad); }
-  .live-pitch-foot {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2);
-    padding: var(--s1) var(--s3); border-top: 1px solid var(--line); background: var(--surface); flex-shrink: 0;
+
+  /* Live Match Hero Center Clock & Match Progress */
+  .live-center-clock {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 3px 12px; border-radius: 999px; margin-bottom: 4px;
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    font-size: var(--t-14); font-weight: 700; color: var(--ink); letter-spacing: 0.02em;
   }
-  .lpf-cell { display: flex; flex-direction: column; align-items: center; gap: 0; font-size: var(--t-12); line-height: 1.25; }
-  .lpf-cell b { font-size: var(--t-12); font-weight: 700; color: var(--ink); }
-  .lpf-cell span { color: var(--muted); font-size: 11px; }
+  .live-center-clock.in {
+    background: var(--good-tint); border-color: var(--good); color: var(--good);
+  }
+  .live-center-clock.post {
+    background: var(--ink); border-color: var(--ink); color: var(--ink-inverse);
+  }
+  .live-prog-track {
+    width: 120px; height: 4px; border-radius: 999px;
+    background: var(--line); overflow: hidden; margin: 4px auto 2px;
+  }
+  .live-prog-fill {
+    height: 100%; border-radius: 999px; background: var(--good);
+    transition: width .8s var(--ease);
+  }
+  .live-center-sub {
+    font-size: var(--t-12); font-weight: 600; color: var(--muted); white-space: nowrap;
+  }
+  .live-center-sub b { color: var(--ink); }
+
+  /* Compact Animated Live Match Pulse Studio (Replaces Huge Static Stadium!) */
+  .live-pulse-panel {
+    display: flex; flex-direction: column; overflow: hidden; flex: 1 1 auto; min-height: 0;
+  }
+  .live-mini-pitch-wrap {
+    position: relative; width: 100%; height: 158px; flex-shrink: 0;
+    background: var(--pitch); border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .live-mini-pitch-svg { width: 100%; height: 100%; display: block; }
+  .live-pitch-hud-row {
+    position: absolute; inset: 8px 12px auto 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none; z-index: 2;
+  }
+  .lp-tag {
+    padding: 3px 9px; border-radius: var(--r-cell);
+    background: var(--pitch-pill); color: var(--ink-inverse);
+    font-size: var(--t-12); font-weight: 700; letter-spacing: 0.01em;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .lp-tag .pdot { width: 7px; height: 7px; }
+  @keyframes liveRadarPulse {
+    0% { transform: scale(0.75); opacity: 0.85; }
+    70% { transform: scale(2.15); opacity: 0; }
+    100% { transform: scale(2.15); opacity: 0; }
+  }
+  @keyframes liveChevFlow {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.95; }
+  }
+  .radar-ring { transform-box: fill-box; transform-origin: center; animation: liveRadarPulse 1.9s cubic-bezier(0.2, 0, 0.2, 1) infinite; }
+  .radar-ring-2 { transform-box: fill-box; transform-origin: center; animation: liveRadarPulse 1.9s cubic-bezier(0.2, 0, 0.2, 1) 0.95s infinite; }
+  .chev-1 { animation: liveChevFlow 1.2s ease-in-out 0s infinite; }
+  .chev-2 { animation: liveChevFlow 1.2s ease-in-out 0.22s infinite; }
+  .chev-3 { animation: liveChevFlow 1.2s ease-in-out 0.44s infinite; }
+  .live-move-smooth { transition: transform 0.9s var(--ease), width 0.9s var(--ease), x 0.9s var(--ease); }
+
+  /* 2-Column Live Pulse Body: Left Smooth Bars + Right Key Events Timeline */
+  .live-pulse-grid {
+    display: grid; grid-template-columns: 1fr 1fr; flex: 1 1 auto; min-height: 0;
+    background: var(--surface);
+  }
+  .lp-col {
+    padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s2);
+    min-height: 0; overflow-y: auto;
+  }
+  .lp-col:first-child { border-right: 1px solid var(--line); }
+  .lp-col-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: var(--t-12); font-weight: 700; color: var(--muted);
+    padding-bottom: 4px; border-bottom: 1px solid var(--line);
+  }
+  .lp-stat-list { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+  .lp-stat { display: flex; flex-direction: column; gap: 4px; }
+  .lp-stat-top {
+    display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
+    font-size: var(--t-12);
+  }
+  .lp-stat-top b { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
+  .lp-stat-top b:last-child { text-align: right; }
+  .lp-stat-top span { text-align: center; color: var(--muted); font-weight: 600; }
+  .lp-bar-track {
+    height: 6px; border-radius: 999px; background: var(--surface-active);
+    display: flex; overflow: hidden; gap: 2px;
+  }
+  .lp-bar-h { height: 100%; background: var(--home); border-radius: 999px 0 0 999px; transition: width .85s var(--ease); }
+  .lp-bar-a { height: 100%; background: var(--away); border-radius: 0 999px 999px 0; transition: width .85s var(--ease); }
+
+  /* Chronological Live Key Events Timeline */
+  .lp-ev-list { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+  @keyframes evSlideIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .lp-ev-row {
+    display: flex; align-items: center; gap: 8px; padding: 6px 9px;
+    border-radius: var(--r-cell); background: var(--surface-subtle);
+    border: 1px solid var(--line); border-left: 3px solid var(--home);
+    font-size: var(--t-12); animation: evSlideIn .28s var(--ease);
+  }
+  .lp-ev-row.away { border-left-color: var(--line); border-right: 3px solid var(--away); flex-direction: row-reverse; text-align: right; }
+  .lp-ev-row.goal { background: var(--surface); border-color: var(--line-strong); }
+  .lp-ev-row.red { background: var(--bad-tint); border-color: var(--bad); }
+  .lp-ev-min {
+    min-width: 34px; text-align: center; padding: 2px 5px; border-radius: var(--r-cell);
+    background: var(--ink); color: var(--ink-inverse); font-size: var(--t-12); font-weight: 700; flex-shrink: 0;
+  }
+  .lp-ev-row.red .lp-ev-min { background: var(--bad); }
+  .lp-ev-ico { font-size: 16px; color: var(--ink); flex-shrink: 0; }
+  .lp-ev-row.goal .lp-ev-ico { color: var(--good); }
+  .lp-ev-row.red .lp-ev-ico { color: var(--bad); }
+  .lp-ev-card-y { width: 9px; height: 13px; border-radius: 2px; background: var(--stad-led-gold); flex-shrink: 0; }
+  .lp-ev-card-r { width: 9px; height: 13px; border-radius: 2px; background: var(--bad); flex-shrink: 0; }
+  .lp-ev-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .lp-ev-body b { font-size: var(--t-12); font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-ev-body span { font-size: 11px; color: var(--muted); }
+  .lp-ev-empty {
+    padding: var(--s3); text-align: center; font-size: var(--t-12); color: var(--muted);
+    background: var(--surface-subtle); border: 1px dashed var(--line-strong); border-radius: var(--r-cell);
+  }
   .lmkt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
   .lmkt-box {
     padding: var(--s2); border-radius: var(--r-cell); background: var(--surface-subtle);
@@ -1395,7 +1513,9 @@
       padding-bottom: env(safe-area-inset-bottom, 0px);
       background: var(--surface); border-top: 1px solid var(--line);
     }
-    .live-pitch-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .live-pulse-grid { grid-template-columns: 1fr; }
+    .lp-col:first-child { border-right: none; border-bottom: 1px solid var(--line); }
+    .live-mini-pitch-wrap { height: 136px; }
     .mob-nbtn {
       border: none; background: transparent; color: var(--muted);
       font-size: var(--t-12); font-weight: 600;
@@ -1900,50 +2020,49 @@
             </div>
             <div id="live-prob-track" class="prob-bar"></div>
           </div>
-          <div id="live-events-strip" class="lc-events" style="display:none"></div>
         </div>
 
-        <div class="panel pitch-panel">
+        <div class="panel live-pulse-panel">
           <div class="pitch-toolbar">
             <div class="pitch-ctrls">
               <span id="live-hero-badge" class="live-pill"></span>
               <span id="live-pitch-sub" class="pitch-status"></span>
             </div>
             <div class="pitch-ctrls">
-              <span id="live-pitch-title" class="pitch-status">Canlı Saha Görünümü</span>
+              <span id="live-pulse-state" class="pitch-status">Maçın Nabzı</span>
             </div>
           </div>
-          <div class="pitch-stage">
-            <aside class="sp-board sp-left" aria-label="Sponsor">
-              <span class="sp-tag">Sponsor</span>
-              <div class="sp-brand">
-                <div class="sp-emblem"><span class="ms" style="font-size:22px">campaign</span></div>
-                <div class="sp-stripe"></div>
-                <span class="sp-name">Sponsor</span>
-              </div>
-              <span class="sp-code">28</span>
-            </aside>
 
-            <div class="pitch-body">
-              <svg id="live-pitch-svg" class="pitch-svg" viewBox="0 0 1320 780" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="live-mini-pitch-wrap">
+            <div class="live-pitch-hud-row">
+              <span id="lp-hud-h" class="lp-tag"><span class="pdot h"></span>Ev</span>
+              <span id="lp-hud-mid" class="lp-tag">Canlı Baskı</span>
+              <span id="lp-hud-a" class="lp-tag">Dep<span class="pdot a"></span></span>
             </div>
-
-            <aside class="sp-board sp-right" aria-label="Sponsor">
-              <span class="sp-tag">Sponsor</span>
-              <div class="sp-brand">
-                <div class="sp-emblem"><span class="ms" style="font-size:22px">campaign</span></div>
-                <div class="sp-stripe"></div>
-                <span class="sp-name">Sponsor</span>
-              </div>
-              <span class="sp-code">1903</span>
-            </aside>
+            <svg id="live-pitch-svg" class="live-mini-pitch-svg" viewBox="0 0 760 176" preserveAspectRatio="xMidYMid slice"></svg>
           </div>
-          <div id="live-pitch-foot" class="live-pitch-foot"></div>
+
+          <div class="live-pulse-grid">
+            <div class="lp-col">
+              <div class="lp-col-hd">
+                <span id="lp-stats-title">Canlı Maç Nabzı</span>
+                <span id="lp-stats-sub"></span>
+              </div>
+              <div id="live-pulse-bars" class="lp-stat-list"></div>
+            </div>
+            <div class="lp-col">
+              <div class="lp-col-hd">
+                <span id="lp-ev-title">Önemli Anlar</span>
+                <span id="lp-ev-cnt"></span>
+              </div>
+              <div id="live-events-timeline" class="lp-ev-list"></div>
+            </div>
+          </div>
         </div>
 
         <div class="panel tempo-panel">
           <div class="panel-hd">
-            <span id="live-tempo-title" class="panel-title">Kalan Dakikalarda Gol Olasılığı (5 dk)</span>
+            <span id="live-tempo-title" class="panel-title">Kalan Dakikalarda Gol İhtimali (5 dk)</span>
             <div class="chart-legend">
               <span class="plbl"><span class="pdot h"></span><span id="live-leg-h">Ev</span></span>
               <span class="plbl"><span class="pdot a"></span><span id="live-leg-a">Dep</span></span>
@@ -5972,55 +6091,111 @@ function fmtDeltaTag(d) {
   return ` <span class="lc-delta ${cls}">(${sign}${fmtNum(d, 1)}p)</span>`;
 }
 
-function renderLivePitchSVG(m, det) {
+function computeLivePulse(m, det) {
+  const ls = m.live_stats || {};
+  const fc = m.forecast || {};
+  const min = Number(m.minute || 0);
+  const priorH = Math.max(25, Math.min(75, 50 + ((fc.p1 || 33) - (fc.p2 || 33)) * 0.28));
+  let possH = (ls.poss_h != null && ls.poss_a != null && (ls.poss_h + ls.poss_a) > 0) ? Number(ls.poss_h) : null;
+  const shH = ls.shots_h != null ? Number(ls.shots_h) : null;
+  const shA = ls.shots_a != null ? Number(ls.shots_a) : null;
+  const sotH = ls.sot_h != null ? Number(ls.sot_h) : null;
+  const sotA = ls.sot_a != null ? Number(ls.sot_a) : null;
+
+  let pressH = priorH;
+  if (m.state === 'in' || m.state === 'post') {
+    const wLive = Math.min(1, Math.max(0.25, min / 15));
+    let liveComp = priorH;
+    const parts = [];
+    if (possH != null) parts.push([possH, 0.44]);
+    if (shH != null && shA != null && (shH + shA) > 0) parts.push([100 * (shH + 0.5) / (shH + shA + 1.0), 0.30]);
+    if (sotH != null && sotA != null && (sotH + sotA) > 0) parts.push([100 * (sotH + 0.3) / (sotH + sotA + 0.6), 0.26]);
+    if (parts.length) {
+      const wSum = parts.reduce((a, b) => a + b[1], 0);
+      liveComp = parts.reduce((a, b) => a + b[0] * b[1], 0) / wSum;
+    }
+    pressH = Math.round(Math.max(16, Math.min(84, (1 - wLive) * priorH + wLive * liveComp)));
+  } else {
+    pressH = Math.round(priorH);
+  }
+  const pressA = 100 - pressH;
+  const domSide = pressH >= 56 ? 'home' : (pressA >= 56 ? 'away' : 'even');
+  const totShots = (shH || 0) + (shA || 0);
+  const shotRate = min >= 8 ? (totShots / min) * 90 : 0;
+  let pulseTxt = L('Maç Öncesi Beklenti', 'Pre-Match Outlook');
+  if (m.state === 'post') pulseTxt = L('Maç Tamamlandı', 'Full Time');
+  else if (m.clock === 'İY') pulseTxt = L('Devre Arası', 'Half Time');
+  else if (m.state === 'in') {
+    if (pressH >= 64) pulseTxt = `${m.home.split(' ')[0]} ${L('Tek Kale Baskı', 'Heavy Pressure')}`;
+    else if (pressA >= 64) pulseTxt = `${m.away.split(' ')[0]} ${L('Tek Kale Baskı', 'Heavy Pressure')}`;
+    else if (shotRate >= 26) pulseTxt = L('Yüksek Tempo · Pozisyonlu', 'High Tempo · Open');
+    else if (domSide === 'home') pulseTxt = `${m.home.split(' ')[0]} ${L('Daha Etkili', 'On Top')}`;
+    else if (domSide === 'away') pulseTxt = `${m.away.split(' ')[0]} ${L('Daha Etkili', 'On Top')}`;
+    else pulseTxt = L('Dengeli Orta Saha Savaşı', 'Balanced Midfield Battle');
+  }
+  return { pressH, pressA, domSide, pulseTxt, possH, shH, shA, sotH, sotA };
+}
+
+function renderLiveMiniPitch(m, pulse) {
   const svg = document.getElementById('live-pitch-svg');
   if (!svg) return;
-  const G = getPitchGeom();
-  svg.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
-  const cHome = tok('--home'), cAway = tok('--away'), cInk = tok('--ink'), cInv = tok('--ink-inverse'), cPill = tok('--pitch-pill');
+  const W = 760, H = 176, padX = 22, padY = 14, fw = W - padX * 2, fh = H - padY * 2;
+  const cPitch = tok('--pitch'), cLine = tok('--pitch-line'), cHome = tok('--home'), cAway = tok('--away'), cInv = tok('--ink-inverse'), cInk = tok('--ink');
 
-  // Reuse the EXACT same Dolmabahçe architectural 2D stadium, stands, LED perimeter boards & field markings as Maç Analizi!
-  let s = buildArchitecturalStadiumSVG(G, 'lv-');
+  const frontX = padX + fw * (pulse.pressH / 100);
+  const beaconX = m.state === 'in'
+    ? Math.max(padX + 54, Math.min(padX + fw - 54, padX + fw * (0.18 + 0.64 * (pulse.pressH / 100))))
+    : (padX + fw / 2);
+  const beaconY = padY + fh / 2;
+  const activeCol = pulse.domSide === 'home' ? cHome : (pulse.domSide === 'away' ? cAway : cInv);
 
-  if (det && det.home_tactics && det.away_tactics) {
-    const savedMode = PITCH_MODE;
-    PITCH_MODE = 'both';
-    const nodes = computeFormationLayout(det.home_tactics, det.away_tactics, G);
-    PITCH_MODE = savedMode;
-    nodes.forEach(n => {
-      const col = n.side === 'home' ? cHome : cAway;
-      const sn = surname(n.p.name);
-      const pw = Math.max(58, sn.length * 7.6 + 14);
-      s += `<g transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})">
-        <circle r="16" fill="${col}" stroke="${cInv}" stroke-width="2.2"/>
-        <text y="4.5" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700">${n.p.jersey || n.idx + 1}</text>
-        <rect x="${(-pw/2).toFixed(1)}" y="19" width="${pw.toFixed(1)}" height="18" rx="3" fill="${cPill}"/>
-        <text y="32" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600">${sn}</text>
-      </g>`;
-    });
-  } else {
-    const defCoords = [[7,34],[22,12],[20,26],[20,42],[22,56],[34,12],[33,27],[33,41],[34,56],[44,25],[44,43]];
-    const drawTeam = (side, col) => defCoords.map(([xm, ym], i) => {
-      const fx = side === 'home' ? xm : (105 - xm);
-      const fy = side === 'home' ? ym : (68 - ym);
-      const [px, py] = fieldToPx(fx, fy, G);
-      return `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
-        <circle r="15" fill="${col}" stroke="${cInv}" stroke-width="2.2"/>
-        <text y="4.5" text-anchor="middle" fill="${cInv}" font-size="11.5" font-weight="700">${i + 1}</text>
-      </g>`;
-    }).join('');
-    s += drawTeam('home', cHome) + drawTeam('away', cAway);
+  let chevs = '';
+  if (m.state === 'in' && pulse.domSide !== 'even') {
+    const dir = pulse.domSide === 'home' ? 1 : -1;
+    const base = beaconX + dir * 24;
+    for (let k = 0; k < 3; k++) {
+      const cx = base + dir * (k * 14);
+      const pts = dir === 1
+        ? `${cx - 5},${beaconY - 9} ${cx + 4},${beaconY} ${cx - 5},${beaconY + 9}`
+        : `${cx + 5},${beaconY - 9} ${cx - 4},${beaconY} ${cx + 5},${beaconY + 9}`;
+      chevs += `<polyline class="chev-${k + 1}" points="${pts}" fill="none" stroke="${cInv}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
   }
 
-  // Live ball marker when match is actually IN PLAY
-  if (m.state === 'in') {
-    const possH = (m.live_stats && m.live_stats.poss_h != null) ? Number(m.live_stats.poss_h) : (50 + (m.forecast.p1 - m.forecast.p2) * 0.18);
-    const ballXm = Math.max(22, Math.min(83, 52.5 + (possH - 50) * 0.75));
-    const [bx, by] = fieldToPx(ballXm, 34, G);
-    s += `<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)})"><circle r="13" fill="rgba(255,255,255,0.28)"/><circle r="7" fill="${cInv}" stroke="${cInk}" stroke-width="2"/></g>`;
-  }
-
-  svg.innerHTML = s;
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="lp-grad-h" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${cHome}" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="${cHome}" stop-opacity="0.06"/>
+      </linearGradient>
+      <linearGradient id="lp-grad-a" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0%" stop-color="${cAway}" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="${cAway}" stop-opacity="0.06"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="${cPitch}"/>
+    <!-- Smooth territorial pressure bands -->
+    <rect class="live-move-smooth" x="${padX}" y="${padY}" width="${Math.max(0, frontX - padX).toFixed(1)}" height="${fh}" fill="url(#lp-grad-h)"/>
+    <rect class="live-move-smooth" x="${frontX.toFixed(1)}" y="${padY}" width="${Math.max(0, (padX + fw) - frontX).toFixed(1)}" height="${fh}" fill="url(#lp-grad-a)"/>
+    <!-- Crisp minimalist pitch markings -->
+    <rect x="${padX}" y="${padY}" width="${fw}" height="${fh}" rx="3" fill="none" stroke="${cLine}" stroke-width="1.6"/>
+    <line x1="${W / 2}" y1="${padY}" x2="${W / 2}" y2="${padY + fh}" stroke="${cLine}" stroke-width="1.4"/>
+    <circle cx="${W / 2}" cy="${H / 2}" r="26" fill="none" stroke="${cLine}" stroke-width="1.4"/>
+    <circle cx="${W / 2}" cy="${H / 2}" r="2.5" fill="${cLine}"/>
+    <rect x="${padX}" y="${H / 2 - 44}" width="68" height="88" fill="none" stroke="${cLine}" stroke-width="1.4"/>
+    <rect x="${padX}" y="${H / 2 - 20}" width="22" height="40" fill="none" stroke="${cLine}" stroke-width="1.2"/>
+    <rect x="${padX + fw - 68}" y="${H / 2 - 44}" width="68" height="88" fill="none" stroke="${cLine}" stroke-width="1.4"/>
+    <rect x="${padX + fw - 22}" y="${H / 2 - 20}" width="22" height="40" fill="none" stroke="${cLine}" stroke-width="1.2"/>
+    <!-- Animated live momentum frontier line -->
+    <line class="live-move-smooth" x1="${frontX.toFixed(1)}" y1="${padY}" x2="${frontX.toFixed(1)}" y2="${padY + fh}" stroke="${cInv}" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <!-- Directional momentum flow + breathing live radar -->
+    ${chevs}
+    <g class="live-move-smooth" transform="translate(${beaconX.toFixed(1)},${beaconY.toFixed(1)})">
+      ${m.state === 'in' ? `<circle class="radar-ring" r="16" fill="none" stroke="${cInv}" stroke-width="2"/><circle class="radar-ring-2" r="16" fill="none" stroke="${activeCol}" stroke-width="2"/>` : ''}
+      <circle r="10" fill="${activeCol}" stroke="${cInv}" stroke-width="2.2"/>
+      <circle r="3.5" fill="${cInv}"/>
+    </g>
+  `;
 }
 
 function renderLiveTempoChart(m) {
@@ -6122,6 +6297,15 @@ async function renderLivePage() {
   const fsq = arr => (arr || []).map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
   const rcs = (n) => n > 0 ? Array.from({ length: n }, () => ' <span class="lc-rc"></span>').join('') : '';
 
+  const clockCls = m.state === 'in' ? 'in' : (m.state === 'post' ? 'post' : '');
+  const clockTxt = m.state === 'in'
+    ? `<span class="live-dot"></span>${m.clock === 'İY' ? L('Devre Arası', 'HT') : m.clock}`
+    : (m.state === 'post' ? L('Maç Sonucu', 'FT') : m.kickoff_hhmm);
+  const progPct = m.state === 'post' ? 100 : (m.state === 'pre' ? 0 : Math.min(100, Math.max(2, Math.round((Number(m.minute || 0) / 90) * 100))));
+  const centerSub = m.state === 'post'
+    ? L('Karşılaşma tamamlandı', 'Match finished')
+    : `${L('Tahmini Skor', 'Proj. Score')}: <b>${String(fc.live_score || '1-1').replace('-', ' – ')}</b> (${fmtPct(fc.live_score_prob || 0, 1)})`;
+
   document.getElementById('live-hero-top').innerHTML = `
     <div class="hero-team">
       <div class="hero-tname-row"><span class="team-swatch h"></span><span class="hero-tname">${m.home}${rcs(m.red_h)}</span></div>
@@ -6131,8 +6315,10 @@ async function renderLivePage() {
       </div>
     </div>
     <div class="hero-center">
+      <div class="live-center-clock ${clockCls}">${clockTxt}</div>
       <div class="hero-score">${m.score_h} – ${m.score_a}</div>
-      <div class="hero-xg"><span class="xg-lbl">${L('Kalan xG', 'Rem xG')}</span><span class="xg-val">${fmtNum(fc.rem_xg_h)} – ${fmtNum(fc.rem_xg_a)}</span></div>
+      <div class="live-prog-track"><div class="live-prog-fill" style="width:${progPct}%"></div></div>
+      <div class="live-center-sub">${centerSub}</div>
     </div>
     <div class="hero-team away">
       <div class="hero-tname-row"><span class="hero-tname">${rcs(m.red_a)}${m.away}</span><span class="team-swatch a"></span></div>
@@ -6162,29 +6348,73 @@ async function renderLivePage() {
     <div class="pseg a" style="width:${fc.p2}%"></div>
   `;
 
-  const evStrip = document.getElementById('live-events-strip');
-  if (m.events && m.events.length) {
-    evStrip.style.display = 'flex';
-    evStrip.innerHTML = m.events.map(e => `<span class="lc-ev ${e.type === 'red' ? 'red' : ''}">${e.minute} ${e.player || (e.side === 'home' ? m.home.split(' ')[0] : m.away.split(' ')[0])}${e.type === 'pen' ? ' (P)' : (e.type === 'og' ? ' (KK)' : '')}</span>`).join('');
+  const pulse = computeLivePulse(m, det);
+  document.getElementById('live-pitch-sub').textContent = `${m.league_name} · ${hForm} vs ${aForm}`;
+  const pStateEl = document.getElementById('live-pulse-state');
+  if (pStateEl) pStateEl.textContent = pulse.pulseTxt;
+  document.getElementById('lp-hud-h').innerHTML = `<span class="pdot h"></span>${m.home.split(' ')[0]} %${pulse.pressH}`;
+  document.getElementById('lp-hud-mid').textContent = pulse.pulseTxt;
+  document.getElementById('lp-hud-a').innerHTML = `%${pulse.pressA} ${m.away.split(' ')[0]}<span class="pdot a"></span>`;
+  renderLiveMiniPitch(m, pulse);
+
+  // Smooth animated live match pulse bars (zero confusing jargon!)
+  const mkPulseBar = (lbl, lv, rv, lDisp, rDisp) => {
+    const tot = Math.max(1, lv + rv);
+    const lw = Math.round((lv / tot) * 100);
+    const rw = 100 - lw;
+    return `<div class="lp-stat">
+      <div class="lp-stat-top"><b>${lDisp}</b><span>${lbl}</span><b>${rDisp}</b></div>
+      <div class="lp-bar-track"><div class="lp-bar-h" style="width:${lw}%"></div><div class="lp-bar-a" style="width:${rw}%"></div></div>
+    </div>`;
+  };
+  const possH = pulse.possH != null ? Math.round(pulse.possH) : (det ? Math.round(det.home_tactics.stats.possession_pct) : 50);
+  const possA = 100 - possH;
+  const shH = pulse.shH != null ? Math.round(pulse.shH) : 0;
+  const shA = pulse.shA != null ? Math.round(pulse.shA) : 0;
+  const sotH = pulse.sotH != null ? Math.round(pulse.sotH) : 0;
+  const sotA = pulse.sotA != null ? Math.round(pulse.sotA) : 0;
+  document.getElementById('lp-stats-sub').textContent = m.state === 'pre' ? L('Sezon Ort.', 'Season Avg.') : L('Canlı Veri', 'Live Stats');
+  document.getElementById('live-pulse-bars').innerHTML = [
+    mkPulseBar(L('Saha Baskısı (Momentum)', 'Field Pressure'), pulse.pressH, pulse.pressA, `%${pulse.pressH}`, `%${pulse.pressA}`),
+    mkPulseBar(L('Topla Oynama', 'Possession'), possH, possA, `%${possH}`, `%${possA}`),
+    mkPulseBar(L('Toplam Şut', 'Total Shots'), shH || 1, shA || 1, m.state === 'pre' ? '-' : String(shH), m.state === 'pre' ? '-' : String(shA)),
+    mkPulseBar(L('İsabetli Şut', 'Shots on Target'), sotH || 1, sotA || 1, m.state === 'pre' ? '-' : String(sotH), m.state === 'pre' ? '-' : String(sotA)),
+  ].join('');
+
+  // Chronological Key Events Timeline (Goals, Penalties, Red & Yellow Cards)
+  const evs = m.events || [];
+  document.getElementById('lp-ev-cnt').textContent = evs.length ? `${evs.length} ${L('olay', 'events')}` : '';
+  const evBox = document.getElementById('live-events-timeline');
+  if (evs.length) {
+    evBox.innerHTML = evs.slice().reverse().map(e => {
+      const isGoal = e.type === 'goal' || e.type === 'pen' || e.type === 'og';
+      const isRed = e.type === 'red';
+      const isYel = e.type === 'yellow';
+      const cls = `${e.side === 'away' ? 'away' : ''} ${isGoal ? 'goal' : (isRed ? 'red' : '')}`;
+      const ico = isGoal
+        ? '<span class="ms lp-ev-ico">sports_soccer</span>'
+        : (isRed ? '<span class="lp-ev-card-r"></span>' : '<span class="lp-ev-card-y"></span>');
+      const evLabel = e.type === 'pen' ? L('Penaltı Golü', 'Penalty Goal')
+        : (e.type === 'og' ? L('Kendi Kalesine', 'Own Goal')
+        : (e.type === 'goal' ? L('Gol', 'Goal')
+        : (isRed ? L('Kırmızı Kart', 'Red Card') : L('Sarı Kart', 'Yellow Card'))));
+      const tShort = e.side === 'home' ? m.home.split(' ')[0] : m.away.split(' ')[0];
+      return `<div class="lp-ev-row ${cls}">
+        <span class="lp-ev-min">${e.minute || ''}</span>
+        ${ico}
+        <div class="lp-ev-body">
+          <b>${e.player || tShort}</b>
+          <span>${evLabel} · ${tShort}</span>
+        </div>
+      </div>`;
+    }).join('');
   } else {
-    evStrip.style.display = 'none';
+    evBox.innerHTML = `<div class="lp-ev-empty">${
+      m.state === 'pre'
+        ? L(`Karşılaşma ${m.kickoff_hhmm} itibarıyla başlayacak · goller ve kartlar burada canlı akacak`, `Kickoff at ${m.kickoff_hhmm} · goals and cards will appear here live`)
+        : L('Henüz gol veya kart yok · Maç canlı takip ediliyor', 'No goals or cards yet · Tracking live')
+    }</div>`;
   }
-
-  document.getElementById('live-pitch-sub').textContent = det
-    ? `${hForm} vs ${aForm} · ${L('Eksikler çıkarılmış ilk 11', 'Absence-adjusted XI')}`
-    : `${m.league_name}`;
-  renderLivePitchSVG(m, det);
-
-  const ls = m.live_stats || {};
-  const possStr = (ls.poss_h != null && ls.poss_a != null) ? `%${Math.round(ls.poss_h)} – %${Math.round(ls.poss_a)}` : (det ? `%${Math.round(det.home_tactics.stats.possession_pct)} – %${Math.round(det.away_tactics.stats.possession_pct)}` : '-');
-  const shotsStr = (ls.shots_h != null && ls.shots_a != null) ? `${Math.round(ls.shots_h)} – ${Math.round(ls.shots_a)}` : L('Maç başı bekliyor', 'Pre-match');
-  const sotStr = (ls.sot_h != null && ls.sot_a != null) ? `${Math.round(ls.sot_h)} – ${Math.round(ls.sot_a)}` : '-';
-  document.getElementById('live-pitch-foot').innerHTML = `
-    <div class="lpf-cell"><b>${possStr}</b><span>${L('Topla Oynama', 'Possession')}</span></div>
-    <div class="lpf-cell"><b>${shotsStr}</b><span>${L('Toplam Şut', 'Total Shots')}</span></div>
-    <div class="lpf-cell"><b>${sotStr}</b><span>${L('İsabetli Şut', 'On Target')}</span></div>
-    <div class="lpf-cell"><b>${fmtNum(fc.rem_xg_h)} – ${fmtNum(fc.rem_xg_a)}</b><span>${L('Kalan xG', 'Remaining xG')}</span></div>
-  `;
 
   document.getElementById('live-leg-h').textContent = m.home;
   document.getElementById('live-leg-a').textContent = m.away;
