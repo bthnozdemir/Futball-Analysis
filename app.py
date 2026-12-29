@@ -7,16 +7,227 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 import os
+import re
+import threading
+import time
+import unicodedata
+import urllib.request
 import zlib
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
 BASE_DIR = Path(__file__).resolve().parent
 COLUMN_PRICE_TL = 10
+TRT_TZ = timezone(timedelta(hours=3))
+LIVE_LEAGUES = ("eng.1", "eng.2", "por.1", "bel.1")
+LEAGUE_LABELS = {
+    "eng.1": "Premier League",
+    "eng.2": "Championship",
+    "por.1": "Liga Portugal",
+    "bel.1": "Pro League",
+}
+
+# 18 five-minute time-intensity weights (aligned with ICTUS v6.5 Markov engine)
+MARKOV_TW = np.array([0.047] * 8 + [0.068] + [0.052] * 8 + [0.090], dtype=float)
+MARKOV_TW /= MARKOV_TW.sum()
+BIN_BOUNDS = [
+    (1, 0, 5), (1, 5, 10), (1, 10, 15), (1, 15, 20), (1, 20, 25),
+    (1, 25, 30), (1, 30, 35), (1, 35, 40), (1, 40, 46),
+    (2, 45, 50), (2, 50, 55), (2, 55, 60), (2, 60, 65), (2, 65, 70),
+    (2, 70, 75), (2, 75, 80), (2, 80, 85), (2, 85, 96),
+]
+
+
+def _norm_team_key(name: str) -> str:
+    s = str(name or "").replace("ø", "o").replace("Ø", "o").replace("ı", "i").replace("İ", "i")
+    s = "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))
+    s = re.sub(r"\b(afc|fc|cf|sc|cp|club|united|city|town|hotspur|albion|hove|wanderers|rovers|athletic)\b", " ", s)
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return s
+
+
+def _team_match_score(a: str, b: str) -> int:
+    na, nb = str(a or "").lower().strip(), str(b or "").lower().strip()
+    if na == nb:
+        return 100
+    ka, kb = _norm_team_key(a), _norm_team_key(b)
+    if ka and ka == kb:
+        return 90
+    ta, tb = set(ka.split()), set(kb.split())
+    if ta and tb and (ta <= tb or tb <= ta):
+        # Guard Manchester United vs Manchester City
+        if ("manchester" in na and "manchester" in nb) and (("united" in na) != ("united" in nb)):
+            return 0
+        return 80
+    return 0
+
+
+def compute_live_markov_forecast(
+    lam_h: float,
+    lam_a: float,
+    minute: float,
+    period: int,
+    state: str,
+    score_h: int,
+    score_a: int,
+    red_h: int = 0,
+    red_a: int = 0,
+    pre_hyb: list[float] | None = None,
+    sot_h: float | None = None,
+    sot_a: float | None = None,
+) -> dict:
+    """Deterministic In-Play 18-Step Game-State Markov Engine (<2ms).
+    Starts at exact current score P[score_h, score_a]=1 and propagates remaining 5-min bins."""
+    pre = pre_hyb or [33.3, 33.4, 33.3]
+    sh0, sa0 = max(0, int(score_h)), max(0, int(score_a))
+    rh, ra = max(0, int(red_h)), max(0, int(red_a))
+
+    if state == "post":
+        p1 = 100.0 if sh0 > sa0 else 0.0
+        px = 100.0 if sh0 == sa0 else 0.0
+        p2 = 100.0 if sh0 < sa0 else 0.0
+        sc_str = f"{sh0}-{sa0}"
+        return {
+            "p1": p1, "px": px, "p2": p2,
+            "d1": round(p1 - pre[0], 1), "dx": round(px - pre[1], 1), "d2": round(p2 - pre[2], 1),
+            "o25": 100.0 if (sh0 + sa0) >= 3 else 0.0,
+            "o35": 100.0 if (sh0 + sa0) >= 4 else 0.0,
+            "btts": 100.0 if (sh0 >= 1 and sa0 >= 1) else 0.0,
+            "rem_xg_h": 0.0, "rem_xg_a": 0.0,
+            "next_goal": {"home": 0.0, "away": 0.0, "none": 100.0},
+            "live_score": sc_str, "live_score_prob": 100.0,
+            "top_scores": [{"score": sc_str, "prob": 100.0}],
+        }
+
+    # Red-card intensity multipliers
+    rc_h = (0.72 ** rh) * (1.28 ** ra)
+    rc_a = (0.72 ** ra) * (1.28 ** rh)
+
+    # Gentle bounded live shot-on-target pressure nudge (only when live telemetry exists & minute >= 12)
+    tel_h, tel_a = 1.0, 1.0
+    if state == "in" and minute >= 12 and sot_h is not None and sot_a is not None:
+        sot_diff = float(sot_h) - float(sot_a)
+        nudge = float(np.clip(sot_diff * 0.025, -0.12, 0.12))
+        tel_h = 1.0 + nudge
+        tel_a = 1.0 - nudge
+
+    bh = float(np.clip(lam_h * rc_h * tel_h, 0.12, 5.2))
+    ba = float(np.clip(lam_a * rc_a * tel_a, 0.12, 4.8))
+
+    kmax = max(9, max(sh0, sa0) + 6)
+    P = np.zeros((kmax, kmax), dtype=float)
+    P[min(sh0, kmax - 1), min(sa0, kmax - 1)] = 1.0
+
+    gh_g, ga_g = np.meshgrid(np.arange(kmax), np.arange(kmax), indexing="ij")
+    diff_g = gh_g - ga_g
+    rem_xg_h = 0.0
+    rem_xg_a = 0.0
+
+    for step, (per, lo, hi) in enumerate(BIN_BOUNDS):
+        if state == "pre":
+            frac = 1.0
+        elif period > per:
+            frac = 0.0
+        elif period < per:
+            frac = 1.0
+        else:
+            if minute <= lo:
+                frac = 1.0
+            elif minute >= hi:
+                frac = 0.0
+            else:
+                frac = (hi - minute) / max(hi - lo, 1e-6)
+        if frac <= 0.0:
+            continue
+
+        w = float(MARKOV_TW[step] * frac)
+        lf = 1.35 if step >= 11 else (1.0 if step >= 6 else 0.65)
+        mh = np.ones((kmax, kmax), dtype=float)
+        ma = np.ones((kmax, kmax), dtype=float)
+        mh[diff_g == 1] = 1.0 + 0.09 * lf
+        ma[diff_g == 1] = 1.0 + 0.14 * lf
+        ma[diff_g == -1] = 1.0 + 0.09 * lf
+        mh[diff_g == -1] = 1.0 + 0.14 * lf
+        mh[diff_g >= 2] = 1.0 + 0.06 * lf
+        ma[diff_g >= 2] = 1.0 + 0.06 * lf
+        ma[diff_g <= -2] = 1.0 + 0.06 * lf
+        mh[diff_g <= -2] = 1.0 + 0.06 * lf
+
+        rh_m = bh * w * mh
+        ra_m = ba * w * ma
+        rem_xg_h += float(np.sum(P * rh_m))
+        rem_xg_a += float(np.sum(P * ra_m))
+
+        ph0 = np.exp(-rh_m); ph1 = ph0 * rh_m; ph2 = np.maximum(0.0, 1.0 - ph0 - ph1)
+        pa0 = np.exp(-ra_m); pa1 = pa0 * ra_m; pa2 = np.maximum(0.0, 1.0 - pa0 - pa1)
+
+        P1 = np.zeros_like(P)
+        P1 += P * ph0
+        P1[1:, :] += (P * ph1)[:-1, :]
+        P1[-1, :] += (P * ph1)[-1, :]
+        P1[2:, :] += (P * ph2)[:-2, :]
+        P1[-1, :] += (P * ph2)[-2:, :].sum(axis=0)
+
+        P2 = np.zeros_like(P)
+        P2 += P1 * pa0
+        P2[:, 1:] += (P1 * pa1)[:, :-1]
+        P2[:, -1] += (P1 * pa1)[:, -1]
+        P2[:, 2:] += (P1 * pa2)[:, :-2]
+        P2[:, -1] += (P1 * pa2)[:, -2:].sum(axis=1)
+        P = P2
+
+    P /= max(float(P.sum()), 1e-12)
+    p1 = round(float(np.tril(P, -1).sum()) * 100.0, 1)
+    px = round(float(np.trace(P)) * 100.0, 1)
+    p2 = round(max(0.0, 100.0 - p1 - px), 1)
+
+    o25 = round(float(sum(P[r, c] for r in range(kmax) for c in range(kmax) if r + c >= 3)) * 100.0, 1)
+    o35 = round(float(sum(P[r, c] for r in range(kmax) for c in range(kmax) if r + c >= 4)) * 100.0, 1)
+    btts = round(float(P[1:, 1:].sum()) * 100.0, 1)
+
+    # Next-goal competing Poisson hazard
+    tot_rem = rem_xg_h + rem_xg_a
+    p_no_more = math.exp(-tot_rem)
+    if tot_rem > 1e-6:
+        ng_h = round((1.0 - p_no_more) * (rem_xg_h / tot_rem) * 100.0, 1)
+        ng_a = round((1.0 - p_no_more) * (rem_xg_a / tot_rem) * 100.0, 1)
+        ng_0 = round(max(0.0, 100.0 - ng_h - ng_a), 1)
+    else:
+        ng_h, ng_a, ng_0 = 0.0, 0.0, 100.0
+
+    # Top 4 most likely final scores >= current score
+    flat = np.argsort(P.ravel())[::-1]
+    top_scores = []
+    for idx in flat:
+        r, c = divmod(int(idx), kmax)
+        if r < sh0 or c < sa0:
+            continue
+        pr = round(float(P[r, c]) * 100.0, 1)
+        if pr < 0.5 and len(top_scores) >= 1:
+            break
+        top_scores.append({"score": f"{r}-{c}", "prob": pr})
+        if len(top_scores) >= 4:
+            break
+    if not top_scores:
+        top_scores = [{"score": f"{sh0}-{sa0}", "prob": 100.0}]
+
+    return {
+        "p1": p1, "px": px, "p2": p2,
+        "d1": round(p1 - pre[0], 1), "dx": round(px - pre[1], 1), "d2": round(p2 - pre[2], 1),
+        "o25": o25, "o35": o35, "btts": btts,
+        "rem_xg_h": round(rem_xg_h, 2), "rem_xg_a": round(rem_xg_a, 2),
+        "next_goal": {"home": ng_h, "away": ng_a, "none": ng_0},
+        "live_score": top_scores[0]["score"],
+        "live_score_prob": top_scores[0]["prob"],
+        "top_scores": top_scores,
+    }
 
 PHASE_BOUNDS = [
     (1, 0.0, 5.0),
@@ -131,6 +342,321 @@ class RenderApp:
         self.phase_names = h["phase_names"]
         w_tot = 0.68 * np.array(h["w_open"]) + 0.24 * np.array(h["w_sp"]) + 0.08 * np.array(h["w_pen"])
         self.w_tot = w_tot / w_tot.sum()
+        self._live_lock = threading.Lock()
+        self._live_cache: dict | None = None
+        self._live_cache_ts: float = 0.0
+        self._odds_lock = threading.Lock()
+        self._auto_odds_last_trt: str | None = None
+        self._start_auto_odds_thread()
+
+    def _start_auto_odds_thread(self):
+        """Zero-cost 30-min autonomous odds refresher (activates automatically if THE_ODDS_API_KEY env var is set on Render)."""
+        api_key = os.environ.get("THE_ODDS_API_KEY", "").strip()
+        if not api_key:
+            return
+
+        def _loop():
+            while True:
+                try:
+                    self._refresh_prematch_odds_once(api_key)
+                except Exception:
+                    pass
+                time.sleep(1800)  # 30 minutes
+
+        t = threading.Thread(target=_loop, daemon=True)
+        t.start()
+
+    def _refresh_prematch_odds_once(self, api_key: str):
+        raw_evs = []
+        for sport in ("soccer_epl", "soccer_efl_champ", "soccer_portugal_primeira_liga"):
+            url = f"https://api.the-odds-api.com/v4/sports/{sport}/odds?apiKey={api_key}&regions=eu&markets=h2h&oddsFormat=decimal&bookmakers=pinnacle"
+            req = urllib.request.Request(url, headers={"User-Agent": "ICTUS/6.5"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                raw_evs.extend(json.loads(r.read().decode("utf-8")))
+        if not raw_evs:
+            return
+        updated_cnt = 0
+        with self._odds_lock:
+            st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
+            for m in self.bundle["matches"]:
+                if not m.get("is_sportoto"):
+                    continue
+                ev = next(
+                    (e for e in raw_evs if _team_match_score(m["home"], e.get("home_team", "")) >= 80 and _team_match_score(m["away"], e.get("away_team", "")) >= 80),
+                    None,
+                )
+                if not ev or not ev.get("bookmakers"):
+                    continue
+                h2h = next((mk for mk in ev["bookmakers"][0].get("markets", []) if mk.get("key") == "h2h"), None)
+                if not h2h:
+                    continue
+                oh = od = oa = None
+                for oc in h2h.get("outcomes", []):
+                    if oc.get("name") == ev["home_team"]:
+                        oh = float(oc["price"])
+                    elif oc.get("name") == ev["away_team"]:
+                        oa = float(oc["price"])
+                    else:
+                        od = float(oc["price"])
+                if not (oh and od and oa):
+                    continue
+                ih, id_, ia = 1.0 / oh, 1.0 / od, 1.0 / oa
+                s = ih + id_ + ia
+                pm = np.array([ih / s, id_ / s, ia / s], dtype=float)
+                pv = np.clip(np.array([m["P1"], m["PX"], m["P2"]], dtype=float) / 100.0, 1e-4, 1.0)
+                pv /= pv.sum()
+                logits = 0.85 * np.log(np.clip(pm, 1e-4, 1.0)) + 0.15 * np.log(pv)
+                flb = 0.063 * float((pm[0] - pm[2]) ** 3)
+                logits[0] += flb
+                logits[2] -= flb
+                if datetime.now(TRT_TZ).month in (12, 1):
+                    logits[1] += 0.056
+                logits -= logits.max()
+                lp = np.exp(logits)
+                lp /= lp.sum()
+                m["Mkt1"] = round(float(pm[0] * 100.0), 1)
+                m["MktX"] = round(float(pm[1] * 100.0), 1)
+                m["Mkt2"] = round(100.0 - m["Mkt1"] - m["MktX"], 1)
+                m["Hyb1"] = round(float(lp[0] * 100.0), 1)
+                m["HybX"] = round(float(lp[1] * 100.0), 1)
+                m["Hyb2"] = round(100.0 - m["Hyb1"] - m["HybX"], 1)
+                sm = st_by_no.get(int(m["sportoto_no"]))
+                if sm:
+                    for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2"):
+                        sm[k] = m[k]
+                updated_cnt += 1
+            if updated_cnt > 0:
+                now_trt = datetime.now(TRT_TZ).strftime("%d.%m.%Y · %H:%M")
+                self._auto_odds_last_trt = now_trt
+                self.bundle["overview"]["live_changes"]["updated_trt"] = now_trt
+
+    def _fetch_espn_league(self, lg: str) -> list[dict]:
+        url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)"})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        out = []
+        for ev in data.get("events", []):
+            comps = ev.get("competitions") or []
+            if not comps:
+                continue
+            comp = comps[0]
+            st_obj = comp.get("status", {})
+            st_type = st_obj.get("type", {})
+            state = str(st_type.get("state", "pre"))
+            clock = str(st_obj.get("displayClock", "0'"))
+            period = int(st_obj.get("period", 0) or 0)
+            short_detail = str(st_type.get("shortDetail", clock))
+            # Parse numeric minute cleanly
+            m_match = re.search(r"(\d+)", clock)
+            minute = float(int(m_match.group(1))) if m_match else (45.0 if "HT" in short_detail.upper() else (90.0 if state == "post" else 0.0))
+            if state == "in" and "HT" in short_detail.upper():
+                period = 1
+                minute = 45.0
+                clock = "İY"
+            elif state == "post":
+                clock = "MS"
+                minute = 90.0
+                period = 2
+
+            cs = comp.get("competitors", [])
+            h_c = next((c for c in cs if c.get("homeAway") == "home"), None)
+            a_c = next((c for c in cs if c.get("homeAway") == "away"), None)
+            if not (h_c and a_c):
+                continue
+            h_id = str(h_c.get("team", {}).get("id", ""))
+            a_id = str(a_c.get("team", {}).get("id", ""))
+            h_name = str(h_c.get("team", {}).get("displayName", ""))
+            a_name = str(a_c.get("team", {}).get("displayName", ""))
+            sh = int(h_c.get("score") or 0)
+            sa = int(a_c.get("score") or 0)
+
+            # Parse live statistics (possession, shots, sot)
+            def _stat_map(c_obj):
+                mp = {}
+                for s in c_obj.get("statistics", []) or []:
+                    nm = str(s.get("name", ""))
+                    try:
+                        mp[nm] = float(s.get("displayValue", 0))
+                    except Exception:
+                        pass
+                return mp
+
+            hs_m, as_m = _stat_map(h_c), _stat_map(a_c)
+
+            # Parse goals & red cards from details
+            red_h = red_a = 0
+            events_out = []
+            for det in comp.get("details", []) or []:
+                tid = str(det.get("team", {}).get("id", ""))
+                side = "home" if tid == h_id else ("away" if tid == a_id else "")
+                if not side:
+                    continue
+                is_goal = bool(det.get("scoringPlay"))
+                is_red = bool(det.get("redCard"))
+                if not (is_goal or is_red):
+                    continue
+                if is_red:
+                    if side == "home":
+                        red_h += 1
+                    else:
+                        red_a += 1
+                clk_d = str(det.get("clock", {}).get("displayValue", ""))
+                aths = det.get("athletesInvolved") or []
+                pname = str(aths[0].get("shortName") or aths[0].get("displayName") or "") if aths else ""
+                events_out.append({
+                    "minute": clk_d,
+                    "side": side,
+                    "type": "red" if is_red else ("pen" if det.get("penaltyKick") else ("og" if det.get("ownGoal") else "goal")),
+                    "player": pname,
+                })
+
+            out.append({
+                "espn_id": str(ev.get("id", "")),
+                "league": lg,
+                "league_name": LEAGUE_LABELS.get(lg, lg),
+                "kickoff_utc": str(ev.get("date", "")),
+                "home": h_name, "away": a_name,
+                "state": state, "clock": clock, "minute": minute, "period": max(1, period) if state == "in" else period,
+                "score_h": sh, "score_a": sa, "red_h": red_h, "red_a": red_a,
+                "events": events_out[-12:],
+                "live_stats": {
+                    "poss_h": hs_m.get("possessionPct"), "poss_a": as_m.get("possessionPct"),
+                    "shots_h": hs_m.get("totalShots"), "shots_a": as_m.get("totalShots"),
+                    "sot_h": hs_m.get("shotsOnTarget"), "sot_a": as_m.get("shotsOnTarget"),
+                },
+            })
+        return out
+
+    def get_live_matches(self, force: bool = False) -> dict:
+        now = time.time()
+        with self._live_lock:
+            if not force and self._live_cache is not None and (now - self._live_cache_ts) < 45.0:
+                return self._live_cache
+
+        espn_events: list[dict] = []
+        fetch_ok = False
+        try:
+            with ThreadPoolExecutor(max_workers=4) as ex:
+                for res in ex.map(lambda lg: self._safe_fetch_espn(lg), LIVE_LEAGUES):
+                    if res:
+                        fetch_ok = True
+                        espn_events.extend(res)
+        except Exception:
+            pass
+
+        matched_espn_ids: set[str] = set()
+        cards: list[dict] = []
+
+        # 1) All 15 Week 25 tracked matches (enriched with live ESPN score/minute/reds when available!)
+        for m in self.bundle["matches"]:
+            if not m.get("is_sportoto"):
+                continue
+            det = self.bundle["match_details"].get(m["id"], {})
+            fs = det.get("finishing_summary", {})
+            lam_h = float(fs.get("home_fin_xg", m.get("H_xG", 1.35)))
+            lam_a = float(fs.get("away_fin_xg", m.get("A_xG", 1.20)))
+            pre_hyb = [float(m["Hyb1"]), float(m["HybX"]), float(m["Hyb2"])]
+
+            ev = next(
+                (e for e in espn_events if _team_match_score(m["home"], e["home"]) >= 80 and _team_match_score(m["away"], e["away"]) >= 80),
+                None,
+            )
+            if ev:
+                matched_espn_ids.add(ev["espn_id"])
+                state, clock, minute, period = ev["state"], ev["clock"], ev["minute"], ev["period"]
+                sh, sa, rh, ra = ev["score_h"], ev["score_a"], ev["red_h"], ev["red_a"]
+                events_l, lstats = ev["events"], ev["live_stats"]
+            else:
+                state, clock, minute, period = "pre", "", 0.0, 0
+                sh, sa, rh, ra = 0, 0, 0, 0
+                events_l, lstats = [], {}
+
+            fc = compute_live_markov_forecast(
+                lam_h, lam_a, minute, period, state, sh, sa, rh, ra, pre_hyb,
+                sot_h=lstats.get("sot_h"), sot_a=lstats.get("sot_a"),
+            )
+            cards.append({
+                "match_id": m["id"],
+                "sportoto_no": m.get("sportoto_no"),
+                "league": m["league"],
+                "league_name": LEAGUE_LABELS.get(m["league"], m["league"]),
+                "kickoff_trt": str(m.get("kickoff_utc", "")),
+                "home": m["home"], "away": m["away"],
+                "state": state, "clock": clock, "minute": minute, "period": period,
+                "score_h": sh, "score_a": sa, "red_h": rh, "red_a": ra,
+                "events": events_l, "live_stats": lstats,
+                "pre_xg_h": round(lam_h, 2), "pre_xg_a": round(lam_a, 2),
+                "pre_hyb": pre_hyb, "pre_score": det.get("predicted_score", "1-1"),
+                "forecast": fc,
+                "is_tracked": True,
+            })
+
+        # 2) Any OTHER currently LIVE ('in') or today's finished ('post') match across our 4 leagues!
+        for ev in espn_events:
+            if ev["espn_id"] in matched_espn_ids or ev["state"] == "pre":
+                continue
+            lam_h, lam_a = 1.42, 1.18
+            pre_fc = compute_live_markov_forecast(lam_h, lam_a, 0.0, 0, "pre", 0, 0)
+            pre_hyb = [pre_fc["p1"], pre_fc["px"], pre_fc["p2"]]
+            fc = compute_live_markov_forecast(
+                lam_h, lam_a, ev["minute"], ev["period"], ev["state"],
+                ev["score_h"], ev["score_a"], ev["red_h"], ev["red_a"], pre_hyb,
+                sot_h=ev["live_stats"].get("sot_h"), sot_a=ev["live_stats"].get("sot_a"),
+            )
+            cards.append({
+                "match_id": f"espn_{ev['espn_id']}",
+                "sportoto_no": None,
+                "league": ev["league"], "league_name": ev["league_name"],
+                "kickoff_trt": ev["kickoff_utc"],
+                "home": ev["home"], "away": ev["away"],
+                "state": ev["state"], "clock": ev["clock"], "minute": ev["minute"], "period": ev["period"],
+                "score_h": ev["score_h"], "score_a": ev["score_a"], "red_h": ev["red_h"], "red_a": ev["red_a"],
+                "events": ev["events"], "live_stats": ev["live_stats"],
+                "pre_xg_h": lam_h, "pre_xg_a": lam_a,
+                "pre_hyb": pre_hyb, "pre_score": pre_fc["live_score"],
+                "forecast": fc,
+                "is_tracked": False,
+            })
+
+        order_map = {"in": 0, "pre": 1, "post": 2}
+        cards.sort(key=lambda c: (order_map.get(c["state"], 3), 0 if c["is_tracked"] else 1, c["sportoto_no"] or 99))
+        live_cnt = sum(1 for c in cards if c["state"] == "in")
+        payload = {
+            "updated_trt": datetime.now(TRT_TZ).strftime("%H:%M:%S"),
+            "source_ok": fetch_ok,
+            "live_count": live_cnt,
+            "auto_odds_active": bool(os.environ.get("THE_ODDS_API_KEY", "").strip()),
+            "auto_odds_last_trt": self._auto_odds_last_trt,
+            "matches": cards,
+        }
+        with self._live_lock:
+            self._live_cache = payload
+            self._live_cache_ts = now
+        return payload
+
+    def _safe_fetch_espn(self, lg: str) -> list[dict]:
+        try:
+            return self._fetch_espn_league(lg)
+        except Exception:
+            return []
+
+    def live_recalc(self, body: dict) -> dict:
+        mid = str(body.get("match_id", ""))
+        det = self.bundle["match_details"].get(mid, {})
+        m = det.get("match", {})
+        fs = det.get("finishing_summary", {})
+        lam_h = float(body.get("pre_xg_h") or fs.get("home_fin_xg") or m.get("H_xG") or 1.40)
+        lam_a = float(body.get("pre_xg_a") or fs.get("away_fin_xg") or m.get("A_xG") or 1.20)
+        pre_hyb = body.get("pre_hyb") or ([float(m["Hyb1"]), float(m["HybX"]), float(m["Hyb2"])] if m else [40.0, 28.0, 32.0])
+        minute = float(body.get("minute", 0.0))
+        period = int(body.get("period", 1 if minute <= 45 else 2))
+        state = str(body.get("state", "in" if minute > 0 else "pre"))
+        sh = int(body.get("score_h", 0))
+        sa = int(body.get("score_a", 0))
+        rh = int(body.get("red_h", 0))
+        ra = int(body.get("red_a", 0))
+        return compute_live_markov_forecast(lam_h, lam_a, minute, period, state, sh, sa, rh, ra, pre_hyb)
 
     def play_match(self, match_id: str, seed: int | None = None) -> dict:
         detail = self.bundle["match_details"].get(match_id) or next(iter(self.bundle["match_details"].values()))
@@ -178,14 +704,14 @@ class RenderApp:
                 ms = f"45+{int(rng.integers(1, 5))}'" if (idx == 4 and mn >= 45) else (f"90+{int(rng.integers(1, 6))}'" if (idx == 9 and mn >= 90) else f"{mn}'")
                 sc = pick_scorer(h_xi)
                 ast = pick_assist(h_xi, sc)
-                bev.append({"min_sort": mn, "minute": ms, "team": "home", "type": "goal", "text": f"GOL! {sc} ({m['home']}) — Asist: {ast}", "score": f"{sh}-{sa}"})
+                bev.append({"min_sort": mn, "minute": ms, "team": "home", "type": "goal", "text": f"GOL! {sc} ({m['home']}) · Asist: {ast}", "score": f"{sh}-{sa}"})
             for _ in range(ga):
                 sa += 1
                 mn = int(rng.integers(lo_m, max(lo_m + 1, hi_m + 1)))
                 ms = f"45+{int(rng.integers(1, 5))}'" if (idx == 4 and mn >= 45) else (f"90+{int(rng.integers(1, 6))}'" if (idx == 9 and mn >= 90) else f"{mn}'")
                 sc = pick_scorer(a_xi)
                 ast = pick_assist(a_xi, sc)
-                bev.append({"min_sort": mn, "minute": ms, "team": "away", "type": "goal", "text": f"GOL! {sc} ({m['away']}) — Asist: {ast}", "score": f"{sh}-{sa}"})
+                bev.append({"min_sort": mn, "minute": ms, "team": "away", "type": "goal", "text": f"GOL! {sc} ({m['away']}) · Asist: {ast}", "score": f"{sh}-{sa}"})
             if rng.random() < 0.012:
                 side = "home" if rng.random() < 0.48 else "away"
                 if side == "home":
@@ -340,6 +866,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(det)
         elif path == "/api/overview":
             self._json(APP.bundle["overview"])
+        elif path == "/api/live_matches":
+            qs = parse_qs(urlparse(self.path).query)
+            force = qs.get("force", ["0"])[0] == "1"
+            self._json(APP.get_live_matches(force=force))
         else:
             self._json({"error": "not found"}, 404)
 
@@ -352,6 +882,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(APP.play_match(str(body.get("match_id", "st_01")), int(seed) if seed is not None else None))
         elif path == "/api/simulate_live":
             self._json(APP.simulate_live(body))
+        elif path == "/api/live_recalc":
+            self._json(APP.live_recalc(body))
         elif path == "/api/sportoto_optimize":
             self._json(APP.sportoto_optimize(body))
         else:
