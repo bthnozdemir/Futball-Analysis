@@ -383,6 +383,8 @@ class RenderApp:
         self._live_cache_raw: bytes = b""
         self._live_cache_gz: bytes = b""
         self._live_cache_ts: float = 0.0
+        self._live_det_lock = threading.Lock()
+        self._live_det_cache: dict[str, tuple[float, bytes, bytes]] = {}
         self._odds_lock = threading.Lock()
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
@@ -742,7 +744,7 @@ class RenderApp:
 
     def get_live_matches(self, force: bool = False) -> dict:
         now = time.time()
-        ttl = 15.0 if force else 45.0
+        ttl = 10.0 if force else 20.0
         with self._live_lock:
             if self._live_cache is not None and (now - self._live_cache_ts) < ttl:
                 return self._live_cache
@@ -754,6 +756,62 @@ class RenderApp:
                 if self._live_cache is not None and (now - self._live_cache_ts) < ttl:
                     return self._live_cache
             return self._fetch_and_cache_live_matches()
+
+    def get_live_detail_bytes(self, lg: str, espn_id: str) -> tuple[bytes, bytes]:
+        """20-second cached rich ESPN boxscore stats (corners, saves, fouls, pass%, offsides) for the currently watched live match."""
+        key = f"{lg}:{espn_id}"
+        now = time.time()
+        with self._live_det_lock:
+            hit = self._live_det_cache.get(key)
+            if hit and (now - hit[0]) < 20.0:
+                return hit[1], hit[2]
+        stats_out: dict = {"ok": False, "stats": {}}
+        if lg in LIVE_LEAGUES and espn_id.isdigit():
+            try:
+                url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/summary?event={espn_id}"
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)"})
+                with urllib.request.urlopen(req, timeout=6) as r:
+                    sm = json.loads(r.read().decode("utf-8"))
+                teams = (sm.get("boxscore") or {}).get("teams") or []
+                hm, am = {}, {}
+                for t in teams:
+                    mp = {}
+                    for s in t.get("statistics", []) or []:
+                        nm = str(s.get("name", ""))
+                        try:
+                            mp[nm] = float(s.get("displayValue", 0))
+                        except Exception:
+                            pass
+                    if t.get("homeAway") == "home":
+                        hm = mp
+                    elif t.get("homeAway") == "away":
+                        am = mp
+                if hm or am:
+                    def _pct(val):
+                        if val is None:
+                            return None
+                        return round(val * 100.0, 0) if val <= 1.0 else round(val, 0)
+                    stats_out = {
+                        "ok": True,
+                        "stats": {
+                            "corners_h": hm.get("wonCorners"), "corners_a": am.get("wonCorners"),
+                            "saves_h": hm.get("saves"), "saves_a": am.get("saves"),
+                            "fouls_h": hm.get("foulsCommitted"), "fouls_a": am.get("foulsCommitted"),
+                            "yellow_h": hm.get("yellowCards"), "yellow_a": am.get("yellowCards"),
+                            "offsides_h": hm.get("offsides"), "offsides_a": am.get("offsides"),
+                            "pass_pct_h": _pct(hm.get("passPct")), "pass_pct_a": _pct(am.get("passPct")),
+                            "crosses_h": hm.get("totalCrosses"), "crosses_a": am.get("totalCrosses"),
+                        },
+                    }
+            except Exception:
+                pass
+        raw = json.dumps(stats_out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        gz = gzip.compress(raw, compresslevel=5)
+        with self._live_det_lock:
+            if len(self._live_det_cache) > 40:
+                self._live_det_cache.clear()
+            self._live_det_cache[key] = (now, raw, gz)
+        return raw, gz
 
     def _fetch_and_cache_live_matches(self) -> dict:
         now = time.time()
@@ -784,6 +842,44 @@ class RenderApp:
 
         matched_espn_ids: set[str] = set()
         cards: list[dict] = []
+
+        def _attach_5m_deltas(fc_now: dict, lam_h: float, lam_a: float, minute: float, period: int, state: str, sh: int, sa: int, rh: int, ra: int, pre_hyb: list[float], events_l: list[dict], lstats: dict):
+            """Exact Markov 5-minute probability delta (works immediately even after cold start using event timestamps!)."""
+            if state != "in" or minute < 1.0:
+                for k in ("d5_p1", "d5_px", "d5_p2", "d5_o25", "d5_btts"):
+                    fc_now[k] = 0.0
+                return
+            min_prev = max(0.0, minute - 5.0)
+            per_prev = 1 if min_prev <= 45.0 else period
+            sh_p, sa_p, rh_p, ra_p = sh, sa, rh, ra
+            for ev_i in events_l:
+                mm = re.search(r"(\d+)", str(ev_i.get("minute", "")))
+                if not mm:
+                    continue
+                em = float(int(mm.group(1)))
+                if min_prev < em <= minute:
+                    et = ev_i.get("type")
+                    sd = ev_i.get("side")
+                    if et in ("goal", "pen", "og"):
+                        if sd == "home":
+                            sh_p = max(0, sh_p - 1)
+                        elif sd == "away":
+                            sa_p = max(0, sa_p - 1)
+                    elif et == "red":
+                        if sd == "home":
+                            rh_p = max(0, rh_p - 1)
+                        elif sd == "away":
+                            ra_p = max(0, ra_p - 1)
+            fc_prev = compute_live_markov_forecast(
+                lam_h, lam_a, min_prev, per_prev, "pre" if min_prev <= 0.0 else "in",
+                sh_p, sa_p, rh_p, ra_p, pre_hyb,
+                sot_h=lstats.get("sot_h"), sot_a=lstats.get("sot_a"),
+            )
+            fc_now["d5_p1"] = round(fc_now["p1"] - fc_prev["p1"], 1)
+            fc_now["d5_px"] = round(fc_now["px"] - fc_prev["px"], 1)
+            fc_now["d5_p2"] = round(fc_now["p2"] - fc_prev["p2"], 1)
+            fc_now["d5_o25"] = round(fc_now["o25"] - fc_prev["o25"], 1)
+            fc_now["d5_btts"] = round(fc_now["btts"] - fc_prev["btts"], 1)
 
         # 1) Tracked bundle matches playing TODAY ONLY (zero tomorrow matches!)
         for m in self.bundle["matches"]:
@@ -816,9 +912,11 @@ class RenderApp:
                 lam_h, lam_a, minute, period, state, sh, sa, rh, ra, pre_hyb,
                 sot_h=lstats.get("sot_h"), sot_a=lstats.get("sot_a"),
             )
+            _attach_5m_deltas(fc, lam_h, lam_a, minute, period, state, sh, sa, rh, ra, pre_hyb, events_l, lstats)
             cards.append({
                 "match_id": m["id"],
                 "detail_id": m["id"],
+                "espn_id": ev["espn_id"] if ev else None,
                 "sportoto_no": m.get("sportoto_no"),
                 "league": m["league"],
                 "league_name": LEAGUE_LABELS.get(m["league"], m["league"]),
@@ -849,9 +947,11 @@ class RenderApp:
                 ev["score_h"], ev["score_a"], ev["red_h"], ev["red_a"], pre_hyb,
                 sot_h=ev["live_stats"].get("sot_h"), sot_a=ev["live_stats"].get("sot_a"),
             )
+            _attach_5m_deltas(fc, lam_h, lam_a, ev["minute"], ev["period"], ev["state"], ev["score_h"], ev["score_a"], ev["red_h"], ev["red_a"], pre_hyb, ev["events"], ev["live_stats"])
             cards.append({
                 "match_id": f"espn_{ev['espn_id']}",
                 "detail_id": None,
+                "espn_id": ev["espn_id"],
                 "sportoto_no": None,
                 "league": ev["league"], "league_name": ev["league_name"],
                 "kickoff_hhmm": dt_e.strftime("%H:%M") if dt_e else "",
@@ -1146,6 +1246,13 @@ class Handler(BaseHTTPRequestHandler):
             force = qs.get("force", ["0"])[0] == "1"
             raw, gz = APP.get_live_matches_bytes(force=force)
             self._send_bytes(raw, gz, "application/json; charset=utf-8")
+        elif path.startswith("/api/live_detail/"):
+            parts = path.split("/api/live_detail/", 1)[1].strip("/").split("/")
+            if len(parts) == 2:
+                raw, gz = APP.get_live_detail_bytes(parts[0], parts[1])
+                self._send_bytes(raw, gz, "application/json; charset=utf-8")
+            else:
+                self._json({"ok": False, "stats": {}}, 400)
         else:
             self._json({"error": "not found"}, 404)
 
