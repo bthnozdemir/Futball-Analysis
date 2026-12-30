@@ -519,18 +519,17 @@
   .hl-text strong { color: var(--ink); font-size: var(--t-14); }
 
   .site-footer {
-    border-top: 1px solid var(--line); background: var(--surface);
-    padding: var(--s3) var(--s4); font-size: var(--t-12); color: var(--muted);
-    display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 48;
+    height: 34px; border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+    padding: 0 var(--s4); font-size: 11.5px; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: nowrap;
   }
-  .sf-left { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-  .sf-age {
-    padding: 1px 6px; border-radius: var(--r-cell);
-    border: 1px solid var(--bad); color: var(--bad); background: var(--bad-tint); font-weight: 700;
-  }
+  .sf-left { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; min-width: 0; }
+  #sf-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sf-link {
-    border: none; background: transparent; color: var(--ink); font-size: var(--t-12); font-weight: 600;
-    cursor: pointer; text-decoration: underline; padding: 2px 4px;
+    border: none; background: transparent; color: var(--ink); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; text-decoration: underline; padding: 2px 3px; white-space: nowrap; flex-shrink: 0;
   }
   .sf-link:hover { color: var(--home); }
   .legal-sec { display: flex; flex-direction: column; gap: var(--s1); padding-bottom: var(--s3); border-bottom: 1px solid var(--line); }
@@ -540,27 +539,26 @@
 
   /* ===== 6. MAIN WORKSPACE ===== */
   main {
-    min-height: calc(100vh - 56px);
+    min-height: calc(100vh - 90px);
     padding: var(--s4);
+    padding-bottom: 52px;
     max-width: 1920px; margin: 0 auto;
   }
   .view { display: none; animation: fadeIn .2s var(--ease); }
   .view.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* ===== 7. VIEW 1 & VIEW 3: ZERO-SCROLL DESKTOP COCKPITS (348px | 1fr | 368px) ===== */
+  /* ===== 7. VIEW 1 & VIEW 3: ZERO-SCROLL DESKTOP COCKPITS (348px | 1fr | 368px) + ALWAYS-VISIBLE FOOTER ===== */
   @media (min-width: 961px) {
     body.view-cockpit,
     body.view-live { height: 100vh; overflow: hidden; }
     body.view-cockpit main,
     body.view-live main {
-      height: calc(100vh - 56px); min-height: 0;
+      height: calc(100vh - 90px); min-height: 0;
       padding: var(--s3); overflow: hidden;
     }
     body.view-cockpit #view-cockpit,
     body.view-live #view-live { height: 100%; }
-    body.view-cockpit footer,
-    body.view-live footer { display: none; }
   }
 
   .cockpit {
@@ -805,11 +803,11 @@
       border-bottom: 1px solid var(--line);
     }
 
-    /* Mobile Dismissible 320x50 Sticky Anchor right above bottom nav */
+    /* Mobile 320x50 Sticky Anchor cleanly above fixed footer + bottom nav */
     .mob-ad-anchor {
       display: flex; align-items: center; justify-content: center;
       position: fixed; left: 0; right: 0;
-      bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
       z-index: 58; padding: 4px 10px;
       background: rgba(243, 245, 244, 0.94);
       border-top: 1px solid var(--line);
@@ -832,7 +830,7 @@
       background: var(--ink); color: #FFFFFF; font-size: 10.5px; font-weight: 700;
       cursor: pointer; flex-shrink: 0; white-space: nowrap;
     }
-    body:not(.mob-anchor-closed) main { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+    body:not(.mob-anchor-closed) main { padding-bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
     body:not(.mob-anchor-closed) .site-footer { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
     body:not(.mob-anchor-closed) .toto-footer { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
   }
@@ -1126,6 +1124,34 @@
     flex-shrink: 0;
   }
   .rail-filter { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
+  .wk-search-wrap {
+    position: relative; display: flex; align-items: center;
+    padding: 7px var(--s3); border-bottom: 1px solid var(--line);
+    background: var(--surface-subtle); flex-shrink: 0;
+  }
+  .wk-search-ico {
+    position: absolute; left: 20px; font-size: 17px; color: var(--muted); pointer-events: none;
+  }
+  .wk-search-inp {
+    width: 100%; height: 34px; padding: 0 32px 0 32px;
+    border-radius: var(--r-cell); border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--ink);
+    font-size: 13px; font-weight: 500; font-family: inherit;
+    transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+  }
+  .wk-search-inp:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 2px rgba(20, 32, 27, 0.08); }
+  .wk-search-inp::placeholder { color: var(--muted); }
+  .wk-search-clr {
+    position: absolute; right: 18px; width: 22px; height: 22px;
+    border: none; border-radius: 99px; background: var(--surface-active); color: var(--ink);
+    display: inline-grid; place-items: center; cursor: pointer;
+  }
+  .wk-search-clr:hover { background: var(--line-strong); }
+  .wk-search-note {
+    padding: 6px var(--s3); font-size: 11.5px; font-weight: 600; color: var(--home);
+    background: var(--home-tint); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
   #panel-matches .rail-filter .seg-fill {
     display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 3px;
   }
@@ -2492,7 +2518,15 @@
     .home-h2 { font-size: var(--t-20); }
     .home-cmp-tbl { font-size: var(--t-12); }
     .home-cmp-tbl th, .home-cmp-tbl td { padding: var(--s2); }
-    .site-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+    .site-footer {
+      bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+      z-index: 59; height: 26px; padding: 0 10px;
+      font-size: 10.5px; justify-content: center; gap: 8px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .site-footer::-webkit-scrollbar { display: none; }
+    .site-footer #sf-note { display: none; }
+    .site-footer .sf-link { font-size: 10.5px; padding: 1px 2px; }
     .hdr-right { gap: 4px; }
     .lang-seg .seg-btn { height: 26px; padding: 0 6px; min-width: 28px; }
     #hdr-update-txt { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
@@ -3075,6 +3109,14 @@
             <button class="seg-btn" onclick="filterMatches('bel.1', this)">BEL</button>
           </div>
         </div>
+        <div class="wk-search-wrap">
+          <span class="ms wk-search-ico">search</span>
+          <input id="wk-match-search" class="wk-search-inp" type="search" autocomplete="off" spellcheck="false"
+            placeholder="Takım ara (Ev sahibi veya deplasman)..." oninput="setMatchSearch(this.value)" />
+          <button id="wk-search-clr" type="button" class="wk-search-clr" onclick="clearMatchSearch()" aria-label="Temizle" style="display:none">
+            <span class="ms" style="font-size:14px">close</span>
+          </button>
+        </div>
         <div class="wk-col-hd" aria-hidden="true">
           <span class="wk-ch-time">Saat</span>
           <span class="wk-ch-match">Karşılaşma</span>
@@ -3570,10 +3612,10 @@
 </main>
 
 <footer class="site-footer">
-  <div class="sf-left">
-    <span id="sf-note">ICTUS Football bağımsız bir futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.</span>
+  <div class="sf-left" style="flex:1;min-width:0">
+    <span id="sf-note">ICTUS Football bağımsız bir futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez.</span>
   </div>
-  <div class="sf-left">
+  <div class="sf-left" style="flex-shrink:0">
     <a id="sf-about-lnk" class="sf-link" href="/hakkimizda">Hakkımızda</a>
     <a id="sf-priv-lnk" class="sf-link" href="/gizlilik-politikasi">Gizlilik &amp; KVKK</a>
     <a id="sf-terms-lnk" class="sf-link" href="/kullanim-kosullari">Kullanım Koşulları</a>
@@ -3888,9 +3930,11 @@ function applyStaticI18n() {
 
   // Persistent Legal Footer (Google AdSense & Entertainment Sports Analytics compliant)
   setTxt('#sf-note', L(
-    'ICTUS Football bağımsız bir futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.',
-    'ICTUS Football is an independent football data science and entertainment simulation platform. It does not offer wagering services or guarantee outcomes. Intended for ages 18+.'
+    'ICTUS Football bağımsız bir futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez.',
+    'ICTUS Football is an independent football data science and entertainment simulation platform. It does not offer wagering services or guarantee outcomes.'
   ));
+  const wkInp = document.getElementById('wk-match-search');
+  if (wkInp) wkInp.placeholder = L('Takım ara (Ev sahibi veya deplasman)...', 'Search team (Home or Away)...');
   setTxt('#sf-about-lnk', L('Hakkımızda', 'About'));
   setTxt('#sf-priv-lnk', L('Gizlilik & KVKK', 'Privacy & Cookies'));
   setTxt('#sf-terms-lnk', L('Kullanım Koşulları', 'Terms of Use'));
@@ -4256,7 +4300,7 @@ function renderHomePage() {
         <div class="hstat-ico" style="flex-shrink:0"><span class="ms">shield</span></div>
         <div class="hl-text">
           <strong>${L('Bağımsız Futbol Veri Bilimi, Eğlence ve Sorumluluk Reddi', 'Independent Sports Analytics, Entertainment & Disclaimer')}</strong>
-          <span>${L('Bu platformda yer alan tüm yapay zeka skor simülasyonları, olasılık dağılımları ve kolon planlayıcı çıktıları yalnızca eğlence, spor veri bilimi ve bilgilendirme amaçlı üretilir; bahis tavsiyesi değildir ve gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, aracılık etmez, hiçbir bahis sitesiyle bağlantılı değildir. 18 yaş ve üzeri kullanıcılar için hazırlanmıştır.', 'All AI score simulations, probability analyses and column planner outputs on this platform are generated strictly for entertainment, sports data science and informational purposes; they are not betting advice and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or affiliate with any betting operator. Intended for users aged 18+.')}</span>
+          <span>${L('Bu platformda yer alan tüm yapay zeka skor simülasyonları, olasılık dağılımları ve kolon planlayıcı çıktıları yalnızca eğlence, spor veri bilimi ve bilgilendirme amaçlı üretilir; bahis tavsiyesi değildir ve gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, aracılık etmez, hiçbir bahis sitesiyle bağlantılı değildir.', 'All AI score simulations, probability analyses and column planner outputs on this platform are generated strictly for entertainment, sports data science and informational purposes; they are not betting advice and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or affiliate with any betting operator.')}</span>
         </div>
       </div>
       <button class="btn btn-secondary" onclick="openLegalModal()"><span class="ms">gavel</span> ${L('Kullanım Koşullarını Oku', 'Read Full Legal Terms')}</button>
@@ -4272,7 +4316,7 @@ function getLegalSections() {
     ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is prohibited. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
     ['4. Consumer Protection & Model Transparency (Law No. 6502)', 'In accordance with consumer protection and model transparency principles, ICTUS Football makes zero misleading or guaranteed-result claims. Historical backtest figures reflect strictly past test performance and do not guarantee future match outcomes.'],
     ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
-    ['6. Age Guideline (18+) & Responsible Conduct', 'Content on this site is intended for adult visitors aged 18 and over. If you or someone you know needs support regarding responsible habits, free professional support is available (in Turkey: Yesilay Consultancy Center YEDAM 115; internationally: BeGambleAware / GamCare).'],
+    ['6. General Audience & Optional Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail profile to save weekly column plans is subject to standard Google account terms and acceptance of our Privacy Policy.'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
     ['8. Privacy, Cookies, Google AdSense & KVKK / GDPR', 'Third-party vendors, including Google, may use cookies to serve ads based on a user\'s prior visits to this website or other websites. Users may opt out of personalized advertising via Google My Ad Center (myadcenter.google.com) or aboutads.info. When you sign in with Google (Gmail), only your display name, Gmail address, avatar, city/district and saved plans are stored securely via Supabase with Row Level Security. Full details are published at /gizlilik-politikasi.']
   ] : [
@@ -4281,7 +4325,7 @@ function getLegalSections() {
     ['3. 7258 Sayılı Kanun ve 5651 Sayılı Kanun Uyumu', 'Türkiye Cumhuriyeti mevzuatına göre spor müsabakalarına dayalı bahisler yalnızca Spor Toto Teşkilat Başkanlığı tarafından yetkilendirilmiş resmi kurumlarca oynatılabilir. 7258 sayılı Kanun kapsamında yetkisiz bahis oynatmak, aracılık etmek veya reklamını/teşvikini yapmak yasaktır. ICTUS Football bu kapsama girecek hiçbir bağlantı, reklam veya yönlendirme barındırmaz.'],
     ['4. 6502 Sayılı Tüketici Kanunu ve Şeffaflık İlkeleri', 'Sitede gerçeğe aykırı, abartılı veya yanıltıcı kesin sonuç ya da kazanç vaadi yer almaz. Paylaşılan geriye dönük test (backtest) oranları yalnızca geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
     ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
-    ['6. Yaş Sınırı ve Sorumlu Kullanım', 'Bu platformdaki içerikler 18 yaş ve üzerindeki yetişkin kullanıcılara yöneliktir. Destek ihtiyacı halinde Yeşilay Danışmanlık Merkezi (YEDAM) 115 hattından ücretsiz danışmanlık alınabilir.'],
+    ['6. Genel İzleyici Kapsamı ve Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve haftalık plan kaydetmek için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları\'nın onaylanması yeterlidir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
     ['8. Gizlilik, Çerezler, Google AdSense ve KVKK Aydınlatma Metni', 'Google dahil üçüncü taraf tedarikçiler, kullanıcının bu siteye veya diğer sitelere yaptığı önceki ziyaretlere dayalı reklam sunmak için çerez kullanabilir; kişiselleştirilmiş reklamları Google Reklam Ayarları (myadcenter.google.com) veya aboutads.info üzerinden kapatabilirsiniz. Google (Gmail) ile üye olduğunuzda yalnızca ad soyad, e-posta, profil fotoğrafı, beyan ettiğiniz şehir/ilçe ve kayıtlı planlarınız Supabase RLS korumasıyla saklanır. Ayrıntılı metin /gizlilik-politikasi sayfasında yayımlanmıştır.']
   ];
@@ -4863,8 +4907,8 @@ function renderLegalGate(declined = false) {
         <div class="gate-blocked-ico"><span class="ms">block</span></div>
         <h2 id="gate-heading" class="gate-title">${L('Erişim Kapalı', 'Access Restricted')}</h2>
         <p class="gate-sub" style="max-width:400px">${L(
-          'ICTUS Football kullanım koşullarını ve bilgilendirme metnini onaylayan 18 yaş ve üzeri ziyaretçilere açıktır. Onay verilmediği için platforma erişim kapalı tutulmaktadır.',
-          'ICTUS Football is open to visitors aged 18 or older who accept the terms of use and statistical disclaimer. Access remains restricted without confirmation.'
+          'ICTUS Football üyelik ve kayıtlı plan özellikleri, kullanım koşullarını ve KVKK aydınlatma metnini onaylayan kullanıcılara açıktır. Onay verilmediği için giriş işlemi iptal edildi.',
+          'ICTUS Football account and saved plan features are available to users who accept the terms of use and privacy notice. Sign-in was cancelled.'
         )}</p>
         <button class="btn btn-secondary btn-sm" onclick="showLegalGate(false)">${L('Onay Ekranına Geri Dön', 'Return to Notice')}</button>
       </div>`;
@@ -4880,7 +4924,7 @@ function renderLegalGate(declined = false) {
     const pts = [
       ['analytics', L('9 lig, 80+ haftalık maç ve 5.600+ maçlık kör testle kalibre edilmiş istatistiksel analiz platformu.', 'Statistical analytics across 9 leagues and 80+ weekly fixtures calibrated on 5,600+ blind matches.')],
       ['bookmark_added', L('Haftada 1 kez kolon planını profiline kaydet, maçlar oynanırken her bloğun kaç bildiğini ve 12+ olasılığını canlı takip et.', 'Save 1 weekly column plan to your profile and track live hit counts and 12+ odds block by block.')],
-      ['shield', L('Bağımsız spor istatistiği çalışmasıdır; bahis oynatmaz, aracılık etmez, 18 yaş ve üzeri içindir.', 'Independent sports statistics platform; no wagering or referrals, intended for ages 18+.')]
+      ['shield', L('Bağımsız futbol veri bilimi ve eğlence platformudur; bahis oynatmaz, aracılık etmez, sonuç garantisi vermez.', 'Independent football data science and entertainment platform; no wagering, referrals or guaranteed outcomes.')]
     ];
     card.innerHTML = `
       ${topBar}
@@ -4955,7 +4999,7 @@ function renderLegalGate(declined = false) {
       </label>
       <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
         <input id="gate-inp-age" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
-        <span>${L('18 yaş ve üzeri bir kullanıcı olduğumu beyan ederim.', 'I confirm that I am 18 years of age or older.')}</span>
+        <span>${L('Sitedeki yapay zeka skor simülasyonlarının ve olasılık analizlerinin yalnızca eğlence ve istatistiksel inceleme amaçlı olduğunu, bahis tavsiyesi olmadığını kabul ediyorum.', 'I acknowledge that all AI score simulations and probability analyses are solely for entertainment and statistical research, not betting advice.')}</span>
       </label>
     </div>
     ${errBox}
@@ -5696,7 +5740,7 @@ function renderAdminView(loading = false) {
     </div>
 
     <div class="plans-kpis">
-      <div class="pkpi home"><span>Toplam Üye</span><b>${roster.length}</b><small>KVKK & 18+ onaylı</small></div>
+      <div class="pkpi home"><span>Toplam Üye</span><b>${roster.length}</b><small>KVKK &amp; Koşullar onaylı</small></div>
       <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>Durum: ${saveLockedNow ? 'Kilitli' : 'Kayıt Açık'}</small></div>
       <div class="pkpi"><span>Toplam Kayıtlı Plan</span><b>${ADMIN_PLANS.length}</b><small>Kişi başı haftada 1 hak</small></div>
       <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
@@ -6489,7 +6533,36 @@ window.addEventListener('resize', () => {
   }
 });
 
-/* ===== LEFT MATCH LIST (CLEAN DIVIDER ROWS, BOLD FAVORITE %) ===== */
+/* ===== LEFT MATCH LIST (CLEAN DIVIDER ROWS, BOLD FAVORITE %, INSTANT TEAM SEARCH) ===== */
+let MATCH_SEARCH_Q = '';
+
+function _normSearchTr(s) {
+  return String(s || '')
+    .replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i')
+    .replace(/Ş/g, 's').replace(/ş/g, 's')
+    .replace(/Ğ/g, 'g').replace(/ğ/g, 'g')
+    .replace(/Ü/g, 'u').replace(/ü/g, 'u')
+    .replace(/Ö/g, 'o').replace(/ö/g, 'o')
+    .replace(/Ç/g, 'c').replace(/ç/g, 'c')
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function setMatchSearch(val) {
+  MATCH_SEARCH_Q = String(val || '');
+  const clr = document.getElementById('wk-search-clr');
+  if (clr) clr.style.display = MATCH_SEARCH_Q.trim() ? 'inline-grid' : 'none';
+  renderMatchList();
+}
+
+function clearMatchSearch() {
+  MATCH_SEARCH_Q = '';
+  const inp = document.getElementById('wk-match-search');
+  if (inp) { inp.value = ''; inp.focus(); }
+  const clr = document.getElementById('wk-search-clr');
+  if (clr) clr.style.display = 'none';
+  renderMatchList();
+}
+
 function filterMatches(f, btn) {
   CURRENT_FILTER = f;
   btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
@@ -6557,13 +6630,37 @@ function fmtKickParts(iso) {
 }
 
 function renderMatchList() {
-  const list = MATCHES.filter(m => {
-    if (CURRENT_FILTER === 'sportoto') return m.is_sportoto;
-    if (CURRENT_FILTER === 'all') return true;
-    return m.league === CURRENT_FILTER;
+  const qNorm = _normSearchTr(MATCH_SEARCH_Q);
+  const matchesQuery = (m) => {
+    if (!qNorm) return true;
+    const lgMeta = LG_META[m.league];
+    const hay = _normSearchTr(`${m.home || ''} ${m.away || ''} ${m.league_name || ''} ${lgMeta ? lgMeta.name : ''}`);
+    return hay.includes(qNorm);
+  };
+  let list = MATCHES.filter(m => {
+    if (CURRENT_FILTER === 'sportoto' && !m.is_sportoto) return false;
+    if (CURRENT_FILTER !== 'all' && CURRENT_FILTER !== 'sportoto' && m.league !== CURRENT_FILTER) return false;
+    return matchesQuery(m);
   });
+  let searchedAcrossAll = false;
+  if (qNorm && !list.length && CURRENT_FILTER !== 'all') {
+    const allHits = MATCHES.filter(matchesQuery);
+    if (allHits.length) {
+      list = allHits;
+      searchedAcrossAll = true;
+    }
+  }
   document.getElementById('match-cnt').textContent = `${list.length} ${L('maç', 'matches')}`;
   const activeId = CURRENT_DETAIL ? CURRENT_DETAIL.match.id : (list[0] ? list[0].id : null);
+
+  if (!list.length && qNorm) {
+    document.getElementById('match-list').innerHTML = `
+      <div class="live-rail-empty" style="padding:36px 16px">
+        <span>"${MATCH_SEARCH_Q.replace(/</g, '&lt;')}" ${L('için eşleşen karşılaşma bulunamadı.', 'did not match any fixture.')}</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="clearMatchSearch()">${L('Aramayı Temizle', 'Clear Search')}</button>
+      </div>`;
+    return;
+  }
 
   // Group by League with Sofascore-style sticky emblem + country flag headers
   const byLg = new Map();
@@ -6579,6 +6676,13 @@ function renderMatchList() {
   });
 
   const htmlParts = [];
+  if (searchedAcrossAll) {
+    htmlParts.push(`
+      <div class="wk-search-note">
+        <span>${L(`Seçili ligde eşleşme yok · Tüm liglerde ${list.length} maç bulundu`, `No hit in current league · Found ${list.length} across all leagues`)}</span>
+        <button type="button" class="sf-link" style="font-size:11px" onclick="clearMatchSearch()">${L('Temizle', 'Clear')}</button>
+      </div>`);
+  }
   orderedLgs.forEach((lg, lgIdx) => {
     const meta = LG_META[lg] || { name: shortLg(lg), country_tr: lg, country_en: lg, badge: `<span style="font-size:10px;font-weight:700">${shortLg(lg)}</span>`, flag: '' };
     const rows = byLg.get(lg).slice().sort((a, b) => String(a.kickoff_utc || '').localeCompare(String(b.kickoff_utc || '')));
