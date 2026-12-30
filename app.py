@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
-from auto_update_leagues import _is_sportoto_week_finished, _rollover_sportoto_with_gemini_or_pending
+from auto_update_leagues import _is_sportoto_week_finished, _set_sportoto_pending_if_finished
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -419,7 +419,6 @@ class RenderApp:
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
         self._auto_odds_last_status: str = "ready_15m_unlimited"
-        self._st_gemini_last_try_ts: float = 0.0
         self._orig_v6_baselines: dict[str, dict] = {
             m["id"]: {
                 "P": (float(m.get("P1") or 33.3), float(m.get("PX") or 33.3), float(m.get("P2") or 33.4)),
@@ -519,28 +518,25 @@ class RenderApp:
 
     def _maybe_rollover_sportoto_week(self, rebuild_cache: bool = True, now_override: datetime | None = None) -> str:
         """Runs ONLY >= 1 hour after the last match of the current Spor Toto week finishes (last KO + 4h).
-        Queries Gemini API (Google Search Grounding) for the official 15-match bulletin; if not yet published,
-        enters clean 'pending_bulletin' ('Çok yakında yüklenecek') state and retries at most once every 2 hours.
+        Zero external AI API calls, zero fake matches: switches cleanly to 'pending_bulletin'
+        ('Çok yakında yüklenecek') until the official new week bulletin is loaded.
         """
         now_trt = now_override or datetime.now(TRT_TZ)
         if not _is_sportoto_week_finished(self.bundle, now_trt):
             return "still_active"
         st_cur = (self.bundle.get("overview") or {}).get("sportoto") or {}
-        now_ts = time.time()
-        # Rate-limit Gemini re-checks while pending_bulletin to once every 2 hours (7,200s)
-        if st_cur.get("status") == "pending_bulletin" and self._st_gemini_last_try_ts > 0 and (now_ts - self._st_gemini_last_try_ts) < 7200.0:
-            return "pending_cooldown"
+        if st_cur.get("status") == "pending_bulletin":
+            return "already_pending"
         with self._odds_lock:
             if not _is_sportoto_week_finished(self.bundle, now_trt):
                 return "still_active"
-            self._st_gemini_last_try_ts = time.time()
-            res = _rollover_sportoto_with_gemini_or_pending(
+            res = _set_sportoto_pending_if_finished(
                 self.bundle,
                 self.bundle.get("matches", []),
                 self.bundle.get("match_details", {}),
                 now_trt,
             )
-            if res in ("loaded_official", "pending_bulletin") and rebuild_cache:
+            if res == "pending_bulletin" and rebuild_cache:
                 self._rebuild_http_caches()
             return res
 
@@ -1237,7 +1233,14 @@ class RenderApp:
 
     def _fetch_espn_single_day(self, lg: str, ymd: str | None = None) -> list[dict]:
         url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard" + (f"?dates={ymd}" if ymd else "")
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)"})
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (ICTUS Analytics)",
+                "Cache-Control": "no-cache",
+                "Pragma": "no-cache",
+            },
+        )
         with urllib.request.urlopen(req, timeout=6) as r:
             data = json.loads(r.read().decode("utf-8"))
         out = []
@@ -1321,6 +1324,16 @@ class RenderApp:
                     "player": pname,
                 })
 
+            # Instant score reconciliation: ESPN details (goal events) often update 2-4 min faster than competitor.score!
+            ev_gh = sum(1 for e in events_out if e.get("type") in ("goal", "pen", "og") and e.get("side") == "home")
+            ev_ga = sum(1 for e in events_out if e.get("type") in ("goal", "pen", "og") and e.get("side") == "away")
+            if ev_gh > sh:
+                sh = ev_gh
+            if ev_ga > sa:
+                sa = ev_ga
+            if state == "pre" and (sh > 0 or sa > 0):
+                state = "in"
+
             out.append({
                 "espn_id": str(ev.get("id", "")),
                 "league": lg,
@@ -1388,7 +1401,7 @@ class RenderApp:
         if not cache:
             return 0.0
         if int(cache.get("live_count") or 0) > 0:
-            return 15.0
+            return 8.0
         nxt_ts = float(cache.get("next_kickoff_ts") or 0.0)
         if nxt_ts > 0:
             secs_to_ko = nxt_ts - now
@@ -1421,10 +1434,10 @@ class RenderApp:
             if hit and (now - hit[0]) < 15.0:
                 return hit[1], hit[2]
         stats_out: dict = {"ok": False, "stats": {}}
-        if lg in LIVE_LEAGUES and espn_id.isdigit():
+        if lg in LIVE_LEAGUES and re.fullmatch(r"\d{4,14}", espn_id or ""):
             try:
                 url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/summary?event={espn_id}"
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)"})
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)", "Cache-Control": "no-cache"})
                 with urllib.request.urlopen(req, timeout=6) as r:
                     sm = json.loads(r.read().decode("utf-8"))
                 teams = (sm.get("boxscore") or {}).get("teams") or []
@@ -1476,7 +1489,14 @@ class RenderApp:
             f"?selectedEndDate={utc_iso}&selectedStartDate={utc_iso}&todayDate={utc_iso}"
             "&urn=urn%3Abbc%3Asportsdata%3Afootball%3Atournament-collection%3Acollated"
         )
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)"})
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (ICTUS Analytics)",
+                "Cache-Control": "no-cache",
+                "Pragma": "no-cache",
+            },
+        )
         with urllib.request.urlopen(req, timeout=4) as r:
             data = json.loads(r.read().decode("utf-8"))
         out = []
@@ -1613,6 +1633,15 @@ class RenderApp:
                             ev["events"].append(re_ev)
                             existing_rs.add(sig)
                             changed = True
+            # 5) Final safety sync: main center scoreboard ALWAYS reflects all goal events immediately (zero 3-4 min lag!)
+            ev_gh = sum(1 for e in ev["events"] if e.get("type") in ("goal", "pen", "og") and e.get("side") == "home")
+            ev_ga = sum(1 for e in ev["events"] if e.get("type") in ("goal", "pen", "og") and e.get("side") == "away")
+            if ev_gh > ev["score_h"]:
+                ev["score_h"] = ev_gh
+                changed = True
+            if ev_ga > ev["score_a"]:
+                ev["score_a"] = ev_ga
+                changed = True
             if changed:
                 boosted += 1
         return boosted
@@ -2055,7 +2084,7 @@ class RenderApp:
         }
 
     def sportoto_optimize(self, body: dict) -> dict:
-        max_cols = int(body.get("max_cols", 243))
+        max_cols = max(1, min(200000, int(body.get("max_cols", 243))))
         mode = str(body.get("mode", "hybrid"))
         matches = self.bundle["overview"]["sportoto"].get("matches", [])
         if not matches:
@@ -2186,6 +2215,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", cache_ctrl)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if use_gz:
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
@@ -2273,11 +2306,29 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        length = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except Exception:
+            self._json({"error": "invalid content-length"}, 400)
+            return
+        if length < 0 or length > 65536:
+            self._json({"error": "payload too large"}, 413)
+            return
+        try:
+            raw_b = self.rfile.read(length) if length > 0 else b"{}"
+            body = json.loads(raw_b.decode("utf-8")) if raw_b else {}
+            if not isinstance(body, dict):
+                raise ValueError("json body must be an object")
+        except Exception:
+            self._json({"error": "invalid json"}, 400)
+            return
         if path == "/api/play_match":
             seed = body.get("seed")
-            self._json(APP.play_match(str(body.get("match_id", "st_01")), int(seed) if seed is not None else None))
+            try:
+                seed_i = int(seed) if seed is not None else None
+            except Exception:
+                seed_i = None
+            self._json(APP.play_match(str(body.get("match_id", "st_01"))[:48], seed_i))
         elif path == "/api/simulate_live":
             self._json(APP.simulate_live(body))
         elif path == "/api/live_recalc":

@@ -5699,6 +5699,12 @@ function isWeeklySaveLocked() {
   return Boolean(AUTH_CFG && AUTH_CFG.save_locked);
 }
 
+function escHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function _fmtDateTr(iso) {
   if (!iso) return '-';
   const d = new Date(iso);
@@ -5736,7 +5742,7 @@ function renderAdminView(loading = false) {
   const thisWeekPlans = ADMIN_PLANS.filter(p => p.week_key === wkKey);
   const cityCounts = {};
   ADMIN_PROFILES.forEach(p => { if (p.city) cityCounts[p.city] = (cityCounts[p.city] || 0) + 1; });
-  const topCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${x[0]} (${x[1]})`).join(', ') || '-';
+  const topCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${escHtml(x[0])} (${x[1]})`).join(', ') || '-';
 
   const q = ADMIN_SEARCH;
   const filteredRoster = roster.filter(item => {
@@ -5758,8 +5764,8 @@ function renderAdminView(loading = false) {
           <div id="adm-inspect-box" class="adm-inspect-panel">
             <div class="adm-bar">
               <div>
-                <strong style="font-size:15px">${iProf.full_name || 'Üye'} (${iProf.email || ''})</strong>
-                <div class="rsec-sub">${iProf.city ? `${iProf.city} / ${iProf.district || '-'}` : 'Şehir belirtilmemiş'}</div>
+                <strong style="font-size:15px">${escHtml(iProf.full_name || 'Üye')} (${escHtml(iProf.email || '')})</strong>
+                <div class="rsec-sub">${iProf.city ? `${escHtml(iProf.city)} / ${escHtml(iProf.district || '-')}` : 'Şehir belirtilmemiş'}</div>
               </div>
               <button class="btn btn-secondary btn-sm" onclick="inspectAdminUser(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
             </div>
@@ -5771,8 +5777,8 @@ function renderAdminView(loading = false) {
           <div id="adm-inspect-box" class="adm-inspect-panel">
             <div class="adm-bar">
               <div>
-                <strong style="font-size:15px">${iProf.full_name || 'Üye'} (${iProf.email || ''})</strong>
-                <div class="rsec-sub">${iProf.city ? `${iProf.city} / ${iProf.district || '-'} · ` : ''}${iPlan.plan_name} · Güncelleme: ${_fmtDateTr(iPlan.created_at)}</div>
+                <strong style="font-size:15px">${escHtml(iProf.full_name || 'Üye')} (${escHtml(iProf.email || '')})</strong>
+                <div class="rsec-sub">${iProf.city ? `${escHtml(iProf.city)} / ${escHtml(iProf.district || '-')} · ` : ''}${escHtml(iPlan.plan_name)} · Güncelleme: ${_fmtDateTr(iPlan.created_at)}</div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 ${rec.uPlans.length > 1 ? `
@@ -5873,7 +5879,7 @@ function renderAdminView(loading = false) {
 
     <div class="adm-bar">
       <div style="font-size:14px;font-weight:700;color:var(--ink)">Tüm Üyeler ve Kayıtlı Tahminleri (${filteredRoster.length})</div>
-      <input type="text" class="adm-search" value="${ADMIN_SEARCH}" placeholder="İsim, Gmail, şehir veya ilçe ara..." oninput="setAdminSearch(this.value)" />
+      <input type="text" class="adm-search" value="${escHtml(ADMIN_SEARCH)}" placeholder="İsim, Gmail, şehir veya ilçe ara..." oninput="setAdminSearch(this.value)" />
     </div>
 
     ${inspectHtml}
@@ -5912,12 +5918,19 @@ function renderAdminView(loading = false) {
                   popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${uid}', '${curPlan.week_key || ''}')" title="Küçük dinamik kupon penceresinde aç"><span class="ms">open_in_new</span> ${actCnt}'li Aç</button>`;
                 }
                 const selCls = ADMIN_INSPECT_UID === uid ? 'adm-row-sel' : '';
+                const safeUid = escHtml(uid);
+                const safeWk = escHtml(curPlan ? (curPlan.week_key || '') : '');
+                if (curPlan) {
+                  const ev2 = evaluateSavedPlanLive(curPlan);
+                  const actCnt2 = ev2.blocks.filter(b => b.cols > 0).length || ev2.blocks.length;
+                  popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${safeUid}', '${safeWk}')" title="Küçük dinamik kupon penceresinde aç"><span class="ms">open_in_new</span> ${actCnt2}'li Aç</button>`;
+                }
                 return `<tr class="${selCls}">
                   <td class="tl">
-                    <button type="button" class="adm-user-link" onclick="inspectAdminUser('${uid}')">${pr.full_name || 'Üye'}</button>
-                    <div class="rsec-sub">${pr.email || uid.slice(0, 8)}</div>
+                    <button type="button" class="adm-user-link" onclick="inspectAdminUser('${safeUid}')">${escHtml(pr.full_name || 'Üye')}</button>
+                    <div class="rsec-sub">${escHtml(pr.email || uid.slice(0, 8))}</div>
                   </td>
-                  <td class="tl">${pr.city ? `<strong>${pr.city}</strong> <span class="rsec-sub">/ ${pr.district || '-'}</span>` : '<span class="rsec-sub">-</span>'}</td>
+                  <td class="tl">${pr.city ? `<strong>${escHtml(pr.city)}</strong> <span class="rsec-sub">/ ${escHtml(pr.district || '-')}</span>` : '<span class="rsec-sub">-</span>'}</td>
                   <td class="tl">${planHtml}</td>
                   <td>${bestHtml}</td>
                   <td>${p12Html}</td>
@@ -6015,8 +6028,8 @@ function _mountAdminPlanPopup(win, prof, plan, ev, blocks) {
     doc.body.innerHTML = `
       <div class="hd">
         <div class="hd-l">
-          <div class="title">${memberName}${cityBit}</div>
-          <div class="sub">${plan.week_label || plan.week_key || ''} · ${nCols} Blok · ${fmtInt(plan.total_cols)} Kolon</div>
+          <div class="title">${escHtml(memberName)}${escHtml(cityBit)}</div>
+          <div class="sub">${escHtml(plan.week_label || plan.week_key || '')} · ${nCols} Blok · ${fmtInt(plan.total_cols)} Kolon</div>
         </div>
         <div class="hd-r">
           <button id="ap-copy" class="cbtn">Kopyala</button>

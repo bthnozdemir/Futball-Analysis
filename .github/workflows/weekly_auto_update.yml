@@ -24,9 +24,7 @@ jobs:
       - name: Install numpy
         run: pip install --no-cache-dir numpy
 
-      - name: Run 9-league U4b Champion & Official Spor Toto auto-updater
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Run 9-league U4b Champion auto-updater
         run: python auto_update_leagues.py
 
       - name: Commit & push updated deploy_bundle.json

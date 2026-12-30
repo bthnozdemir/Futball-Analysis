@@ -13,9 +13,6 @@ from __future__ import annotations
 import collections
 import json
 import math
-import os
-import re
-import unicodedata
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -1093,134 +1090,22 @@ def _is_sportoto_week_finished(bundle: dict, now_trt: datetime) -> bool:
     return now_trt >= (max(kos) + timedelta(hours=4))
 
 
-def _norm_team_key(name: str) -> str:
-    s = str(name or "").strip().lower()
-    s = s.replace("ı", "i").replace("ğ", "g").replace("ü", "u").replace("ş", "s").replace("ö", "o").replace("ç", "c")
-    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
-    for w in ("fc", "cf", "afc", "sc", "sk", "fk", "ac", "as", "sv", "bv", "rc", "ud", "cd", "club", "sporting", "united", "city"):
-        s = re.sub(rf"\b{w}\b", " ", s)
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
-
-
-def _match_official_fixture_to_pool(home: str, away: str, matches: list[dict]) -> dict | None:
-    hk, ak = _norm_team_key(home), _norm_team_key(away)
-    if not hk or not ak:
-        return None
-    best, best_sc = None, 0.0
-    for m in matches:
-        mhk, mak = _norm_team_key(m.get("home", "")), _norm_team_key(m.get("away", ""))
-        if not mhk or not mak:
-            continue
-        ht1, ht2 = set(hk.split()), set(mhk.split())
-        at1, at2 = set(ak.split()), set(mak.split())
-        hs = len(ht1 & ht2) / max(1, min(len(ht1), len(ht2))) if (ht1 and ht2) else 0.0
-        as_ = len(at1 & at2) / max(1, min(len(at1), len(at2))) if (at1 and at2) else 0.0
-        if hk in mhk or mhk in hk:
-            hs = max(hs, 0.85)
-        if ak in mak or mak in ak:
-            as_ = max(as_, 0.85)
-        sc = hs + as_
-        if hs >= 0.5 and as_ >= 0.5 and sc > best_sc:
-            best, best_sc = m, sc
-    return best
-
-
-def _fetch_official_sportoto_via_gemini(next_week: int, now_trt: datetime) -> dict | None:
-    """Ask Gemini API with Google Search Grounding ONLY for the REAL official 15-match Turkish Spor Toto bulletin.
-    Reads GEMINI_API_KEY strictly from environment (NEVER hardcoded in public repo).
-    Returns None unless 15 real verified official fixtures are found!
-    """
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return None
-
-    prompt = (
-        f"Bugünün tarihi {now_trt.strftime('%d.%m.%Y')} (Türkiye saati). "
-        f"Türkiye Spor Toto Teşkilat Başkanlığı'nın resmi {next_week}. hafta (veya henüz yayınlanmış en güncel yaklaşan hafta) "
-        f"15 maçlık resmi Spor Toto program listesini Google'da ara (nesine, iddaa, bilyoner, oley, sportoto.gov.tr, fanatik, fotomac).\n"
-        f"ÇOK ÖNEMLİ KURAL: Eğer resmi 15 maçlık yeni hafta listesi henüz KESİN olarak yayınlanmadıysa veya 15 maçın tamamını resmi kaynaktan doğrulayamıyorsan "
-        f"ASLA tahmin yapma veya uydurma; sadece {{\"published\": false, \"matches\": []}} dön.\n"
-        f"Eğer resmi 15 maçlık liste kesin olarak yayınlandıysa, SADECE aşağıdaki geçerli JSON formatını dön (başka hiçbir açıklama yazma):\n"
-        f'{{"published": true, "week": {next_week}, "deadline_trt": "DD.MM.YYYY HH:MM", "matches": ['
-        f'{{"no": 1, "home": "Ev Sahibi", "away": "Deplasman", "kickoff_trt": "YYYY-MM-DD HH:MM", "league_hint": "tur.1/eng.1/esp.1/ger.1/fra.1/ned.1/eng.2/por.1/bel.1/other", "q1": 40, "qx": 30, "q2": 30}}'
-        f"]}}"
-    )
-    body = json.dumps({
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "tools": [{"google_search": {}}],
-        "generationConfig": {"temperature": 0.1},
-    }).encode("utf-8")
-
-    models = ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest")
-    for mdl in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent?key={api_key}"
-        try:
-            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=28) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            cands = data.get("candidates") or []
-            if not cands:
-                continue
-            txt = "".join(p.get("text", "") for p in (cands[0].get("content", {}).get("parts") or []))
-            m_json = re.search(r"\{[\s\S]*\}", txt)
-            if not m_json:
-                continue
-            parsed = json.loads(m_json.group(0))
-            if not parsed.get("published"):
-                return None
-            raw_ms = parsed.get("matches") or []
-            if len(raw_ms) != 15:
-                continue
-            # Validate 15 distinct real matches with valid home/away & future/current dates
-            seen_pairs = set()
-            clean_ms = []
-            for idx, rm in enumerate(raw_ms, 1):
-                h = str(rm.get("home") or "").strip()
-                a = str(rm.get("away") or "").strip()
-                ko = str(rm.get("kickoff_trt") or "").strip()
-                if len(h) < 2 or len(a) < 2 or h.lower() == a.lower():
-                    break
-                pair_k = (_norm_team_key(h), _norm_team_key(a))
-                if pair_k in seen_pairs:
-                    break
-                seen_pairs.add(pair_k)
-                dt = _parse_trt_dt(ko)
-                if dt is not None and dt < (now_trt - timedelta(hours=12)):
-                    break
-                clean_ms.append({
-                    "no": idx, "home": h, "away": a,
-                    "kickoff_trt": dt.strftime("%Y-%m-%d %H:%M") if dt else (now_trt + timedelta(days=2)).strftime("%Y-%m-%d 18:00"),
-                    "league_hint": str(rm.get("league_hint") or "").strip(),
-                    "q1": int(rm.get("q1") or 0), "qx": int(rm.get("qx") or 0), "q2": int(rm.get("q2") or 0),
-                })
-            if len(clean_ms) == 15:
-                return {
-                    "week": int(parsed.get("week") or next_week),
-                    "deadline_trt": str(parsed.get("deadline_trt") or "").strip(),
-                    "model_used": mdl,
-                    "matches": clean_ms,
-                }
-        except Exception:
-            continue
-    return None
-
-
-def _rollover_sportoto_with_gemini_or_pending(bundle: dict, matches: list[dict], details: dict, now_trt: datetime) -> str:
-    """Only runs >= 1 hour after the last match of the current Spor Toto week finishes (+4h from last kickoff).
-    1) Queries Gemini API (Google Search Grounding) for the OFFICIAL 15-match Turkish Spor Toto bulletin.
-    2) If verified 15 official matches are found -> loads them cleanly!
-    3) Otherwise -> NEVER invents fake matches; sets clean 'pending_bulletin' ('Çok yakında yüklenecek') state!
-    Returns status string: 'still_active' | 'loaded_official' | 'pending_bulletin'
+def _set_sportoto_pending_if_finished(bundle: dict, matches: list[dict], details: dict, now_trt: datetime) -> str:
+    """Runs ONLY >= 1 hour after the last match of the current Spor Toto week finishes (last KO + 4h).
+    Never invents fake matches and makes zero external AI API calls: cleanly switches to
+    'pending_bulletin' ('Çok yakında yüklenecek') until the official 15-match bulletin is loaded.
+    Returns status string: 'still_active' | 'already_pending' | 'pending_bulletin'
     """
     if not _is_sportoto_week_finished(bundle, now_trt):
         return "still_active"
 
     old_st = (bundle.get("overview") or {}).get("sportoto") or {}
-    was_pending = old_st.get("status") == "pending_bulletin"
-    next_week = int(old_st.get("week") or 25) if was_pending else (int(old_st.get("week") or 25) + 1)
+    if old_st.get("status") == "pending_bulletin":
+        return "already_pending"
+
+    next_week = int(old_st.get("week") or 25) + 1
     season_str = str(old_st.get("season") or f"{now_trt.year}-{now_trt.year + 1}")
 
-    # Clear expired Spor Toto flags across all matches & match_details
     for m in matches:
         m["is_sportoto"] = False
         m["sportoto_no"] = None
@@ -1229,95 +1114,6 @@ def _rollover_sportoto_with_gemini_or_pending(bundle: dict, matches: list[dict],
             det["match"]["is_sportoto"] = False
             det["match"]["sportoto_no"] = None
 
-    official = _fetch_official_sportoto_via_gemini(next_week, now_trt)
-    if official and len(official.get("matches") or []) == 15:
-        wk_num = int(official["week"])
-        st_rows = []
-        kos = []
-        for rm in official["matches"]:
-            idx = rm["no"]
-            matched = _match_official_fixture_to_pool(rm["home"], rm["away"], matches)
-            if matched is not None:
-                m = matched
-                m["is_sportoto"] = True
-                m["sportoto_no"] = idx
-                p1 = float(m.get("Hyb1") or m.get("P1") or 33.3)
-                px = float(m.get("HybX") or m.get("PX") or 33.3)
-                p2 = float(m.get("Hyb2") or m.get("P2") or 33.4)
-                lg = str(m.get("league") or rm.get("league_hint") or "other")
-                mid = m["id"]
-                hx, ax = float(m.get("H_xG") or 1.3), float(m.get("A_xG") or 1.15)
-                o25 = float(m.get("Over25") or 50.0)
-                ko_str = str(m.get("kickoff_utc") or rm["kickoff_trt"])
-            else:
-                p1, px, p2 = 40.0, 29.0, 31.0
-                lg = rm.get("league_hint") if rm.get("league_hint") in SPORTOTO_LEAGUE_PRIORITY else "other"
-                mid = f"st_w{wk_num}_{idx:02d}"
-                hx, ax, o25 = 1.35, 1.15, 50.0
-                ko_str = rm["kickoff_trt"]
-
-            q1, qx, q2 = rm["q1"], rm["qx"], rm["q2"]
-            if (q1 + qx + q2) < 90 or (q1 + qx + q2) > 110:
-                raw_q = [max(0.04, (p1 / 100.0) ** 1.18), max(0.04, (px / 100.0) ** 1.05), max(0.04, (p2 / 100.0) ** 1.18)]
-                sq = sum(raw_q)
-                q1 = max(5, int(round(100.0 * raw_q[0] / sq)))
-                qx = max(10, int(round(100.0 * raw_q[1] / sq)))
-                q2 = max(5, 100 - q1 - qx)
-            fav_p = max(p1, px, p2)
-            fav_q = q1 if p1 >= px and p1 >= p2 else (qx if px >= p2 else q2)
-            pq_fav = round(fav_p / max(5.0, float(fav_q)), 2)
-
-            if matched is not None:
-                matched["toto_q"] = [q1, qx, q2]
-                matched["pq_fav"] = pq_fav
-                det = details.get(matched["id"])
-                if det and isinstance(det.get("match"), dict):
-                    det["match"]["is_sportoto"] = True
-                    det["match"]["sportoto_no"] = idx
-                    det["match"]["toto_q"] = [q1, qx, q2]
-                    det["match"]["pq_fav"] = pq_fav
-
-            dt_ko = _parse_trt_dt(ko_str)
-            if dt_ko:
-                kos.append(dt_ko)
-            st_rows.append({
-                "no": idx, "match_id": mid, "league": lg,
-                "kickoff_utc": dt_ko.strftime("%Y-%m-%d %H:%M") if dt_ko else rm["kickoff_trt"],
-                "home": matched["home"] if matched else rm["home"],
-                "away": matched["away"] if matched else rm["away"],
-                "home_out": (matched.get("home_out") or []) if matched else [],
-                "away_out": (matched.get("away_out") or []) if matched else [],
-                "P1": round(float(matched.get("P1") or p1) if matched else p1, 1),
-                "PX": round(float(matched.get("PX") or px) if matched else px, 1),
-                "P2": round(float(matched.get("P2") or p2) if matched else p2, 1),
-                "Mkt1": round(float(matched.get("Mkt1") or p1) if matched else p1, 1),
-                "MktX": round(float(matched.get("MktX") or px) if matched else px, 1),
-                "Mkt2": round(float(matched.get("Mkt2") or p2) if matched else p2, 1),
-                "Hyb1": round(p1, 1), "HybX": round(px, 1), "Hyb2": round(p2, 1),
-                "H_xG": round(hx, 2), "A_xG": round(ax, 2), "Over25": round(o25, 1),
-                "P_90p": round(float(matched.get("P_90p") or 22.0) if matched else 22.0, 1),
-                "injury_notes": (matched.get("injury_notes") or "") if matched else "",
-                "toto_q": [q1, qx, q2], "pq_fav": pq_fav,
-                "dp_total": round(float(matched.get("dp_total") or 0.0) if matched else 0.0, 1),
-                "upset_risk": bool(matched.get("upset_risk")) if matched else False,
-                "active_codes": (matched.get("active_codes") or []) if matched else [],
-                "flow_note_tr": (matched.get("flow_note_tr") or "Resmi Spor Toto bülteni Gemini araması ile doğrulandı.") if matched else "Resmi Spor Toto bülteni eklendi.",
-            })
-
-        deadline_str = official.get("deadline_trt") or ((min(kos) - timedelta(minutes=5)).strftime("%d.%m.%Y %H:%M") if kos else "")
-        bundle["week_label"] = f"Hafta {wk_num}"
-        bundle.setdefault("overview", {})["sportoto"] = {
-            "status": "ready",
-            "source": f"gemini_official:{official.get('model_used', 'flash')}",
-            "week": wk_num,
-            "season": season_str,
-            "deadline_trt": deadline_str,
-            "updated_trt": now_trt.strftime("%d.%m.%Y %H:%M TRT"),
-            "matches": st_rows,
-        }
-        return "loaded_official"
-
-    # Official bulletin NOT published yet (or Gemini API unavailable): NEVER fake matches!
     bundle["week_label"] = f"Hafta {next_week}"
     bundle.setdefault("overview", {})["sportoto"] = {
         "status": "pending_bulletin",
@@ -1376,8 +1172,8 @@ def main():
         added_total += new_cnt
 
     if st_finished:
-        st_res = _rollover_sportoto_with_gemini_or_pending(bundle, kept_matches, kept_details, now_trt)
-        print(f"  [SPORTOTO] Post-week official check -> {st_res} (week={bundle['overview']['sportoto'].get('week')})", flush=True)
+        st_res = _set_sportoto_pending_if_finished(bundle, kept_matches, kept_details, now_trt)
+        print(f"  [SPORTOTO] Post-week state -> {st_res} (week={bundle['overview']['sportoto'].get('week')})", flush=True)
 
     bundle["matches"] = kept_matches
     bundle["match_details"] = kept_details
