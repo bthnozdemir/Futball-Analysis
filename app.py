@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
+from auto_update_leagues import _build_next_sportoto_week, _is_sportoto_week_finished
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -428,6 +429,7 @@ class RenderApp:
             for m in self.bundle.get("matches", [])
         }
         self._apply_u4b_to_upcoming_on_boot()
+        self._maybe_rollover_sportoto_week(rebuild_cache=False)
         self._static_assets: dict[str, tuple[str, bytes, bytes | None]] = {}
         self._load_static_assets()
         self._cache_lock = threading.Lock()
@@ -514,16 +516,35 @@ class RenderApp:
             return 900, "match_window_15m", "Maç Penceresi (15 dk)"
         return 3600, "work_hours_1h", "İş / Gündüz Modu (1 saat)"
 
+    def _maybe_rollover_sportoto_week(self, rebuild_cache: bool = True, now_override: datetime | None = None) -> bool:
+        """The exact moment all 15 matches of the current Spor Toto week finish (+2h20m), auto-roll to Week N+1!"""
+        now_trt = now_override or datetime.now(TRT_TZ)
+        if not _is_sportoto_week_finished(self.bundle, now_trt):
+            return False
+        with self._odds_lock:
+            if not _is_sportoto_week_finished(self.bundle, now_trt):
+                return False
+            rolled = _build_next_sportoto_week(
+                self.bundle,
+                self.bundle.get("matches", []),
+                self.bundle.get("match_details", {}),
+                now_trt,
+            )
+            if rolled and rebuild_cache:
+                self._rebuild_http_caches()
+            return rolled
+
     def _start_auto_odds_thread(self):
-        """Europe-to-Turkey adaptive scheduler: 3h sleep / 1h work / 15m match window (0 TL, zero quota)."""
+        """Europe-to-Turkey adaptive scheduler: 3h sleep / 1h work / 15m match window + instant Spor Toto rollover."""
         def _loop():
             time.sleep(4)  # Let HTTP server bind /healthz immediately first
             while True:
                 try:
+                    self._maybe_rollover_sportoto_week(rebuild_cache=True)
                     self.trigger_auto_odds_refresh(force=False)
                 except Exception:
                     pass
-                # Wake every 60s to re-evaluate time window boundaries cleanly (instant 1h -> 15m handoff!)
+                # Wake every 60s to re-evaluate time window boundaries & post-week rollover cleanly!
                 time.sleep(60)
 
         t = threading.Thread(target=_loop, daemon=True)

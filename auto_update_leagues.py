@@ -24,14 +24,21 @@ BASE_DIR = Path(__file__).resolve().parent
 BUNDLE_PATH = BASE_DIR / "deploy_bundle.json"
 TRT_TZ = timezone(timedelta(hours=3))
 
-NEW_LEAGUES = [
+ALL_LEAGUES = [
     ("tur.1", "Süper Lig", "Türkiye"),
+    ("eng.1", "Premier League", "İngiltere"),
     ("esp.1", "La Liga", "İspanya"),
     ("ger.1", "Bundesliga", "Almanya"),
     ("fra.1", "Ligue 1", "Fransa"),
     ("ned.1", "Eredivisie", "Hollanda"),
+    ("eng.2", "Championship", "İngiltere"),
+    ("por.1", "Liga Portugal", "Portekiz"),
     ("bel.1", "Pro League", "Belçika"),
 ]
+SPORTOTO_LEAGUE_PRIORITY = {
+    "tur.1": 0, "eng.1": 1, "esp.1": 2, "ger.1": 3, "fra.1": 4,
+    "ned.1": 5, "por.1": 6, "bel.1": 7, "eng.2": 8,
+}
 
 # Smooth zero-noise historical score prior P_AVG (calibrated on 2024-2025 train matches)
 U4B_P_AVG = np.array([
@@ -1053,29 +1060,218 @@ def _attach_z00_ctx_to_existing(kept_matches: list[dict], kept_details: dict, eu
             det["match"]["z00_ctx"] = ctx
 
 
+def _parse_trt_dt(s: str) -> datetime | None:
+    s = str(s or "").strip()
+    if not s:
+        return None
+    try:
+        if s.endswith("Z") or "+" in s[10:] or (len(s) > 19 and "-" in s[19:]):
+            return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(TRT_TZ)
+        if len(s) >= 16:
+            return datetime.strptime(s[:16], "%Y-%m-%d %H:%M").replace(tzinfo=TRT_TZ)
+    except Exception:
+        return None
+    return None
+
+
+def _is_sportoto_week_finished(bundle: dict, now_trt: datetime) -> bool:
+    st = (bundle.get("overview") or {}).get("sportoto") or {}
+    st_ms = st.get("matches") or []
+    if not st_ms:
+        return True
+    kos = [_parse_trt_dt(str(m.get("kickoff_utc") or "")) for m in st_ms]
+    kos = [dt for dt in kos if dt is not None]
+    if not kos:
+        return True
+    # Finished 2h20m after the very last kickoff of the 15-match week
+    return now_trt >= (max(kos) + timedelta(hours=2, minutes=20))
+
+
+def _build_next_sportoto_week(bundle: dict, matches: list[dict], details: dict, now_trt: datetime) -> bool:
+    """Select 15 upcoming marquee matches from the 9-league pool and roll over overview.sportoto -> Week N+1."""
+    candidates = []
+    for m in matches:
+        dt = _parse_trt_dt(str(m.get("kickoff_utc") or ""))
+        if dt is None or dt <= (now_trt + timedelta(minutes=10)):
+            continue
+        candidates.append((dt, m))
+    if len(candidates) < 15:
+        return False
+
+    candidates.sort(key=lambda x: x[0])
+    # Focus on the next active matchweek window (first upcoming kickoff + 6 days, expanding if needed)
+    first_dt = candidates[0][0]
+    pool = [x for x in candidates if x[0] <= first_dt + timedelta(days=6)]
+    if len(pool) < 15:
+        pool = [x for x in candidates if x[0] <= first_dt + timedelta(days=12)]
+    if len(pool) < 15:
+        pool = candidates
+
+    # Rank marquee fixtures: prioritize Super Lig (up to 9 like real Spor Toto) + top-5 European leagues
+    pool_sorted = sorted(
+        pool,
+        key=lambda x: (
+            SPORTOTO_LEAGUE_PRIORITY.get(str(x[1].get("league") or ""), 9),
+            x[0],
+        ),
+    )
+    picked: list[tuple[datetime, dict]] = []
+    lg_counts: dict[str, int] = {}
+    max_per_lg = {"tur.1": 9, "eng.1": 6, "esp.1": 4, "ger.1": 4, "fra.1": 3, "ned.1": 2, "por.1": 2, "bel.1": 2, "eng.2": 4}
+    for dt, m in pool_sorted:
+        lg = str(m.get("league") or "")
+        if lg_counts.get(lg, 0) >= max_per_lg.get(lg, 3):
+            continue
+        picked.append((dt, m))
+        lg_counts[lg] = lg_counts.get(lg, 0) + 1
+        if len(picked) == 15:
+            break
+    if len(picked) < 15:
+        picked_ids = {m["id"] for _, m in picked}
+        for dt, m in pool_sorted:
+            if m["id"] not in picked_ids:
+                picked.append((dt, m))
+                picked_ids.add(m["id"])
+                if len(picked) == 15:
+                    break
+    if len(picked) < 15:
+        return False
+
+    # Order the 15 Spor Toto matches cleanly: Super Lig first, then top leagues by kickoff
+    picked.sort(key=lambda x: (0 if x[1].get("league") == "tur.1" else 1, x[0]))
+
+    # Clear old Spor Toto flags across all matches & match_details
+    for m in matches:
+        m["is_sportoto"] = False
+        m["sportoto_no"] = None
+        det = details.get(m["id"])
+        if det and isinstance(det.get("match"), dict):
+            det["match"]["is_sportoto"] = False
+            det["match"]["sportoto_no"] = None
+
+    old_st = (bundle.get("overview") or {}).get("sportoto") or {}
+    new_week = int(old_st.get("week") or 25) + 1
+    season_str = str(old_st.get("season") or f"{now_trt.year}-{now_trt.year + 1}")
+    earliest_ko = min(dt for dt, _ in picked)
+    deadline_str = (earliest_ko - timedelta(minutes=5)).strftime("%d.%m.%Y %H:%M")
+
+    st_rows = []
+    for idx, (dt, m) in enumerate(picked, 1):
+        m["is_sportoto"] = True
+        m["sportoto_no"] = idx
+        p1 = float(m.get("Hyb1") or m.get("P1") or 33.3)
+        px = float(m.get("HybX") or m.get("PX") or 33.3)
+        p2 = float(m.get("Hyb2") or m.get("P2") or 33.4)
+        # Estimate realistic crowd consensus (mild favorite concentration)
+        raw_q = [max(4.0, (p1 / 100.0) ** 1.18), max(4.0, (px / 100.0) ** 1.05), max(4.0, (p2 / 100.0) ** 1.18)]
+        sq = sum(raw_q)
+        q1 = max(5, int(round(100.0 * raw_q[0] / sq)))
+        qx = max(10, int(round(100.0 * raw_q[1] / sq)))
+        q2 = max(5, 100 - q1 - qx)
+        fav_p = max(p1, px, p2)
+        fav_q = q1 if p1 >= px and p1 >= p2 else (qx if px >= p2 else q2)
+        pq_fav = round(fav_p / max(5.0, float(fav_q)), 2)
+        m["toto_q"] = [q1, qx, q2]
+        m["pq_fav"] = pq_fav
+        det = details.get(m["id"])
+        if det and isinstance(det.get("match"), dict):
+            det["match"]["is_sportoto"] = True
+            det["match"]["sportoto_no"] = idx
+            det["match"]["toto_q"] = [q1, qx, q2]
+            det["match"]["pq_fav"] = pq_fav
+
+        st_rows.append({
+            "no": idx,
+            "match_id": m["id"],
+            "league": m.get("league", "tur.1"),
+            "kickoff_utc": dt.strftime("%Y-%m-%d %H:%M"),
+            "home": m["home"],
+            "away": m["away"],
+            "home_out": m.get("home_out") or [],
+            "away_out": m.get("away_out") or [],
+            "P1": round(float(m.get("P1") or p1), 1),
+            "PX": round(float(m.get("PX") or px), 1),
+            "P2": round(float(m.get("P2") or p2), 1),
+            "Mkt1": round(float(m.get("Mkt1") or p1), 1),
+            "MktX": round(float(m.get("MktX") or px), 1),
+            "Mkt2": round(float(m.get("Mkt2") or p2), 1),
+            "Hyb1": round(p1, 1),
+            "HybX": round(px, 1),
+            "Hyb2": round(p2, 1),
+            "H_xG": round(float(m.get("H_xG") or 1.3), 2),
+            "A_xG": round(float(m.get("A_xG") or 1.15), 2),
+            "Over25": round(float(m.get("Over25") or 50.0), 1),
+            "P_90p": round(float(m.get("P_90p") or 22.0), 1),
+            "injury_notes": m.get("injury_notes") or "",
+            "toto_q": [q1, qx, q2],
+            "pq_fav": pq_fav,
+            "dp_total": round(float(m.get("dp_total") or 0.0), 1),
+            "upset_risk": bool(m.get("upset_risk")),
+            "active_codes": m.get("active_codes") or [],
+            "flow_note_tr": m.get("flow_note_tr") or "Otomatik 9-lig U4b haftalık program güncellemesi.",
+        })
+
+    bundle["week_label"] = f"Hafta {new_week}"
+    bundle.setdefault("overview", {})["sportoto"] = {
+        "week": new_week,
+        "season": season_str,
+        "deadline_trt": deadline_str,
+        "updated_trt": now_trt.strftime("%d.%m.%Y %H:%M TRT"),
+        "auto_rolled_over": True,
+        "matches": st_rows,
+    }
+    return True
+
+
 def main():
     bundle = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))
-    new_lg_set = {lg for lg, _, _ in NEW_LEAGUES}
+    now_trt = datetime.now(TRT_TZ)
     euro_map = _fetch_euro_cup_schedule()
     print(f"  [EURO] Loaded {len(euro_map)} team-schedule entries across UCL/UEL/UECL", flush=True)
 
-    # Keep all existing core leagues (including all 15 Spor Toto matches!) intact & attach 0-0 context
-    kept_matches = [m for m in bundle.get("matches", []) if m.get("league") not in new_lg_set]
-    kept_ids = {m["id"] for m in kept_matches}
-    kept_details = {k: v for k, v in bundle.get("match_details", {}).items() if k in kept_ids}
-    _attach_z00_ctx_to_existing(kept_matches, kept_details, euro_map)
+    st_finished = _is_sportoto_week_finished(bundle, now_trt)
+    print(f"  [SPORTOTO] Current week finished? {st_finished} (now={now_trt.strftime('%Y-%m-%d %H:%M TRT')})", flush=True)
+
+    # While current Spor Toto week is STILL active, preserve its 15 curated matches intact!
+    # Once finished, rebuild ALL 9 leagues cleanly and roll over to next Spor Toto week automatically.
+    kept_matches: list[dict] = []
+    kept_details: dict = {}
+    preserved_keys: set[tuple[str, str, str]] = set()
+    if not st_finished:
+        for m in bundle.get("matches", []):
+            if m.get("is_sportoto"):
+                kept_matches.append(m)
+                if m["id"] in bundle.get("match_details", {}):
+                    kept_details[m["id"]] = bundle["match_details"][m["id"]]
+                preserved_keys.add((str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower()))
+        _attach_z00_ctx_to_existing(kept_matches, kept_details, euro_map)
 
     added_total = 0
-    for lg, lbl, country in NEW_LEAGUES:
-        ms, ds = _fetch_league_season_and_upcoming(lg, lbl, euro_map)
-        print(f"  [{lg}] {lbl} ({country}): +{len(ms)} upcoming matches built with U4b + 0-0 Net", flush=True)
-        kept_matches.extend(ms)
-        kept_details.update(ds)
-        added_total += len(ms)
+    for lg, lbl, country in ALL_LEAGUES:
+        try:
+            ms, ds = _fetch_league_season_and_upcoming(lg, lbl, euro_map)
+        except Exception as exc:
+            print(f"  [WARN] [{lg}] fetch skipped: {exc}", flush=True)
+            continue
+        new_cnt = 0
+        for m in ms:
+            key = (str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower())
+            if key in preserved_keys:
+                continue
+            kept_matches.append(m)
+            if m["id"] in ds:
+                kept_details[m["id"]] = ds[m["id"]]
+            preserved_keys.add(key)
+            new_cnt += 1
+        print(f"  [{lg}] {lbl} ({country}): +{new_cnt} upcoming matches built with U4b + 0-0 Net", flush=True)
+        added_total += new_cnt
+
+    if st_finished:
+        rolled = _build_next_sportoto_week(bundle, kept_matches, kept_details, now_trt)
+        print(f"  [SPORTOTO] Auto-rollover to Week {bundle['overview']['sportoto']['week']}: {rolled}", flush=True)
 
     bundle["matches"] = kept_matches
     bundle["match_details"] = kept_details
-    now_trt = datetime.now(TRT_TZ)
     bundle["auto_updated_trt"] = now_trt.strftime("%d.%m.%Y · %H:%M")
     bundle["leagues_count"] = 9
 
@@ -1083,7 +1279,7 @@ def main():
     # Strict zero em-dash guarantee
     raw_text = raw_text.replace("\u2014", "-")
     BUNDLE_PATH.write_text(raw_text, encoding="utf-8")
-    print(f"DONE: deploy_bundle.json now has {len(kept_matches)} matches across 9 leagues (+{added_total} new-league matches).", flush=True)
+    print(f"DONE: deploy_bundle.json now has {len(kept_matches)} matches across 9 leagues (+{added_total} refreshed matches).", flush=True)
 
 
 if __name__ == "__main__":

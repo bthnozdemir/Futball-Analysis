@@ -1,9 +1,9 @@
-name: ICTUS Football Weekly 9-League Auto Update
+name: ICTUS Football Daily 9-League & Spor Toto Auto Update
 
 on:
   schedule:
-    # Twice weekly: Monday & Thursday at 01:00 UTC (04:00 TRT)
-    - cron: '0 1 * * 1,4'
+    # Daily at 01:00 UTC (04:00 TRT): refreshes all 9 leagues and auto-rolls Spor Toto week once finished
+    - cron: '0 1 * * *'
   workflow_dispatch:
 
 permissions:
