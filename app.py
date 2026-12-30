@@ -385,7 +385,10 @@ class RenderApp:
         self._live_cache_ts: float = 0.0
         self._live_det_lock = threading.Lock()
         self._live_det_cache: dict[str, tuple[float, bytes, bytes]] = {}
-        self._tracked_results: dict[str, dict] = {}
+        self._yest_lock = threading.Lock()
+        self._yest_cache: dict[str, tuple[float, list[dict]]] = {}
+        self._results_cache_path = BASE_DIR / "live_results_cache.json"
+        self._tracked_results: dict[str, dict] = self._load_results_cache()
         self._odds_lock = threading.Lock()
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
@@ -624,8 +627,25 @@ class RenderApp:
             self._rebuild_http_caches()
         return updated_cnt
 
-    def _fetch_espn_league(self, lg: str) -> list[dict]:
-        url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard"
+    def _load_results_cache(self) -> dict[str, dict]:
+        try:
+            if self._results_cache_path.exists():
+                data = json.loads(self._results_cache_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            pass
+        return {}
+
+    def _save_results_cache(self):
+        try:
+            tmp = json.dumps(self._tracked_results, ensure_ascii=False, separators=(",", ":"))
+            self._results_cache_path.write_text(tmp, encoding="utf-8")
+        except Exception:
+            pass
+
+    def _fetch_espn_single_day(self, lg: str, ymd: str | None = None) -> list[dict]:
+        url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard" + (f"?dates={ymd}" if ymd else "")
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS Analytics)"})
         with urllib.request.urlopen(req, timeout=6) as r:
             data = json.loads(r.read().decode("utf-8"))
@@ -727,6 +747,29 @@ class RenderApp:
                 },
             })
         return out
+
+    def _fetch_espn_league(self, lg: str) -> list[dict]:
+        """Merges today's live scoreboard (fresh every 8s) with yesterday's scoreboard (cached 10 min in RAM)."""
+        now_utc = datetime.now(timezone.utc)
+        y_ymd = (now_utc - timedelta(days=1)).strftime("%Y%m%d")
+        t_ymd = now_utc.strftime("%Y%m%d")
+        today_evs = self._fetch_espn_single_day(lg, t_ymd)
+        now_ts = time.time()
+        yest_key = f"{lg}:{y_ymd}"
+        yest_evs: list[dict] = []
+        with self._yest_lock:
+            hit = self._yest_cache.get(yest_key)
+            if hit and (now_ts - hit[0]) < 600.0:
+                yest_evs = hit[1]
+        if not yest_evs:
+            try:
+                yest_evs = self._fetch_espn_single_day(lg, y_ymd)
+                with self._yest_lock:
+                    self._yest_cache[yest_key] = (now_ts, yest_evs)
+            except Exception:
+                yest_evs = []
+        seen_ids = {e["espn_id"] for e in today_evs}
+        return today_evs + [e for e in yest_evs if e["espn_id"] not in seen_ids]
 
     def _to_trt_dt(self, iso_str: str) -> datetime | None:
         s = str(iso_str or "").strip()
@@ -991,12 +1034,18 @@ class RenderApp:
 
         now_trt = datetime.now(TRT_TZ)
         today_trt = now_trt.date()
-        # Include matches scheduled for TODAY in TRT (plus late-night matches kicking off up to 02:30 next morning)
-        def _is_today_match(dt: datetime | None, state: str) -> bool:
+        # Include:
+        #   - ALL live ("in") matches
+        #   - Upcoming ("pre") matches scheduled for TODAY TRT (+ early hours 00:00..02:59 tomorrow)
+        #   - Finished ("post") matches completed within the last 48 hours so "Biten" is always populated!
+        def _is_window_match(dt: datetime | None, state: str) -> bool:
             if state == "in":
                 return True
             if dt is None:
                 return False
+            if state == "post":
+                age_hrs = (now_trt - dt).total_seconds() / 3600.0
+                return -2.0 <= age_hrs <= 48.0
             if dt.date() == today_trt:
                 return True
             if dt.date() == (today_trt + timedelta(days=1)) and dt.hour < 3:
@@ -1044,22 +1093,27 @@ class RenderApp:
             fc_now["d5_o25"] = round(fc_now["o25"] - fc_prev["o25"], 1)
             fc_now["d5_btts"] = round(fc_now["btts"] - fc_prev["btts"], 1)
 
-        # 1) Tracked bundle matches: capture live/finished results for Match Analysis rail, and show TODAY matches in Live view
+        results_dirty = False
+        # 1) Tracked bundle matches: capture live/finished results for Haftanın Maçları rail, and show 48h finished + today matches in Live view
         for m in self.bundle["matches"]:
             ev = next(
                 (e for e in espn_events if _team_match_score(m["home"], e["home"]) >= 80 and _team_match_score(m["away"], e["away"]) >= 80),
                 None,
             )
             if ev and ev["state"] in ("in", "post"):
-                self._tracked_results[m["id"]] = {
+                new_res = {
                     "state": ev["state"],
                     "score_h": ev["score_h"],
                     "score_a": ev["score_a"],
                     "clock": ev["clock"],
                 }
+                if self._tracked_results.get(m["id"]) != new_res:
+                    self._tracked_results[m["id"]] = new_res
+                    if ev["state"] == "post":
+                        results_dirty = True
             dt_m = self._to_trt_dt(ev["kickoff_utc"]) if ev else self._to_trt_dt(m.get("kickoff_utc", ""))
             st_cand = ev["state"] if ev else "pre"
-            if not _is_today_match(dt_m, st_cand):
+            if not _is_window_match(dt_m, st_cand):
                 continue
 
             det = self.bundle["match_details"].get(m["id"], {})
@@ -1107,7 +1161,7 @@ class RenderApp:
             if ev["espn_id"] in matched_espn_ids:
                 continue
             dt_e = self._to_trt_dt(ev["kickoff_utc"])
-            if not _is_today_match(dt_e, ev["state"]):
+            if not _is_window_match(dt_e, ev["state"]):
                 continue
             lam_h, lam_a = 1.42, 1.18
             pre_fc = compute_live_markov_forecast(lam_h, lam_a, 0.0, 0, "pre", 0, 0)
@@ -1136,8 +1190,11 @@ class RenderApp:
                 "is_tracked": False,
             })
 
+        if results_dirty:
+            self._save_results_cache()
+
         order_map = {"in": 0, "pre": 1, "post": 2}
-        cards.sort(key=lambda c: (order_map.get(c["state"], 3), 0 if c["is_tracked"] else 1, c["sportoto_no"] or 99, c["kickoff_ts"]))
+        cards.sort(key=lambda c: (order_map.get(c["state"], 3), 0 if c["is_tracked"] else 1, c["sportoto_no"] or 99, -c["kickoff_ts"] if c["state"] == "post" else c["kickoff_ts"]))
         live_cnt = sum(1 for c in cards if c["state"] == "in")
         pre_times = [c["kickoff_hhmm"] for c in cards if c["state"] == "pre" and c["kickoff_hhmm"]]
         next_ko = min(pre_times) if pre_times else None
@@ -1389,12 +1446,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         norm_path = path.rstrip("/") or "/"
-        if norm_path in (
+        is_spa_route = norm_path in (
             "/", "/index.html",
-            "/mac-analizi", "/kolon-planlayici", "/canli-mac",
-            "/analiz", "/kolon", "/canli",
+            "/haftanin-maclari", "/mac-analizi", "/kolon-planlayici", "/canli-mac",
+            "/week", "/matches", "/analiz", "/kolon", "/canli",
             "/analysis", "/planner", "/live",
-        ):
+        ) or norm_path.startswith("/haftanin-maclari/") or norm_path.startswith("/mac-analizi/")
+        if is_spa_route:
             with APP._cache_lock:
                 raw, gz = APP.html_bytes, APP._html_gz
             self._send_bytes(raw, gz, "text/html; charset=utf-8")

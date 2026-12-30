@@ -556,6 +556,115 @@
   }
   .cockpit > * { min-width: 0; min-height: 0; }
 
+  /* TWO-STATE SMOOTH MORPH: BROWSE (HORIZONTAL GRID) <-> DETAIL (LEFT VERTICAL RAIL + ANALYSIS) */
+  #view-cockpit.mode-browse .cockpit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #view-cockpit.mode-browse .center-stack,
+  #view-cockpit.mode-browse .right-panel {
+    display: none;
+  }
+  #view-cockpit.mode-browse #panel-matches {
+    width: 100%; max-width: 100%; height: 100%;
+  }
+  #view-cockpit.mode-browse .rail-filter .seg-fill {
+    max-width: 520px;
+  }
+  #view-cockpit.mode-browse .match-rows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+    padding: var(--s3);
+    align-content: start;
+  }
+  #view-cockpit.mode-browse .mrow {
+    display: flex; flex-direction: column; align-items: stretch; justify-content: space-between;
+    gap: var(--s2); padding: var(--s3) var(--s4);
+    border: 1px solid var(--line); border-left-width: 3px;
+    border-radius: var(--r-panel); background: var(--surface);
+    box-shadow: 0 1px 3px rgba(20, 32, 27, 0.04);
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease), background-color .16s var(--ease);
+  }
+  #view-cockpit.mode-browse .mrow:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(20, 32, 27, 0.07);
+    border-color: var(--line-strong);
+  }
+  #view-cockpit.mode-browse .mrow.active { border-left-color: var(--ink); background: var(--surface); }
+  #view-cockpit.mode-browse .mrow.res-exact { background: #DCFCE7; border-left-color: var(--good); }
+  #view-cockpit.mode-browse .mrow.res-side { background: var(--good-tint); border-left-color: rgba(21, 128, 61, 0.55); }
+  #view-cockpit.mode-browse .mrow.res-miss { background: var(--bad-tint); border-left-color: rgba(185, 28, 28, 0.50); }
+  .mrow-card-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; color: var(--muted); font-weight: 600;
+  }
+  .mrow-card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+    padding-top: var(--s2); border-top: 1px solid var(--line);
+  }
+  .mrow-card-probs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    font-size: var(--t-12);
+  }
+  .mcp-cell {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 4px 8px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    color: var(--muted); font-weight: 600;
+  }
+  .mcp-cell b { color: var(--ink); font-weight: 700; }
+  .mcp-cell.fav { border-color: var(--ink); background: var(--surface); }
+  .mrow-act-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: var(--r-cell);
+    background: var(--ink); color: var(--ink-inverse);
+    font-size: var(--t-12); font-weight: 700; white-space: nowrap;
+  }
+  .risk-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 6px; border-radius: var(--r-cell);
+    background: var(--warn-tint); border: 1px solid rgba(161, 98, 7, 0.35);
+    color: var(--warn); font-size: 10px; font-weight: 700; white-space: nowrap;
+  }
+  .btn-back-week {
+    display: none; align-items: center; gap: 4px;
+    padding: 4px 8px; border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: background-color .15s var(--ease);
+  }
+  .btn-back-week:hover { background: var(--surface-active); }
+  #view-cockpit.mode-detail .btn-back-week { display: inline-flex; }
+  #view-cockpit.mode-detail #cockpit-rail-title { display: none; }
+  @keyframes detailSlideIn {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  #view-cockpit.mode-detail.anim-enter .center-stack { animation: detailSlideIn .34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  #view-cockpit.mode-detail.anim-enter .right-panel { animation: detailSlideIn .40s cubic-bezier(0.22, 1, 0.36, 1) 40ms both; }
+  @media (max-width: 1280px) and (min-width: 961px) {
+    #view-cockpit.mode-browse .match-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 960px) {
+    #view-cockpit.mode-browse .match-rail { display: flex; }
+    #view-cockpit.mode-browse .match-rows {
+      display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2);
+    }
+    #view-cockpit.mode-detail .btn-back-week { display: inline-flex; margin-bottom: var(--s2); }
+    .mob-detail-back {
+      display: none; align-items: center; gap: 6px;
+      padding: 8px 12px; border-radius: var(--r-cell);
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      font-size: var(--t-12); font-weight: 700; cursor: pointer; width: fit-content;
+    }
+    #view-cockpit.mode-detail .mob-detail-back { display: inline-flex; }
+  }
+  .mob-detail-back { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #view-cockpit.mode-detail.anim-enter .center-stack,
+    #view-cockpit.mode-detail.anim-enter .right-panel { animation: none !important; }
+  }
+
   /* LEFT MATCH LIST (CLEAN DIVIDER ROWS, INTERNAL SCROLL, COMPACT ICTUS FOOTER) */
   .match-rail { height: 100%; max-height: 100%; }
   .rail-foot {
@@ -1905,7 +2014,7 @@
 
     <div class="seg hdr-nav" role="tablist">
       <button id="nav-home" class="seg-btn active" role="tab" onclick="switchView('home')">Ana Sayfa</button>
-      <button id="nav-cockpit" class="seg-btn" role="tab" onclick="switchView('cockpit')">Maç Analizi</button>
+      <button id="nav-cockpit" class="seg-btn" role="tab" onclick="openWeeklyMatches()">Haftanın Maçları</button>
       <button id="nav-sportoto" class="seg-btn" role="tab" onclick="switchView('sportoto')">Kolon Planlayıcı</button>
       <button id="nav-live" class="seg-btn" role="tab" onclick="switchView('live')">Canlı Maç</button>
     </div>
@@ -1929,14 +2038,19 @@
     <div id="home-root" class="home-wrap"></div>
   </section>
 
-  <!-- ==================== VIEW 1: MATCH ANALYSIS ==================== -->
-  <section id="view-cockpit" class="view">
+  <!-- ==================== VIEW 1: WEEKLY MATCHES (HORIZONTAL GRID <-> LEFT RAIL + ANALYSIS MORPH) ==================== -->
+  <section id="view-cockpit" class="view mode-browse">
     <div class="cockpit">
 
-      <!-- LEFT RAIL: MATCH LIST (280px) -->
+      <!-- MATCH LIST (FULL-WIDTH HORIZONTAL GRID IN BROWSE MODE, 332px LEFT RAIL IN DETAIL MODE) -->
       <aside id="panel-matches" class="panel match-rail">
         <div class="panel-hd">
-          <span class="panel-title">Haftanın Maçları</span>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <button id="btn-back-week" class="btn-back-week" onclick="setCockpitMode('browse', true)">
+              <span class="ms" style="font-size:15px">arrow_back</span><span id="btn-back-week-txt">Haftanın Maçları</span>
+            </button>
+            <span id="cockpit-rail-title" class="panel-title">Haftanın Maçları</span>
+          </div>
           <span id="match-cnt" class="rsec-sub">15 maç</span>
         </div>
         <div class="rail-filter">
@@ -1957,6 +2071,9 @@
 
       <!-- CENTER COLUMN: HERO + FULL-WIDTH PITCH + 5-MIN TEMPO -->
       <div class="center-stack">
+        <button class="mob-detail-back" onclick="setCockpitMode('browse', true)">
+          <span class="ms" style="font-size:16px">arrow_back</span><span>Haftanın Maçları</span>
+        </button>
         <div id="mob-match-picker" class="mob-match-picker"></div>
 
         <!-- MATCH HEADER -->
@@ -2488,12 +2605,14 @@ function applyStaticI18n() {
   const setTxt = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
   document.title = L('ICTUS Football · İstatistiksel Futbol Analizi', 'ICTUS Football · Predictive Football Analytics');
   setTxt('#nav-home', L('Ana Sayfa', 'Home'));
-  setTxt('#nav-cockpit', L('Maç Analizi', 'Match Analysis'));
+  setTxt('#nav-cockpit', L('Haftanın Maçları', 'Weekly Matches'));
   setTxt('#nav-sportoto', L('Kolon Planlayıcı', 'Column Planner'));
   setTxt('#nav-live', L('Canlı Maç', 'Live Match'));
   setTxt('#mnav-home-lbl', L('Ana Sayfa', 'Home'));
   setTxt('#mnav-list-lbl', L('Maçlar', 'Matches'));
-  setTxt('#mnav-cockpit-lbl', L('Analiz', 'Analysis'));
+  setTxt('#mnav-cockpit-lbl', L('Hafta', 'Week'));
+  setTxt('#btn-back-week-txt', L('Haftanın Maçları', 'Weekly Matches'));
+  setTxt('#cockpit-rail-title', L('Haftanın Maçları', 'Weekly Matches'));
   setTxt('#mnav-sportoto-lbl', L('Planlayıcı', 'Planner'));
   setTxt('#mnav-live-lbl', L('Canlı', 'Live'));
   setTxt('#live-rail-title', L('Bugünün Maçları', "Today's Matches"));
@@ -2666,8 +2785,8 @@ function renderHomePage() {
         <h1 class="home-h1">${L('Futbolu skor tabelasıyla değil, gerçek oyun gücüyle oku.', 'Read football by true match power, not just the scoreboard.')}</h1>
         <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve küresel olasılık hareketlerini istatistiksel modelle birleştirir, 5 dakikalık maç akışını simüle eder ve 15 maçlık listeler için kombinasyon dağılımını optimize eder.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and global probability shifts in a statistical engine, simulates 5-minute match tempo and optimizes 5-block combination coverage.')}</p>
         <div class="home-cta-row">
-          <button class="home-cta-btn" onclick="switchView('cockpit')">
-            <span>${L('Maç Analizleri', 'Match Analysis')}</span>
+          <button class="home-cta-btn" onclick="openWeeklyMatches()">
+            <span>${L('Haftanın Maçları', 'Weekly Matches')}</span>
             <span class="ms">arrow_forward</span>
           </button>
         </div>
@@ -2882,28 +3001,112 @@ document.addEventListener('click', e => {
 /* ===== NAVIGATION, URL ROUTING & MODALS ===== */
 const VIEW_PATHS = {
   home: '/',
-  cockpit: '/mac-analizi',
+  cockpit: '/haftanin-maclari',
   sportoto: '/kolon-planlayici',
   live: '/canli-mac',
 };
 let CURRENT_VIEW = 'home';
+let COCKPIT_MODE = 'browse'; // 'browse' = horizontal card grid | 'detail' = left rail + analysis
+
+function parseRoute(pathname) {
+  const p = String(pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
+  const raw = String(pathname || '/').replace(/\/+$/, '') || '/';
+  if (p.startsWith('/haftanin-maclari/') || p.startsWith('/mac-analizi/')) {
+    const mid = raw.split('/').slice(2).join('/');
+    return { view: 'cockpit', mode: 'detail', matchId: mid || null };
+  }
+  if (p === '/haftanin-maclari' || p === '/week' || p === '/matches') return { view: 'cockpit', mode: 'browse', matchId: null };
+  if (p === '/mac-analizi' || p === '/analiz' || p === '/analysis') return { view: 'cockpit', mode: 'detail', matchId: null };
+  if (p === '/kolon-planlayici' || p === '/kolon' || p === '/planner') return { view: 'sportoto', mode: null, matchId: null };
+  if (p === '/canli-mac' || p === '/canli' || p === '/live') return { view: 'live', mode: null, matchId: null };
+  return { view: 'home', mode: null, matchId: null };
+}
 
 function viewFromPath(pathname) {
-  const p = String(pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
-  if (p === '/mac-analizi' || p === '/analiz' || p === '/analysis') return 'cockpit';
-  if (p === '/kolon-planlayici' || p === '/kolon' || p === '/planner') return 'sportoto';
-  if (p === '/canli-mac' || p === '/canli' || p === '/live') return 'live';
-  return 'home';
+  return parseRoute(pathname).view;
 }
 
 function updateViewTitle(name) {
   const titles = {
     home: 'ICTUS Football · Predictive Football Analytics',
-    cockpit: `${L('Maç Analizi', 'Match Analysis')} · ICTUS Football`,
+    cockpit: COCKPIT_MODE === 'detail' && CURRENT_DETAIL
+      ? `${CURRENT_DETAIL.match.home} – ${CURRENT_DETAIL.match.away} · ICTUS`
+      : `${L('Haftanın Maçları', 'Weekly Matches')} · ICTUS Football`,
     sportoto: `${L('Kolon Planlayıcı', 'Column Planner')} · ICTUS Football`,
     live: `${L('Canlı Maç', 'Live Match')} · ICTUS Football`,
   };
   document.title = titles[name] || titles.home;
+}
+
+function setCockpitMode(mode, push = true, targetMatchId = null) {
+  const vc = document.getElementById('view-cockpit');
+  if (!vc) return;
+  const nextMode = mode === 'detail' ? 'detail' : 'browse';
+  const changed = COCKPIT_MODE !== nextMode;
+  const canFlip = changed && window.innerWidth > 960 && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // FLIP: Capture FIRST positions of visible match cards before layout switch
+  const firstRects = new Map();
+  if (canFlip) {
+    vc.querySelectorAll('#match-list .mrow').forEach(el => {
+      const id = el.dataset.mid;
+      if (id) firstRects.set(id, el.getBoundingClientRect());
+    });
+  }
+
+  COCKPIT_MODE = nextMode;
+  vc.classList.toggle('mode-browse', nextMode === 'browse');
+  vc.classList.toggle('mode-detail', nextMode === 'detail');
+  if (changed && nextMode === 'detail') {
+    vc.classList.remove('anim-enter');
+    void vc.offsetWidth;
+    vc.classList.add('anim-enter');
+  }
+  renderMatchList();
+
+  // FLIP: Measure LAST positions after switching grid <-> rail, invert & smoothly glide!
+  if (canFlip && firstRects.size > 0) {
+    vc.querySelectorAll('#match-list .mrow').forEach(el => {
+      const id = el.dataset.mid;
+      const first = firstRects.get(id);
+      if (!first) return;
+      const last = el.getBoundingClientRect();
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      const sx = last.width > 0 ? first.width / last.width : 1;
+      const sy = last.height > 0 ? first.height / last.height : 1;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.style.transformOrigin = 'top left';
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${Math.min(2.4, Math.max(0.45, sx))}, ${Math.min(2.4, Math.max(0.45, sy))})`;
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = '';
+        el.addEventListener('transitionend', () => {
+          el.style.transition = '';
+          el.style.transformOrigin = '';
+        }, { once: true });
+      });
+    });
+  }
+
+  if (nextMode === 'detail') {
+    setTimeout(() => { if (CURRENT_DETAIL) { buildPitchSVG(); if (typeof TEMPO_CHART !== 'undefined' && TEMPO_CHART) TEMPO_CHART.resize(); } }, 60);
+  }
+
+  const mid = targetMatchId || (CURRENT_DETAIL && CURRENT_DETAIL.match ? CURRENT_DETAIL.match.id : null);
+  const targetPath = (nextMode === 'detail' && mid) ? `/haftanin-maclari/${encodeURIComponent(mid)}` : '/haftanin-maclari';
+  if (CURRENT_VIEW === 'cockpit' && window.history && typeof window.history.pushState === 'function') {
+    const curPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    if (push && curPath !== targetPath) window.history.pushState({ view: 'cockpit', mode: nextMode, matchId: mid }, '', targetPath);
+    else if (!push && curPath !== targetPath) window.history.replaceState({ view: 'cockpit', mode: nextMode, matchId: mid }, '', targetPath);
+  }
+  updateViewTitle('cockpit');
+}
+
+function openWeeklyMatches() {
+  switchView('cockpit', { push: false, scroll: true });
+  setCockpitMode('browse', true);
 }
 
 function switchView(name, opts = {}) {
@@ -2924,13 +3127,16 @@ function switchView(name, opts = {}) {
   const mb = document.getElementById('mnav-' + valid);
   if (mb) mb.classList.add('active');
 
-  const targetPath = VIEW_PATHS[valid];
+  let targetPath = VIEW_PATHS[valid];
+  if (valid === 'cockpit' && COCKPIT_MODE === 'detail' && CURRENT_DETAIL && CURRENT_DETAIL.match) {
+    targetPath = `/haftanin-maclari/${encodeURIComponent(CURRENT_DETAIL.match.id)}`;
+  }
   if (window.history && typeof window.history.pushState === 'function') {
     const curPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
     if (push && curPath !== targetPath) {
-      window.history.pushState({ view: valid }, '', targetPath);
+      window.history.pushState({ view: valid, mode: COCKPIT_MODE }, '', targetPath);
     } else if (!push && curPath !== targetPath) {
-      window.history.replaceState({ view: valid }, '', targetPath);
+      window.history.replaceState({ view: valid, mode: COCKPIT_MODE }, '', targetPath);
     }
   }
   updateViewTitle(valid);
@@ -2941,15 +3147,18 @@ function switchView(name, opts = {}) {
 }
 
 window.addEventListener('popstate', () => {
-  switchView(viewFromPath(window.location.pathname), { push: false, scroll: false });
+  const rt = parseRoute(window.location.pathname);
+  switchView(rt.view, { push: false, scroll: false });
+  if (rt.view === 'cockpit') {
+    setCockpitMode(rt.mode || 'browse', false, rt.matchId);
+    if (rt.matchId && MATCHES.some(m => m.id === rt.matchId)) selectMatch(rt.matchId, false, false);
+  }
 });
 
 function mobSwitch(tab) {
   if (tab === 'list') {
-    switchView('cockpit');
-    document.body.classList.add('mob-list-open');
-    document.querySelectorAll('.mob-nbtn').forEach(b => b.classList.remove('active'));
-    document.getElementById('mnav-list').classList.add('active');
+    switchView('cockpit', { push: false });
+    setCockpitMode('browse', true);
   } else {
     switchView(tab);
   }
@@ -2979,7 +3188,7 @@ function renderChangesRevision(idx) {
   const listEl = document.getElementById('chg-list');
   if (listEl) {
     listEl.innerHTML = rev.items.map(it => `
-      <div class="chg-row ${clsOf(it.type)}" onclick="closeInfoModal();selectMatch('${it.match_id}');switchView('cockpit')">
+      <div class="chg-row ${clsOf(it.type)}" onclick="closeInfoModal();switchView('cockpit',{push:false});selectMatch('${it.match_id}',true,true)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <strong>${it.title}</strong>
           <span class="modal-tag ${clsOf(it.type)}">${it.badge.replace(/\./g, ',')}</span>
@@ -3381,8 +3590,14 @@ async function init() {
   if (bEn) bEn.classList.toggle('active', LANG === 'en');
   applyStaticI18n();
   renderHomePage();
-  const initialView = viewFromPath(window.location.pathname);
-  switchView(initialView, { push: false, scroll: false });
+  const initRt = parseRoute(window.location.pathname);
+  if (initRt.view === 'cockpit' && initRt.mode) COCKPIT_MODE = initRt.mode;
+  const vcInit = document.getElementById('view-cockpit');
+  if (vcInit) {
+    vcInit.classList.toggle('mode-browse', COCKPIT_MODE === 'browse');
+    vcInit.classList.toggle('mode-detail', COCKPIT_MODE === 'detail');
+  }
+  switchView(initRt.view, { push: false, scroll: false });
   const needsGate = !hasLegalConsent();
   if (needsGate) showLegalGate(false);
   try {
@@ -3393,8 +3608,12 @@ async function init() {
     MATCHES = mRes.matches || [];
     OV = ovRes;
     applyStaticI18n();
+    const startId = (initRt.matchId && MATCHES.some(m => m.id === initRt.matchId))
+      ? initRt.matchId
+      : (MATCHES.length > 0 ? MATCHES[0].id : null);
     renderMatchList();
-    if (MATCHES.length > 0) await selectMatch(MATCHES[0].id);
+    if (startId) await selectMatch(startId, false, false);
+    if (initRt.view === 'cockpit' && initRt.mode === 'detail') updateViewTitle('cockpit');
     await runTotoOpt();
     // Non-blocking fetch of finished match results to color-code the Match Analysis rail
     fetch('/api/live_matches').then(r => r.json()).then(lr => {
@@ -3499,12 +3718,37 @@ function renderMatchList() {
     const mx = Math.max(p1, px, p2);
     const ev = evalMatchResultState(m);
     const resBit = ev ? ` · <span class="mres-tag ${ev.tagCls}">${ev.scoreTxt} ${ev.label}</span>` : '';
+    const riskPill = m.upset_risk ? `<span class="risk-pill" title="${L('Açılıştan -2,5p üzeri oran gevşemesi', 'Opening drift >= 2.5p')}">${L('Sürpriz Riski', 'Upset Risk')}</span>` : '';
+    const koTxt = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.scoreTxt} · ${ev.label}</span>` : (m.kickoff_utc ? fmtKickoff(m.kickoff_utc) : '');
+    const predSc = m.predicted_score ? String(m.predicted_score).replace('-', '–') : '';
+    if (COCKPIT_MODE === 'browse') {
+      return `
+        <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, true)">
+          <div class="mrow-card-top">
+            <span>${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)} · ${koTxt}</span>
+            ${riskPill}
+          </div>
+          <div class="mrow-teams">
+            <span class="mrow-name">${m.home}</span>
+            <span class="mrow-name">${m.away}</span>
+          </div>
+          <div class="mrow-card-probs" aria-label="1 X 2 yüzdeleri">
+            <span class="mcp-cell ${p1===mx?'fav':''}"><span>1</span><b>${p1}</b></span>
+            <span class="mcp-cell ${px===mx?'fav':''}"><span>X</span><b>${px}</b></span>
+            <span class="mcp-cell ${p2===mx?'fav':''}"><span>2</span><b>${p2}</b></span>
+          </div>
+          <div class="mrow-card-foot">
+            <span class="mrow-sub">${predSc ? `${L('Tahmin', 'Pred')}: <strong>${predSc}</strong>` : L('Detay hazır', 'Ready')}</span>
+            <span class="mrow-act-pill">${L('Analiz', 'Analyze')} <span class="ms" style="font-size:14px">arrow_forward</span></span>
+          </div>
+        </button>`;
+    }
     return `
-      <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}', true)">
+      <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, false)">
         <div class="mrow-teams">
           <span class="mrow-name">${m.home}</span>
           <span class="mrow-name">${m.away}</span>
-          <span class="mrow-sub">${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}${ev ? resBit : (m.kickoff_utc ? ` · ${fmtKickoff(m.kickoff_utc)}` : '')}</span>
+          <span class="mrow-sub">${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}${ev ? resBit : (m.kickoff_utc ? ` · ${fmtKickoff(m.kickoff_utc)}` : '')}${m.upset_risk ? ' · !' : ''}</span>
         </div>
         <div class="mrow-probs" aria-label="1 X 2 yüzdeleri">
           <span class="${p1===mx?'fav':''}">${p1}</span>
@@ -3517,26 +3761,36 @@ function renderMatchList() {
   document.getElementById('mob-match-picker').innerHTML = list.map(m => {
     const ev = evalMatchResultState(m);
     return `
-    <button class="mmp-btn ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}')">
+    <button class="mmp-btn ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}', false, false)">
       ${m.is_sportoto ? `${m.sportoto_no}. ` : ''}${m.home.split(' ')[0]} ${ev ? ev.scoreTxt : '–'} ${m.away.split(' ')[0]}
     </button>`;
   }).join('');
 }
 
-async function selectMatch(matchId, fromMobList = false) {
+async function selectMatch(matchId, fromUser = false, morphToDetail = false) {
   stopFlow();
   ACTIVE_INTERVAL = null;
   PINNED_PLAYER = null;
   document.getElementById('xg-pop').classList.remove('show', 'goal');
   document.getElementById('live-sim-strip').classList.remove('show');
   hidePlayerCard();
+  if (morphToDetail && COCKPIT_MODE !== 'detail') {
+    setCockpitMode('detail', true, matchId);
+  }
   CURRENT_DETAIL = await fetch('/api/match/' + encodeURIComponent(matchId)).then(r => r.json());
   renderMatchList();
   renderHero();
   buildPitchSVG();
   renderTempoChart();
   renderRightPanel();
-  if (fromMobList && window.innerWidth <= 960) mobSwitch('cockpit');
+  if (fromUser && CURRENT_VIEW === 'cockpit' && COCKPIT_MODE === 'detail') {
+    updateViewTitle('cockpit');
+    if (window.history && typeof window.history.pushState === 'function') {
+      const targetPath = `/haftanin-maclari/${encodeURIComponent(matchId)}`;
+      const curPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      if (curPath !== targetPath) window.history.pushState({ view: 'cockpit', mode: 'detail', matchId }, '', targetPath);
+    }
+  }
 }
 
 function setProbView(mode, btn) {
@@ -5091,8 +5345,12 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
   const singleJs = [];
   for (let j = 0; j < 15; j++) if ((!honorLocks || USER_LOCKS[j] === 0) && popcnt3(anchor[j]) === 1) singleJs.push(j);
   singleJs.sort((a, b) => {
-    const missA = 100 - maskProb(TOTO_ROWS[a].hyb, anchor[a]) * 100;
-    const missB = 100 - maskProb(TOTO_ROWS[b].hyb, anchor[b]) * 100;
+    // Phase 21 Fix 4: Fragility-Weighted Shock Hedge strictly in Blocks B..E (Block A stays 100% untouched!)
+    const dpA = Number(TOTO_ROWS[a].dp_total || 0), dpB = Number(TOTO_ROWS[b].dp_total || 0);
+    const fragA = 1.4 * Math.max(0, -dpA) + 0.5 * Math.max(0, Math.abs(dpA) - 4.0);
+    const fragB = 1.4 * Math.max(0, -dpB) + 0.5 * Math.max(0, Math.abs(dpB) - 4.0);
+    const missA = (100 - maskProb(TOTO_ROWS[a].hyb, anchor[a]) * 100) + fragA;
+    const missB = (100 - maskProb(TOTO_ROWS[b].hyb, anchor[b]) * 100) + fragB;
     return missB - missA;
   });
   for (let ci = 0; ci < Math.min(2, singleJs.length); ci++) {
@@ -5652,7 +5910,13 @@ async function runTotoOpt() {
   TOTO_ROWS = raw.map(m => {
     const hyb = [m.Hyb1, m.HybX, m.Hyb2], mkt = [m.Mkt1, m.MktX, m.Mkt2], q = m.toto_q || [33, 33, 34];
     const ord = [0, 1, 2].sort((a, b) => hyb[b] - hyb[a]);
-    return { no: m.no, lg: shortLg(m.league), home: m.home, away: m.away, hyb, mkt, q, favIdx: ord[0], p1: hyb[ord[0]] };
+    const dpTot = Number(m.dp_total || 0);
+    return {
+      no: m.no, lg: shortLg(m.league), home: m.home, away: m.away, hyb, mkt, q,
+      favIdx: ord[0], p1: hyb[ord[0]],
+      dp_total: dpTot,
+      upset_risk: Boolean(m.upset_risk != null ? m.upset_risk : dpTot <= -2.5),
+    };
   });
   buildORSimulations();
   generateRecommendedCoupon();
@@ -5762,10 +6026,10 @@ function renderCouponStudio() {
     };
     return `<div class="mt-row ${isErr ? 'err' : ''} ${lck > 0 ? 'row-locked' : ''}">
       <div class="mt-no">${r.no}</div>
-      <div class="mt-teams" onclick="selectMatch('${stId}');switchView('cockpit')">
+      <div class="mt-teams" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
         <span class="mt-t">${r.home}</span>
         <span class="mt-t">${r.away}</span>
-        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}</span>
+        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}${r.upset_risk ? ` · <span class="risk-pill">${L('Sürpriz Riski', 'Upset Risk')}</span>` : ''}</span>
         <div class="mob-lock-row ${lck > 0 ? 'has-lock' : ''}" onclick="event.stopPropagation()">
           <span class="mob-lock-lbl"><span class="ms">${lck > 0 ? 'lock' : 'lock_open'}</span>${lck > 0 ? L('Kilitli', 'Locked') : L('Kilitle', 'Lock')}</span>
           ${mkMobLock(1,'1')}${mkMobLock(2,'X')}${mkMobLock(4,'2')}
@@ -5838,9 +6102,9 @@ function renderCouponStudio() {
     return `<tr class="${lck > 0 ? 'row-locked' : ''}">
       <td class="td-left rsec-sub">${r.no}</td>
       <td class="td-left">
-        <button class="match-link" onclick="selectMatch('${stId}');switchView('cockpit')">
+        <button class="match-link" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
           <span>${r.home} – ${r.away}</span>
-          <span class="match-lg">${r.lg}</span>
+          <span class="match-lg">${r.lg}${r.upset_risk ? ` <span class="risk-pill">${L('Sürpriz Riski', 'Risk')}</span>` : ''}</span>
         </button>
       </td>
       <td class="col-div"><div class="lock-grp">${mkLock(1,'1')}${mkLock(2,'X')}${mkLock(4,'2')}</div></td>
