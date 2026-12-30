@@ -1441,16 +1441,29 @@ class RenderApp:
         sb_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
         wlbl = str(self.bundle.get("week_label") or "Hafta 25")
         st_matches = [m for m in self.bundle.get("matches", []) if m.get("is_sportoto")]
-        first_ko = min((str(m.get("kickoff_utc") or "")[:10] for m in st_matches if m.get("kickoff_utc")), default="")
+        ko_list = sorted(str(m.get("kickoff_utc") or "").strip() for m in st_matches if m.get("kickoff_utc"))
+        first_ko_full = ko_list[0] if ko_list else ""
+        first_ko_date = first_ko_full[:10]
+        save_locked = False
+        first_ko_trt = ""
+        if first_ko_full:
+            dt_trt = self._to_trt_dt(first_ko_full)
+            if dt_trt:
+                mo_tr = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"][dt_trt.month - 1]
+                first_ko_trt = f"{dt_trt.day} {mo_tr} {dt_trt.strftime('%H:%M')}"
+                save_locked = datetime.now(TRT_TZ) >= dt_trt
         m_wk = re.search(r"(\d+)\.\s*hafta|hafta\s*(\d+)", wlbl.lower())
         wk_part = f"hafta_{m_wk.group(1) or m_wk.group(2)}" if m_wk else "hafta"
-        week_key = f"{first_ko}_{wk_part}" if first_ko else wk_part
+        week_key = f"{first_ko_date}_{wk_part}" if first_ko_date else wk_part
         return {
             "configured": bool(sb_url and sb_key),
             "supabase_url": sb_url,
             "supabase_anon_key": sb_key,
             "week_key": week_key,
             "week_label": wlbl,
+            "first_kickoff_utc": first_ko_full,
+            "first_kickoff_trt": first_ko_trt,
+            "save_locked": save_locked,
         }
 
 

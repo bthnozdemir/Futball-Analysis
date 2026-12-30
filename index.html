@@ -2811,6 +2811,13 @@
     background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r-panel);
     padding: 16px; display: flex; flex-direction: column; gap: 14px;
   }
+  .adm-user-link {
+    border: none; background: transparent; padding: 0; text-align: left; cursor: pointer;
+    font-size: 13.5px; font-weight: 700; color: var(--home); text-decoration: underline;
+    text-underline-offset: 2px; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .adm-user-link:hover { color: var(--ink); }
+  .pmatrix-tbl tr.adm-row-sel td { background: var(--home-tint); }
 
   @media (max-width: 960px) {
     .gate-form-grid { grid-template-columns: 1fr; }
@@ -5155,11 +5162,32 @@ async function loadAdminData() {
   renderAdminView(false);
 }
 
-function setAdminTab(t) { ADMIN_TAB = t; renderAdminView(false); }
+let ADMIN_INSPECT_UID = null;
+let ADMIN_INSPECT_WK = null;
+
 function setAdminSearch(q) { ADMIN_SEARCH = String(q || '').toLowerCase().trim(); renderAdminView(false); }
-function inspectAdminPlan(pid) {
-  ADMIN_INSPECT_PLAN_ID = (ADMIN_INSPECT_PLAN_ID === pid) ? null : pid;
+function inspectAdminUser(uid, wk = null) {
+  if (!uid) { ADMIN_INSPECT_UID = null; ADMIN_INSPECT_WK = null; renderAdminView(false); return; }
+  if (ADMIN_INSPECT_UID === uid && wk === null) {
+    ADMIN_INSPECT_UID = null;
+    ADMIN_INSPECT_WK = null;
+  } else {
+    ADMIN_INSPECT_UID = uid;
+    ADMIN_INSPECT_WK = wk;
+  }
   renderAdminView(false);
+  if (ADMIN_INSPECT_UID) {
+    const el = document.getElementById('adm-inspect-box');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function isWeeklySaveLocked() {
+  if (AUTH_CFG && AUTH_CFG.first_kickoff_utc) {
+    const t = Date.parse(AUTH_CFG.first_kickoff_utc);
+    if (!isNaN(t)) return Date.now() >= t;
+  }
+  return Boolean(AUTH_CFG && AUTH_CFG.save_locked);
 }
 
 function _fmtDateTr(iso) {
@@ -5173,90 +5201,123 @@ function renderAdminView(loading = false) {
   const root = document.getElementById('admin-root');
   if (!root || !isAdminUser()) return;
 
+  const wkKey = AUTH_CFG.week_key || '';
   const profByUid = new Map();
   ADMIN_PROFILES.forEach(p => profByUid.set(p.user_id, p));
 
-  const wkKey = AUTH_CFG.week_key || '';
+  // Group plans by user_id (newest first)
+  const plansByUid = new Map();
+  ADMIN_PLANS.forEach(pl => {
+    if (!plansByUid.has(pl.user_id)) plansByUid.set(pl.user_id, []);
+    plansByUid.get(pl.user_id).push(pl);
+  });
+
+  // Build unified roster (every member in user_profiles + any user_id with saved_plans)
+  const allUids = Array.from(new Set([
+    ...ADMIN_PROFILES.map(p => p.user_id),
+    ...ADMIN_PLANS.map(p => p.user_id),
+  ]));
+  const roster = allUids.map(uid => {
+    const pr = profByUid.get(uid) || { user_id: uid, full_name: 'Üye', email: uid.slice(0, 8), city: '', district: '' };
+    const uPlans = plansByUid.get(uid) || [];
+    const curPlan = uPlans.find(p => p.week_key === wkKey) || uPlans[0] || null;
+    return { uid, pr, uPlans, curPlan };
+  });
+
   const thisWeekPlans = ADMIN_PLANS.filter(p => p.week_key === wkKey);
   const cityCounts = {};
   ADMIN_PROFILES.forEach(p => { if (p.city) cityCounts[p.city] = (cityCounts[p.city] || 0) + 1; });
   const topCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${x[0]} (${x[1]})`).join(', ') || '-';
 
   const q = ADMIN_SEARCH;
-  const filteredPlans = ADMIN_PLANS.filter(pl => {
+  const filteredRoster = roster.filter(item => {
     if (!q) return true;
-    const pr = profByUid.get(pl.user_id) || {};
-    const hay = `${pr.full_name || ''} ${pr.email || ''} ${pr.city || ''} ${pr.district || ''} ${pl.plan_name || ''} ${pl.week_label || ''}`.toLowerCase();
-    return hay.includes(q);
-  });
-  const filteredUsers = ADMIN_PROFILES.filter(pr => {
-    if (!q) return true;
+    const pr = item.pr;
     const hay = `${pr.full_name || ''} ${pr.email || ''} ${pr.city || ''} ${pr.district || ''}`.toLowerCase();
     return hay.includes(q);
   });
 
-  const planCntByUid = {};
-  ADMIN_PLANS.forEach(pl => { planCntByUid[pl.user_id] = (planCntByUid[pl.user_id] || 0) + 1; });
-
+  // Selected member prediction inspector (opens when admin clicks any person's name!)
   let inspectHtml = '';
-  if (ADMIN_INSPECT_PLAN_ID) {
-    const iPlan = ADMIN_PLANS.find(p => p.id === ADMIN_INSPECT_PLAN_ID);
-    if (iPlan) {
-      const iProf = profByUid.get(iPlan.user_id) || {};
-      const ev = evaluateSavedPlanLive(iPlan);
-      inspectHtml = `
-        <div class="adm-inspect-panel">
-          <div class="adm-bar">
-            <div>
-              <strong style="font-size:15px">${iProf.full_name || 'Üye'} (${iProf.email || iPlan.user_id.slice(0, 8)})</strong>
-              <div class="rsec-sub">${iProf.city ? `${iProf.city} / ${iProf.district} · ` : ''}${iPlan.plan_name} · ${_fmtDateTr(iPlan.created_at)}</div>
+  if (ADMIN_INSPECT_UID) {
+    const rec = roster.find(x => x.uid === ADMIN_INSPECT_UID);
+    if (rec) {
+      const iProf = rec.pr;
+      const iPlan = (ADMIN_INSPECT_WK ? rec.uPlans.find(p => p.week_key === ADMIN_INSPECT_WK) : null) || rec.curPlan;
+      if (!iPlan) {
+        inspectHtml = `
+          <div id="adm-inspect-box" class="adm-inspect-panel">
+            <div class="adm-bar">
+              <div>
+                <strong style="font-size:15px">${iProf.full_name || 'Üye'} (${iProf.email || ''})</strong>
+                <div class="rsec-sub">${iProf.city ? `${iProf.city} / ${iProf.district || '-'}` : 'Şehir belirtilmemiş'}</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="inspectAdminUser(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="inspectAdminPlan(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
-          </div>
-          <div class="pblocks-grid">
-            ${ev.blocks.map(b => `
-              <div class="pblock-card st-${b.statusKey}">
-                <div class="pb-hd">
-                  <div><div class="pb-name">${b.letter} Bloğu</div><div class="pb-cols">${fmtCols(b.cols)}</div></div>
-                  <span class="pb-badge ${b.statusKey}">${b.statusLbl}</span>
-                </div>
-                <div class="pb-score-row">
-                  <div class="pb-hits">${b.currentHits}<small> / 15</small></div>
-                  <div class="pb-meta">${b.confirmedHits} kesin · ${b.confirmedMisses} yattı · Maks ${b.maxPossible}</div>
-                </div>
-                <div class="pb-odds">
-                  <div class="pb-o"><span>12+</span><b>${fmtPct(b.dp.p12, 1)}</b></div>
-                  <div class="pb-o"><span>13+</span><b>${fmtPct(b.dp.p13, 1)}</b></div>
-                  <div class="pb-o"><span>14+</span><b>${fmtPct(b.dp.p14, 2)}</b></div>
-                  <div class="pb-o"><span>15</span><b>${fmtPct(b.dp.p15, 2)}</b></div>
-                </div>
-              </div>`).join('')}
-          </div>
-          <div class="pmatrix-scroll">
-            <table class="pmatrix-tbl">
-              <thead>
-                <tr>
-                  <th>#</th><th class="tl">Karşılaşma</th><th>Durum</th>
-                  ${ev.blocks.map(b => `<th>${b.letter} (${b.currentHits}/15)</th>`).join('')}
-                </tr>
-              </thead>
-              <tbody>
-                ${ev.mStates.map((ms, j) => `
+            <div class="rsec-sub" style="padding:12px 0">Bu üyenin henüz kaydettiği bir haftalık kolon planı bulunmuyor.</div>
+          </div>`;
+      } else {
+        const ev = evaluateSavedPlanLive(iPlan);
+        inspectHtml = `
+          <div id="adm-inspect-box" class="adm-inspect-panel">
+            <div class="adm-bar">
+              <div>
+                <strong style="font-size:15px">${iProf.full_name || 'Üye'} (${iProf.email || ''})</strong>
+                <div class="rsec-sub">${iProf.city ? `${iProf.city} / ${iProf.district || '-'} · ` : ''}${iPlan.plan_name} · Güncelleme: ${_fmtDateTr(iPlan.created_at)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                ${rec.uPlans.length > 1 ? `
+                  <select class="plans-sel" onchange="inspectAdminUser('${rec.uid}', this.value)">
+                    ${rec.uPlans.map(p => `<option value="${p.week_key}" ${p.week_key === iPlan.week_key ? 'selected' : ''}>${p.week_label} (${fmtInt(p.total_cols)} kolon)</option>`).join('')}
+                  </select>` : ''}
+                <button class="btn btn-secondary btn-sm" onclick="inspectAdminUser(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
+              </div>
+            </div>
+            <div class="pblocks-grid">
+              ${ev.blocks.map(b => `
+                <div class="pblock-card st-${b.statusKey}">
+                  <div class="pb-hd">
+                    <div><div class="pb-name">${b.letter} Bloğu</div><div class="pb-cols">${fmtCols(b.cols)}</div></div>
+                    <span class="pb-badge ${b.statusKey}">${b.statusLbl}</span>
+                  </div>
+                  <div class="pb-score-row">
+                    <div class="pb-hits">${b.currentHits}<small> / 15</small></div>
+                    <div class="pb-meta">${b.confirmedHits} kesin · ${b.liveHits} canlı · ${b.confirmedMisses} yattı · Maks ${b.maxPossible}</div>
+                  </div>
+                  <div class="pb-odds">
+                    <div class="pb-o"><span>12+</span><b>${fmtPct(b.dp.p12, 1)}</b></div>
+                    <div class="pb-o"><span>13+</span><b>${fmtPct(b.dp.p13, 1)}</b></div>
+                    <div class="pb-o"><span>14+</span><b>${fmtPct(b.dp.p14, 2)}</b></div>
+                    <div class="pb-o"><span>15</span><b>${fmtPct(b.dp.p15, 2)}</b></div>
+                  </div>
+                </div>`).join('')}
+            </div>
+            <div class="pmatrix-scroll">
+              <table class="pmatrix-tbl">
+                <thead>
                   <tr>
-                    <td class="rsec-sub">${ms.no}</td>
-                    <td class="tl"><strong>${ms.home} – ${ms.away}</strong></td>
-                    <td><span class="pm-clk ${ms.state}">${ms.state === 'post' ? `${ms.score_h}–${ms.score_a} MS` : (ms.state === 'in' ? `${ms.clock} ${ms.score_h}–${ms.score_a}` : 'Başlamadı')}</span></td>
-                    ${ev.blocks.map(b => {
-                      const mask = Number(b.picks[j] || 0);
-                      const hit = (mask & ms.curBit) !== 0;
-                      const cls = ms.state === 'post' ? (hit ? 'hit' : 'miss') : (ms.state === 'in' ? (hit ? 'live-hit' : 'live-miss') : '');
-                      return `<td><span class="pm-pick ${cls}">${maskToPickStr(mask)}${ms.state === 'post' ? (hit ? ' ✓' : ' ✗') : ''}</span></td>`;
-                    }).join('')}
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>`;
+                    <th>#</th><th class="tl">Karşılaşma</th><th>Durum</th>
+                    ${ev.blocks.map(b => `<th>${b.letter} (${b.currentHits}/15)</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ev.mStates.map((ms, j) => `
+                    <tr>
+                      <td class="rsec-sub">${ms.no}</td>
+                      <td class="tl"><strong>${ms.home} – ${ms.away}</strong></td>
+                      <td><span class="pm-clk ${ms.state}">${ms.state === 'post' ? `${ms.score_h}–${ms.score_a} MS` : (ms.state === 'in' ? `${ms.clock} ${ms.score_h}–${ms.score_a}` : 'Başlamadı')}</span></td>
+                      ${ev.blocks.map(b => {
+                        const mask = Number(b.picks[j] || 0);
+                        const hit = (mask & ms.curBit) !== 0;
+                        const cls = ms.state === 'post' ? (hit ? 'hit' : 'miss') : (ms.state === 'in' ? (hit ? 'live-hit' : 'live-miss') : '');
+                        return `<td><span class="pm-pick ${cls}">${maskToPickStr(mask)}${ms.state === 'post' ? (hit ? ' ✓' : ' ✗') : ''}</span></td>`;
+                      }).join('')}
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }
     }
   }
 
@@ -5264,7 +5325,7 @@ function renderAdminView(loading = false) {
     <div class="plans-top">
       <div class="plans-top-l">
         <div class="plans-h1" style="display:flex;align-items:center;gap:8px"><span>Admin Kontrol Paneli</span><span class="adm-badge">YÖNETİCİ</span></div>
-        <div class="plans-sub"><span>${CURRENT_USER.email} · Tüm üyeler, şehir/ilçe dağılımı ve kaydedilen haftalık planlar</span></div>
+        <div class="plans-sub"><span>Her üyenin tek haftalık tahmini · İncelemek için listeden kişinin ismine tıkla</span></div>
       </div>
       <div class="plans-top-r">
         <button class="btn btn-secondary btn-sm" onclick="loadAdminData()"><span class="ms" style="font-size:15px">refresh</span> Yenile</button>
@@ -5272,109 +5333,120 @@ function renderAdminView(loading = false) {
     </div>
 
     <div class="plans-kpis">
-      <div class="pkpi home"><span>Toplam Üye</span><b>${ADMIN_PROFILES.length}</b><small>KVKK & 18+ onaylı profil</small></div>
-      <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>${AUTH_CFG.week_label || ''}</small></div>
-      <div class="pkpi"><span>Toplam Kayıtlı Plan</span><b>${ADMIN_PLANS.length}</b><small>Tüm haftalar</small></div>
+      <div class="pkpi home"><span>Toplam Üye</span><b>${roster.length}</b><small>KVKK & 18+ onaylı</small></div>
+      <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>Kilit: ${AUTH_CFG.first_kickoff_trt || '-'}</small></div>
+      <div class="pkpi"><span>Toplam Kayıtlı Plan</span><b>${ADMIN_PLANS.length}</b><small>Kişi başı haftada 1 hak</small></div>
       <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
     </div>
 
     <div class="adm-bar">
-      <div class="seg">
-        <button class="seg-btn ${ADMIN_TAB === 'plans' ? 'active' : ''}" onclick="setAdminTab('plans')">Kayıtlı Planlar (${ADMIN_PLANS.length})</button>
-        <button class="seg-btn ${ADMIN_TAB === 'users' ? 'active' : ''}" onclick="setAdminTab('users')">Üyeler (${ADMIN_PROFILES.length})</button>
-      </div>
-      <input type="text" class="adm-search" value="${ADMIN_SEARCH}" placeholder="Ad, Gmail, şehir veya ilçe ara..." oninput="setAdminSearch(this.value)" />
+      <div style="font-size:14px;font-weight:700;color:var(--ink)">Tüm Üyeler ve Kayıtlı Tahminleri (${filteredRoster.length})</div>
+      <input type="text" class="adm-search" value="${ADMIN_SEARCH}" placeholder="İsim, Gmail, şehir veya ilçe ara..." oninput="setAdminSearch(this.value)" />
     </div>
 
     ${inspectHtml}
 
     <div class="pmatrix-panel">
-      ${loading ? `<div style="padding:28px;text-align:center" class="rsec-sub">Veriler Supabase'ten yükleniyor...</div>` : (
-        ADMIN_TAB === 'plans' ? `
-          <div class="pmatrix-scroll">
-            <table class="pmatrix-tbl">
-              <thead>
-                <tr>
-                  <th class="tl">Üye & Gmail</th>
-                  <th class="tl">Şehir / İlçe</th>
-                  <th class="tl">Plan & Strateji</th>
-                  <th>En İyi Blok</th>
-                  <th>Canlı 12+</th>
-                  <th>Kayıt Tarihi</th>
-                  <th>İşlem</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${filteredPlans.length ? filteredPlans.map(pl => {
-                  const pr = profByUid.get(pl.user_id) || {};
-                  const ev = evaluateSavedPlanLive(pl);
+      ${loading ? `<div style="padding:28px;text-align:center" class="rsec-sub">Veriler Supabase'ten yükleniyor...</div>` : `
+        <div class="pmatrix-scroll">
+          <table class="pmatrix-tbl">
+            <thead>
+              <tr>
+                <th class="tl">Üye (İsme Tıkla)</th>
+                <th class="tl">Şehir / İlçe</th>
+                <th class="tl">Haftalık Tahmin</th>
+                <th>En İyi Blok</th>
+                <th>Canlı 12+</th>
+                <th>Son Güncelleme</th>
+                <th>KVKK Onay</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredRoster.length ? filteredRoster.map(({ uid, pr, curPlan }) => {
+                let bestHtml = '<span class="rsec-sub">-</span>';
+                let p12Html = '<span class="rsec-sub">-</span>';
+                let planHtml = '<span class="rsec-sub">Henüz kaydetmedi</span>';
+                let updTxt = '-';
+                if (curPlan) {
+                  const ev = evaluateSavedPlanLive(curPlan);
                   const best = ev.blocks.slice().sort((a, b) => (b.currentHits - a.currentHits) || (b.dp.p12 - a.dp.p12))[0];
-                  return `<tr>
-                    <td class="tl"><strong>${pr.full_name || 'Üye'}</strong><div class="rsec-sub">${pr.email || pl.user_id.slice(0, 8)}</div></td>
-                    <td class="tl">${pr.city ? `<strong>${pr.city}</strong> <span class="rsec-sub">/ ${pr.district || '-'}</span>` : '<span class="rsec-sub">-</span>'}</td>
-                    <td class="tl"><strong>${pl.week_label}</strong><div class="rsec-sub">${fmtInt(pl.total_cols)} kolon · ${getModeLabel(pl.strategy_mode)}</div></td>
-                    <td>${best ? `<span class="pb-badge ${best.statusKey}">${best.letter} · ${best.currentHits}/15</span>` : '-'}</td>
-                    <td><strong>${fmtPct(ev.unionOdds.p12, 1)}</strong></td>
-                    <td class="rsec-sub">${_fmtDateTr(pl.created_at)}</td>
-                    <td><button class="btn btn-secondary btn-sm" onclick="inspectAdminPlan('${pl.id}')">${ADMIN_INSPECT_PLAN_ID === pl.id ? 'Kapat' : 'İncele'}</button></td>
-                  </tr>`;
-                }).join('') : `<tr><td colspan="7" class="rsec-sub" style="padding:24px">Henüz kayıtlı plan yok.</td></tr>`}
-              </tbody>
-            </table>
-          </div>` : `
-          <div class="pmatrix-scroll">
-            <table class="pmatrix-tbl">
-              <thead>
-                <tr>
-                  <th class="tl">Ad Soyad</th>
-                  <th class="tl">Gmail</th>
-                  <th class="tl">Şehir / İlçe</th>
-                  <th>Kayıtlı Plan</th>
-                  <th>KVKK & 18+ Onay</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${filteredUsers.length ? filteredUsers.map(pr => `
-                  <tr>
-                    <td class="tl"><strong>${pr.full_name || '-'}</strong></td>
-                    <td class="tl">${pr.email || '-'}</td>
-                    <td class="tl"><strong>${pr.city || '-'}</strong> <span class="rsec-sub">/ ${pr.district || '-'}</span></td>
-                    <td><strong>${planCntByUid[pr.user_id] || 0}</strong></td>
-                    <td class="rsec-sub">${_fmtDateTr(pr.terms_accepted_at || pr.created_at)} (${pr.terms_version || 'v2'})</td>
-                  </tr>`).join('') : `<tr><td colspan="5" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
-              </tbody>
-            </table>
-          </div>`
-      )}
+                  bestHtml = best ? `<span class="pb-badge ${best.statusKey}">${best.letter} · ${best.currentHits}/15</span>` : '-';
+                  p12Html = `<strong>${fmtPct(ev.unionOdds.p12, 1)}</strong>`;
+                  planHtml = `<strong>${fmtInt(curPlan.total_cols)} kolon</strong> <span class="rsec-sub">· ${getModeLabel(curPlan.strategy_mode)}</span>`;
+                  updTxt = _fmtDateTr(curPlan.created_at);
+                }
+                const selCls = ADMIN_INSPECT_UID === uid ? 'adm-row-sel' : '';
+                return `<tr class="${selCls}">
+                  <td class="tl">
+                    <button type="button" class="adm-user-link" onclick="inspectAdminUser('${uid}')">${pr.full_name || 'Üye'}</button>
+                    <div class="rsec-sub">${pr.email || uid.slice(0, 8)}</div>
+                  </td>
+                  <td class="tl">${pr.city ? `<strong>${pr.city}</strong> <span class="rsec-sub">/ ${pr.district || '-'}</span>` : '<span class="rsec-sub">-</span>'}</td>
+                  <td class="tl">${planHtml}</td>
+                  <td>${bestHtml}</td>
+                  <td>${p12Html}</td>
+                  <td class="rsec-sub">${updTxt}</td>
+                  <td class="rsec-sub">${_fmtDateTr(pr.terms_accepted_at || pr.created_at)}</td>
+                </tr>`;
+              }).join('') : `<tr><td colspan="7" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
+            </tbody>
+          </table>
+        </div>`}
     </div>
   `;
 }
 
 function updateSavePlanButtons() {
   const wkPlan = hasCurrentWeekPlan();
+  const locked = isWeeklySaveLocked();
+  const canEdit = !locked || isAdminUser();
+  const koTxt = AUTH_CFG.first_kickoff_trt ? ` · ${AUTH_CFG.first_kickoff_trt}` : '';
   const btn = document.getElementById('btn-save-plan');
   const txt = document.getElementById('btn-save-plan-txt');
   if (btn && txt) {
     btn.classList.toggle('saved', Boolean(wkPlan));
-    txt.textContent = wkPlan
-      ? L('Bu Hafta Kaydedildi ✓ · Takibe Git', 'Saved This Week ✓ · Track')
-      : L('Haftalık Planı Kaydet (1/1)', 'Save Weekly Plan (1/1)');
+    btn.disabled = Boolean(locked && !canEdit && !wkPlan);
+    if (locked && !canEdit) {
+      txt.textContent = wkPlan
+        ? L('İlk Maç Başladı · Takibe Git', 'Kickoff Passed · Track')
+        : L('İlk Maç Başladı (Kayıt Kapalı)', 'Kickoff Passed (Locked)');
+    } else if (wkPlan) {
+      txt.textContent = locked && isAdminUser()
+        ? L('Planı Güncelle (Admin Test)', 'Update Plan (Admin)')
+        : L(`Planı Güncelle${koTxt}`, `Update Plan${koTxt}`);
+    } else {
+      txt.textContent = locked && isAdminUser()
+        ? L('Planı Kaydet (Admin Test)', 'Save Plan (Admin)')
+        : L('Haftalık Planı Kaydet (1/1)', 'Save Weekly Plan (1/1)');
+    }
   }
   const mBtn = document.getElementById('mob-save-plan-btn');
   if (mBtn) {
     mBtn.classList.toggle('saved', Boolean(wkPlan));
-    mBtn.innerHTML = wkPlan
-      ? `<span class="ms" style="font-size:15px">bookmark_added</span> ${L('Takibe Git', 'Track')}`
-      : `<span class="ms" style="font-size:15px">bookmark_add</span> ${L('Kaydet (1/1)', 'Save (1/1)')}`;
+    mBtn.disabled = Boolean(locked && !canEdit && !wkPlan);
+    if (locked && !canEdit) {
+      mBtn.innerHTML = wkPlan
+        ? `<span class="ms" style="font-size:15px">bookmark_added</span> ${L('Takibe Git', 'Track')}`
+        : `<span class="ms" style="font-size:15px">lock</span> ${L('Kapalı', 'Locked')}`;
+    } else {
+      mBtn.innerHTML = wkPlan
+        ? `<span class="ms" style="font-size:15px">sync</span> ${L('Güncelle', 'Update')}`
+        : `<span class="ms" style="font-size:15px">bookmark_add</span> ${L('Kaydet (1/1)', 'Save (1/1)')}`;
+    }
   }
 }
 
 async function saveCurrentWeeklyPlan() {
   if (!CURRENT_USER) { showLegalGate(false); return; }
   const existing = hasCurrentWeekPlan();
-  if (existing) {
-    ACTIVE_PLAN_ID = existing.id;
-    switchView('plans');
+  const locked = isWeeklySaveLocked();
+  if (locked && !isAdminUser()) {
+    if (existing) {
+      ACTIVE_PLAN_ID = existing.id;
+      switchView('plans');
+    } else {
+      showSimpleToast(L('İlk Spor Toto maçı başladığı için bu haftanın kayıt süresi kapandı', 'First Spor Toto match has kicked off; weekly saving is locked'));
+    }
     return;
   }
   const stats = evaluatePortfolioArray(USER_TICKETS);
@@ -5385,6 +5457,7 @@ async function saveCurrentWeeklyPlan() {
   const usedCols = colsFromTL(stats.usedTL);
   const wkKey = AUTH_CFG.week_key || 'week_25';
   const wkLbl = AUTH_CFG.week_label || 'Hafta 25';
+  const nowIso = new Date().toISOString();
   const rowPayload = {
     user_id: CURRENT_USER.id,
     week_key: wkKey,
@@ -5404,37 +5477,36 @@ async function saveCurrentWeeklyPlan() {
       lg: r.lg,
       hyb: r.hyb.map(x => Number(x.toFixed(1))),
     })),
+    created_at: nowIso,
   };
 
   const btn = document.getElementById('btn-save-plan');
   if (btn) btn.disabled = true;
   try {
     if (SB_CLIENT && !CURRENT_USER.isDemo) {
+      // Strictly 1 record per (user_id, week_key): inserts first time, updates until first match kickoff!
       const { data, error } = await SB_CLIENT
         .from('saved_plans')
-        .insert(rowPayload)
+        .upsert(rowPayload, { onConflict: 'user_id,week_key' })
         .select()
         .single();
       if (error) {
-        if (error.code === '23505') {
-          showSimpleToast(L('Bu hafta için 1 kayıt hakkını zaten kullandın', 'You already used your 1 save for this week'));
-          await loadSavedPlans();
-        } else {
-          showSimpleToast(L('Kayıt hatası: ', 'Save error: ') + (error.message || ''));
-        }
+        showSimpleToast(L('Kayıt/güncelleme hatası: ', 'Save/update error: ') + (error.message || ''));
         return;
       }
-      SAVED_PLANS.unshift(data);
+      SAVED_PLANS = [data, ...SAVED_PLANS.filter(p => p.week_key !== wkKey)];
       ACTIVE_PLAN_ID = data.id;
     } else {
-      const localItem = { ...rowPayload, id: 'loc_' + Date.now(), created_at: new Date().toISOString() };
-      SAVED_PLANS.unshift(localItem);
+      const localItem = { ...rowPayload, id: existing ? existing.id : ('loc_' + Date.now()) };
+      SAVED_PLANS = [localItem, ...SAVED_PLANS.filter(p => p.week_key !== wkKey)];
       ACTIVE_PLAN_ID = localItem.id;
       try { localStorage.setItem('ictus_demo_plans', JSON.stringify(SAVED_PLANS)); } catch (_) {}
     }
     renderProfileHeader();
     updateSavePlanButtons();
-    showSimpleToast(L('Haftalık planın kaydedildi! Planlarım sekmesine geçiliyor...', 'Weekly plan saved! Opening live tracker...'));
+    showSimpleToast(existing
+      ? L('Kayıtlı haftalık planın güncellendi! Planlarım sekmesine geçiliyor...', 'Your weekly plan has been updated! Opening live tracker...')
+      : L('Haftalık planın kaydedildi! İlk maça kadar güncelleyebilirsin.', 'Weekly plan saved! You can update it until the first match kicks off.'));
     setTimeout(() => switchView('plans'), 450);
   } finally {
     if (btn) btn.disabled = false;
@@ -5443,7 +5515,11 @@ async function saveCurrentWeeklyPlan() {
 
 async function deleteSavedPlan(planId) {
   if (!planId || !CURRENT_USER) return;
-  if (!window.confirm(L('Bu haftanın kayıtlı planını silmek istiyor musun? Sildikten sonra bu hafta için yeniden 1 plan kaydedebilirsin.', 'Delete this saved weekly plan? Once deleted, you can save a new plan for this week.'))) return;
+  if (isWeeklySaveLocked() && !isAdminUser()) {
+    showSimpleToast(L('İlk maç başladığı için kayıtlı plan silinemez', 'Cannot delete plan after first match kickoff'));
+    return;
+  }
+  if (!window.confirm(L('Bu haftanın kayıtlı planını silmek istiyor musun?', 'Delete this saved weekly plan?'))) return;
   if (SB_CLIENT && !CURRENT_USER.isDemo) {
     const { error } = await SB_CLIENT.from('saved_plans').delete().eq('id', planId);
     if (error) { showSimpleToast(error.message || 'Hata'); return; }
@@ -5673,7 +5749,7 @@ function renderPlansView() {
             ${SAVED_PLANS.map(p => `<option value="${p.id}" ${p.id === plan.id ? 'selected' : ''}>${p.week_label} (${fmtInt(p.total_cols)} ${L('kolon', 'cols')})</option>`).join('')}
           </select>` : ''}
         <button class="btn btn-secondary btn-sm" onclick="refreshPlansLive(true)"><span class="ms" style="font-size:15px">refresh</span> ${L('Yenile', 'Refresh')}</button>
-        <button class="btn btn-secondary btn-sm" style="color:var(--bad)" onclick="deleteSavedPlan('${plan.id}')"><span class="ms" style="font-size:15px">delete</span> ${L('Sil', 'Delete')}</button>
+        ${(!isWeeklySaveLocked() || isAdminUser()) ? `<button class="btn btn-secondary btn-sm" onclick="switchView('sportoto')"><span class="ms" style="font-size:15px">edit</span> ${L('Planı Güncelle', 'Update Plan')}</button><button class="btn btn-secondary btn-sm" style="color:var(--bad)" onclick="deleteSavedPlan('${plan.id}')"><span class="ms" style="font-size:15px">delete</span> ${L('Sil', 'Delete')}</button>` : ''}
       </div>
     </div>
 
