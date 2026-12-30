@@ -393,9 +393,18 @@ class RenderApp:
         self._save_lock_lock = threading.Lock()
         self._save_lock_state: dict = self._load_save_lock_state()
         self._odds_lock = threading.Lock()
+        self._auto_odds_running: bool = False
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
-        self._auto_odds_last_status: str = "no_api_key"
+        self._auto_odds_last_status: str = "ready_15m_unlimited"
+        self._orig_v6_baselines: dict[str, dict] = {
+            m["id"]: {
+                "P": (float(m.get("P1") or 33.3), float(m.get("PX") or 33.3), float(m.get("P2") or 33.4)),
+                "xg": (float(m.get("H_xG") or 1.25), float(m.get("A_xG") or 1.15)),
+                "Hyb0": (float(m.get("Hyb1") or 33.3), float(m.get("HybX") or 33.3), float(m.get("Hyb2") or 33.4)),
+            }
+            for m in self.bundle.get("matches", [])
+        }
         self._static_assets: dict[str, tuple[str, bytes, bytes | None]] = {}
         self._load_static_assets()
         self._cache_lock = threading.Lock()
@@ -447,72 +456,291 @@ class RenderApp:
             self._default_detail_pair = next(iter(det_cache.values()))
 
     def _has_upcoming_match_window(self) -> bool:
-        """True if at least 1 tracked match kicks off within the next 30 hours (protects 500/mo free API quota)."""
+        """True if at least 1 tracked match has not kicked off yet (within next 7 days)."""
         now_trt = datetime.now(TRT_TZ)
         for m in self.bundle["matches"]:
-            if not m.get("is_sportoto"):
-                continue
             dt = self._to_trt_dt(str(m.get("kickoff_utc", "")))
             if dt is None:
                 continue
             hrs = (dt - now_trt).total_seconds() / 3600.0
-            if -0.25 <= hrs <= 30.0:
+            if -0.25 <= hrs <= 168.0:
                 return True
         return False
 
     def _start_auto_odds_thread(self):
-        """Zero-cost 30-min autonomous odds refresher (activates automatically when THE_ODDS_API_KEY env var is set on Render)."""
-        api_key = os.environ.get("THE_ODDS_API_KEY", "").strip()
-        if not api_key:
-            self._auto_odds_last_status = "missing_env_THE_ODDS_API_KEY"
-            return
-
+        """Zero-cost, zero-quota 15-min autonomous Model-First + Market-Drift updater (all 4 leagues)."""
         def _loop():
-            time.sleep(5)  # Let HTTP server bind /healthz immediately first
+            time.sleep(4)  # Let HTTP server bind /healthz immediately first
             while True:
                 try:
                     self.trigger_auto_odds_refresh(force=False)
                 except Exception:
                     pass
-                time.sleep(1800)  # 30 minutes
+                time.sleep(900)  # 15 minutes
 
         t = threading.Thread(target=_loop, daemon=True)
         t.start()
 
-    def trigger_auto_odds_refresh(self, force: bool = False) -> dict:
-        """Rate-limited (25-min cooldown) autonomous odds & probability refresh callable by background thread or GitHub Actions cron."""
-        api_key = os.environ.get("THE_ODDS_API_KEY", "").strip()
-        if not api_key:
-            return {"ok": False, "auto_odds_active": False, "reason": "THE_ODDS_API_KEY env var not set on Render"}
-        now = time.time()
-        elapsed = now - self._auto_odds_last_ts
-        if not force and self._auto_odds_last_ts > 0 and elapsed < 1500.0:
-            return {
-                "ok": True, "auto_odds_active": True, "refreshed": False,
-                "reason": "cooldown", "next_allowed_in_sec": int(1500.0 - elapsed),
-                "updated_trt": self._auto_odds_last_trt,
-            }
-        if not force and not self._has_upcoming_match_window():
-            self._auto_odds_last_status = "outside_matchday_window"
-            return {
-                "ok": True, "auto_odds_active": True, "refreshed": False,
-                "reason": "outside_30h_match_window_quota_saved",
-                "updated_trt": self._auto_odds_last_trt,
-            }
-        cnt = self._refresh_prematch_odds_once(api_key)
+    def maybe_trigger_stale_refresh_async(self):
+        """Sleep-proof Render free-tier trigger: if >15 min elapsed since last refresh, refresh asynchronously."""
+        if self._auto_odds_running:
+            return
+        if self._auto_odds_last_ts > 0 and (time.time() - self._auto_odds_last_ts) < 900.0:
+            return
+        def _bg():
+            try:
+                self.trigger_auto_odds_refresh(force=False)
+            except Exception:
+                pass
+        threading.Thread(target=_bg, daemon=True).start()
+
+    @staticmethod
+    def _american_to_prob(val) -> float | None:
+        if val is None:
+            return None
+        s = str(val).strip().upper()
+        if not s:
+            return None
+        if s == "EVEN":
+            return 0.5
+        try:
+            num = float(s.replace("+", ""))
+        except Exception:
+            return None
+        if num == 0:
+            return None
+        if num > 0:
+            return 100.0 / (num + 100.0)
+        return abs(num) / (abs(num) + 100.0)
+
+    @staticmethod
+    def _dc_recalc_match_outputs(lam_h: float, lam_a: float, p1_pct: float, px_pct: float, p2_pct: float) -> dict:
+        """Exact 8x8 Dixon-Coles matrix to keep AI Skor Tahmini, Ana Tahmin, Alt/Ust & score_stretch 100% synced."""
+        rho = -0.08
+        max_g = 8
+        ph = np.array([math.exp(-lam_h) * (lam_h ** k) / math.factorial(k) for k in range(max_g)], dtype=float)
+        pa = np.array([math.exp(-lam_a) * (lam_a ** k) / math.factorial(k) for k in range(max_g)], dtype=float)
+        mat = np.outer(ph, pa)
+        # Dixon-Coles low-score correlation adjustment
+        mat[0, 0] *= max(0.05, 1.0 - lam_h * lam_a * rho)
+        mat[0, 1] *= max(0.05, 1.0 + lam_h * rho)
+        mat[1, 0] *= max(0.05, 1.0 + lam_a * rho)
+        mat[1, 1] *= max(0.05, 1.0 - rho)
+        tot = float(mat.sum())
+        if tot > 0:
+            mat /= tot
+
+        p_o15 = float(1.0 - (mat[0, 0] + mat[1, 0] + mat[0, 1])) * 100.0
+        p_o25 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if i + j >= 3)) * 100.0
+        p_u25 = 100.0 - p_o25
+        p_u35 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if i + j <= 3)) * 100.0
+        p_btts = float(sum(mat[i, j] for i in range(1, max_g) for j in range(1, max_g))) * 100.0
+
+        # Anti-1-1-collapse modal score: consistent with clear favorite when win prob >= 45%
+        scores = sorted(((float(mat[i, j]), i, j) for i in range(6) for j in range(6)), reverse=True)
+        top_p, bi, bj = scores[0]
+        if bi == 1 and bj == 1:
+            if p1_pct >= 45.0:
+                cand = next((s for s in scores if s[1] > s[2]), None)
+                if cand and cand[0] >= 0.72 * top_p:
+                    top_p, bi, bj = cand
+            elif p2_pct >= 45.0:
+                cand = next((s for s in scores if s[2] > s[1]), None)
+                if cand and cand[0] >= 0.72 * top_p:
+                    top_p, bi, bj = cand
+        pred_score = f"{bi}-{bj}"
+        pred_score_prob = round(top_p * 100.0, 1)
+
+        # Primary pick: MS 1/2 if >= 53%, else highest Double Chance (1X / X2 / 12)
+        if p1_pct >= 53.0 and p1_pct >= p2_pct:
+            p1_pick = {"kind": "ms", "code": "1", "tr": f"MS 1 · %{round(p1_pct)}", "en": f"Home · {round(p1_pct)}%", "pct": round(p1_pct, 1)}
+        elif p2_pct >= 53.0 and p2_pct > p1_pct:
+            p1_pick = {"kind": "ms", "code": "2", "tr": f"MS 2 · %{round(p2_pct)}", "en": f"Away · {round(p2_pct)}%", "pct": round(p2_pct, 1)}
+        else:
+            dcs = [
+                (p1_pct + px_pct, "1X"),
+                (px_pct + p2_pct, "X2"),
+                (p1_pct + p2_pct, "12"),
+            ]
+            best_dc_p, best_dc_c = max(dcs, key=lambda x: x[0])
+            p1_pick = {"kind": "dc", "code": best_dc_c, "tr": f"ÇŞ {best_dc_c} · %{round(best_dc_p)}", "en": f"DC {best_dc_c} · {round(best_dc_p)}%", "pct": round(best_dc_p, 1)}
+
+        # Secondary pick: cleanest high-confidence Over/Under market
+        if p_o25 >= 58.0:
+            p2_pick = {"kind": "ou", "code": "o25", "tr": f"2,5 Üst · %{round(p_o25)}", "en": f"O2.5 · {round(p_o25)}%", "pct": round(p_o25, 1)}
+        elif p_u25 >= 58.0:
+            p2_pick = {"kind": "ou", "code": "u25", "tr": f"2,5 Alt · %{round(p_u25)}", "en": f"U2.5 · {round(p_u25)}%", "pct": round(p_u25, 1)}
+        elif p_o15 >= 74.0:
+            p2_pick = {"kind": "ou", "code": "o15", "tr": f"1,5 Üst · %{round(p_o15)}", "en": f"O1.5 · {round(p_o15)}%", "pct": round(p_o15, 1)}
+        elif p_u35 >= 72.0:
+            p2_pick = {"kind": "ou", "code": "u35", "tr": f"3,5 Alt · %{round(p_u35)}", "en": f"U3.5 · {round(p_u35)}%", "pct": round(p_u35, 1)}
+        elif p_o25 >= p_u25:
+            p2_pick = {"kind": "ou", "code": "o25", "tr": f"2,5 Üst · %{round(p_o25)}", "en": f"O2.5 · {round(p_o25)}%", "pct": round(p_o25, 1)}
+        else:
+            p2_pick = {"kind": "ou", "code": "u25", "tr": f"2,5 Alt · %{round(p_u25)}", "en": f"U2.5 · {round(p_u25)}%", "pct": round(p_u25, 1)}
+
+        h_marg = mat.sum(axis=1)
+        a_marg = mat.sum(axis=0)
+        h_probs = [round(float(h_marg[0]) * 100, 1), round(float(h_marg[1]) * 100, 1), round(float(h_marg[2]) * 100, 1), round(float(h_marg[3:].sum()) * 100, 1)]
+        a_probs = [round(float(a_marg[0]) * 100, 1), round(float(a_marg[1]) * 100, 1), round(float(a_marg[2]) * 100, 1), round(float(a_marg[3:].sum()) * 100, 1)]
+        h_ord = sorted(range(4), key=lambda k: -h_probs[k])
+        a_ord = sorted(range(4), key=lambda k: -a_probs[k])
+        score_stretch = {
+            "h_main": h_ord[0], "h_main_pct": h_probs[h_ord[0]],
+            "h_pull": h_ord[1], "h_pull_pct": h_probs[h_ord[1]],
+            "h_ratio": round(min(1.0, h_probs[h_ord[1]] / max(h_probs[h_ord[0]], 0.1)), 2),
+            "a_main": a_ord[0], "a_main_pct": a_probs[a_ord[0]],
+            "a_pull": a_ord[1], "a_pull_pct": a_probs[a_ord[1]],
+            "a_ratio": round(min(1.0, a_probs[a_ord[1]] / max(a_probs[a_ord[0]], 0.1)), 2),
+            "h_probs": h_probs, "a_probs": a_probs,
+            "btts_pct": round(p_btts, 1), "over25_pct": round(p_o25, 1),
+        }
         return {
-            "ok": True, "auto_odds_active": True, "refreshed": cnt > 0,
-            "updated_matches": cnt, "updated_trt": self._auto_odds_last_trt,
+            "predicted_score": pred_score,
+            "predicted_score_prob": pred_score_prob,
+            "Over25": round(p_o25, 1),
+            "btts_pct": round(p_btts, 1),
+            "primary_pick": p1_pick,
+            "secondary_pick": p2_pick,
+            "rec_chips": [p1_pick, p2_pick],
+            "score_stretch": score_stretch,
+            "top_scores_str": " · ".join(f"{s[1]}-{s[2]} (%{s[0]*100:.0f})" for s in scores[:3]),
         }
 
-    def _refresh_prematch_odds_once(self, api_key: str) -> int:
-        raw_evs = []
-        for sport in ("soccer_epl", "soccer_efl_champ", "soccer_portugal_primeira_liga"):
-            url = f"https://api.the-odds-api.com/v4/sports/{sport}/odds?apiKey={api_key}&regions=eu&markets=h2h&oddsFormat=decimal&bookmakers=pinnacle"
-            req = urllib.request.Request(url, headers={"User-Agent": "ICTUS/6.5"})
-            with urllib.request.urlopen(req, timeout=12) as r:
-                raw_evs.extend(json.loads(r.read().decode("utf-8")))
+    def trigger_auto_odds_refresh(self, force: bool = False) -> dict:
+        """Rate-limited (14-min cooldown) unlimited zero-cost Model-First + Market-Drift refresh."""
+        now = time.time()
+        elapsed = now - self._auto_odds_last_ts
+        if not force and self._auto_odds_last_ts > 0 and elapsed < 840.0:
+            return {
+                "ok": True, "auto_odds_active": True, "interval_min": 15, "refreshed": False,
+                "reason": "cooldown", "next_allowed_in_sec": int(840.0 - elapsed),
+                "updated_trt": self._auto_odds_last_trt,
+            }
+        if self._auto_odds_running:
+            return {"ok": True, "auto_odds_active": True, "interval_min": 15, "refreshed": False, "reason": "in_progress"}
+        self._auto_odds_running = True
+        try:
+            cnt = self._refresh_prematch_drift_unlimited()
+            return {
+                "ok": True, "auto_odds_active": True, "interval_min": 15,
+                "source": "unlimited_open_vs_current_drift",
+                "model_weight": 0.60, "refreshed": cnt > 0,
+                "updated_matches": cnt, "updated_trt": self._auto_odds_last_trt,
+                "status": self._auto_odds_last_status,
+            }
+        finally:
+            self._auto_odds_running = False
+
+    def _fetch_espn_prematch_odds(self) -> list[dict]:
+        """Fetch open & current 1X2 + O/U odds across all 4 leagues via zero-quota ESPN scoreboard."""
+        # Collect default scoreboard + distinct upcoming fixture dates per league (avoids cross-year range 400s)
+        today_ymd = datetime.now(timezone.utc).strftime("%Y%m%d")
+        req_specs: list[tuple[str, str]] = []
+        seen_specs: set[tuple[str, str]] = set()
+        for lg in LIVE_LEAGUES:
+            req_specs.append((lg, ""))
+            seen_specs.add((lg, ""))
+        for m in self.bundle.get("matches", []):
+            lg = str(m.get("league") or "")
+            if lg not in LIVE_LEAGUES:
+                continue
+            ko = str(m.get("kickoff_utc") or "").strip()[:10].replace("-", "")
+            if len(ko) == 8 and ko.isdigit() and ko >= today_ymd:
+                key = (lg, f"?dates={ko}")
+                if key not in seen_specs:
+                    seen_specs.add(key)
+                    req_specs.append(key)
+
+        out: list[dict] = []
+        seen_ev_ids: set[str] = set()
+
+        def _one(spec: tuple[str, str]) -> list[dict]:
+            lg, qs = spec
+            url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard{qs}"
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "ICTUSFootball/6.7"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+            except Exception:
+                return []
+            rows: list[dict] = []
+            for ev in data.get("events", []):
+                ev_id = str(ev.get("id") or "")
+                comps = ev.get("competitions") or []
+                if not comps:
+                    continue
+                comp = comps[0]
+                state = str((comp.get("status") or {}).get("type", {}).get("state") or "pre")
+                if state != "pre":
+                    continue  # Freeze pre-match predictions once kickoff begins!
+                odds_list = comp.get("odds") or []
+                if not odds_list:
+                    continue
+                teams = comp.get("competitors") or []
+                h_tm = next((t for t in teams if t.get("homeAway") == "home"), None)
+                a_tm = next((t for t in teams if t.get("homeAway") == "away"), None)
+                if not (h_tm and a_tm):
+                    continue
+                h_name = str((h_tm.get("team") or {}).get("displayName") or "")
+                a_name = str((a_tm.get("team") or {}).get("displayName") or "")
+                od = odds_list[0]
+                ml = od.get("moneyline") or {}
+                c_h = self._american_to_prob(((ml.get("home") or {}).get("close") or {}).get("odds"))
+                c_d = self._american_to_prob(((ml.get("draw") or {}).get("close") or {}).get("odds"))
+                c_a = self._american_to_prob(((ml.get("away") or {}).get("close") or {}).get("odds"))
+                if not (c_h and c_d and c_a):
+                    c_h = self._american_to_prob((od.get("homeTeamOdds") or {}).get("moneyLine"))
+                    c_d = self._american_to_prob((od.get("drawOdds") or {}).get("moneyLine"))
+                    c_a = self._american_to_prob((od.get("awayTeamOdds") or {}).get("moneyLine"))
+                if not (c_h and c_d and c_a):
+                    continue
+                sc = c_h + c_d + c_a
+                p_curr = [c_h / sc, c_d / sc, c_a / sc]
+
+                o_h = self._american_to_prob(((ml.get("home") or {}).get("open") or {}).get("odds"))
+                o_d = self._american_to_prob(((ml.get("draw") or {}).get("open") or {}).get("odds"))
+                o_a = self._american_to_prob(((ml.get("away") or {}).get("open") or {}).get("odds"))
+                if o_h and o_d and o_a:
+                    so = o_h + o_d + o_a
+                    p_open = [o_h / so, o_d / so, o_a / so]
+                else:
+                    p_open = list(p_curr)
+
+                # Optional Over/Under 2.5 drift
+                d_o25 = 0.0
+                tot_obj = od.get("total") or {}
+                ov_o = self._american_to_prob(((tot_obj.get("over") or {}).get("open") or {}).get("odds"))
+                un_o = self._american_to_prob(((tot_obj.get("under") or {}).get("open") or {}).get("odds"))
+                ov_c = self._american_to_prob(((tot_obj.get("over") or {}).get("close") or {}).get("odds"))
+                un_c = self._american_to_prob(((tot_obj.get("under") or {}).get("close") or {}).get("odds"))
+                line_s = str(((tot_obj.get("over") or {}).get("close") or {}).get("line") or "")
+                if ov_o and un_o and ov_c and un_c and "2.5" in line_s:
+                    po_open = ov_o / (ov_o + un_o)
+                    po_curr = ov_c / (ov_c + un_c)
+                    d_o25 = po_curr - po_open
+
+                rows.append({
+                    "ev_id": ev_id, "league": lg, "home": h_name, "away": a_name,
+                    "p_open": p_open, "p_curr": p_curr, "d_o25": d_o25,
+                })
+            return rows
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for chunk in pool.map(_one, req_specs):
+                for item in chunk:
+                    eid = item.get("ev_id") or f"{item['home']}_{item['away']}"
+                    if eid not in seen_ev_ids:
+                        seen_ev_ids.add(eid)
+                        out.append(item)
+        return out
+
+    def _refresh_prematch_drift_unlimited(self) -> int:
+        """Model-First (60% v6 tactical/Elo/PageRank) + Pure Market-Drift (open -> current steam) engine."""
+        raw_evs = self._fetch_espn_prematch_odds()
         if not raw_evs:
+            self._auto_odds_last_ts = time.time()
+            self._auto_odds_last_status = "no_prematch_events"
             return 0
         updated_cnt = 0
         movers: list[tuple[float, dict]] = []
@@ -520,93 +748,121 @@ class RenderApp:
         with self._odds_lock:
             st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
             for m in self.bundle["matches"]:
-                if not m.get("is_sportoto"):
-                    continue
                 ev = next(
-                    (e for e in raw_evs if _team_match_score(m["home"], e.get("home_team", "")) >= 80 and _team_match_score(m["away"], e.get("away_team", "")) >= 80),
+                    (e for e in raw_evs
+                     if _team_match_score(m["home"], e["home"]) >= 78
+                     and _team_match_score(m["away"], e["away"]) >= 78),
                     None,
                 )
-                if not ev or not ev.get("bookmakers"):
+                if not ev:
                     continue
-                h2h = next((mk for mk in ev["bookmakers"][0].get("markets", []) if mk.get("key") == "h2h"), None)
-                if not h2h:
+
+                base = self._orig_v6_baselines.get(m["id"])
+                if not base:
                     continue
-                oh = od = oa = None
-                for oc in h2h.get("outcomes", []):
-                    if oc.get("name") == ev["home_team"]:
-                        oh = float(oc["price"])
-                    elif oc.get("name") == ev["away_team"]:
-                        oa = float(oc["price"])
-                    else:
-                        od = float(oc["price"])
-                if not (oh and od and oa):
-                    continue
-                ih, id_, ia = 1.0 / oh, 1.0 / od, 1.0 / oa
-                s = ih + id_ + ia
-                pm = np.array([ih / s, id_ / s, ia / s], dtype=float)
-                pv = np.clip(np.array([m["P1"], m["PX"], m["P2"]], dtype=float) / 100.0, 1e-4, 1.0)
+                pv = np.clip(np.array(base["P"], dtype=float) / 100.0, 1e-4, 1.0)
                 pv /= pv.sum()
-                logits = 0.85 * np.log(np.clip(pm, 1e-4, 1.0)) + 0.15 * np.log(pv)
-                flb = 0.063 * float((pm[0] - pm[2]) ** 3)
+                p_curr = np.clip(np.array(ev["p_curr"], dtype=float), 1e-4, 1.0)
+                p_curr /= p_curr.sum()
+                p_open = np.clip(np.array(ev["p_open"], dtype=float), 1e-4, 1.0)
+                p_open /= p_open.sum()
+
+                # Pure open -> current log-odds drift signal + Model-First (60% v6) backbone!
+                delta_log = np.log(p_curr) - np.log(p_open)
+                max_shift_pp = float(np.max(np.abs(p_curr - p_open))) * 100.0
+                beta_drift = min(0.95, 0.55 + 0.08 * max_shift_pp)
+                logits = 0.60 * np.log(pv) + 0.40 * np.log(p_open) + beta_drift * delta_log
+                flb = 0.045 * float((p_curr[0] - p_curr[2]) ** 3)
                 logits[0] += flb
                 logits[2] -= flb
                 if now_trt_dt.month in (12, 1):
-                    logits[1] += 0.056
+                    logits[1] += 0.045
                 logits -= logits.max()
                 lp = np.exp(logits)
                 lp /= lp.sum()
 
                 old_mkt = [float(m.get("Mkt1") or 33.3), float(m.get("MktX") or 33.3), float(m.get("Mkt2") or 33.4)]
-                new_m1 = round(float(pm[0] * 100.0), 1)
-                new_mx = round(float(pm[1] * 100.0), 1)
+                new_m1 = round(float(p_curr[0] * 100.0), 1)
+                new_mx = round(float(p_curr[1] * 100.0), 1)
                 new_m2 = round(100.0 - new_m1 - new_mx, 1)
                 new_mkt = [new_m1, new_mx, new_m2]
-                fav_i = int(np.argmax([float(lp[0]), float(lp[1]), float(lp[2])]))
+
+                new_h1 = round(float(lp[0] * 100.0), 1)
+                new_hx = round(float(lp[1] * 100.0), 1)
+                new_h2 = round(100.0 - new_h1 - new_hx, 1)
+                fav_i = int(np.argmax([new_h1, new_hx, new_h2]))
+                open_pct = [float(p_open[0] * 100.0), float(p_open[1] * 100.0), float(p_open[2] * 100.0)]
+                dp_total = round(new_mkt[fav_i] - open_pct[fav_i], 1)
                 step_dp = round(new_mkt[fav_i] - old_mkt[fav_i], 1)
 
+                # Smoothly sync H_xG / A_xG from immutable v6 baseline using drift + O2.5 shift
+                orig_hx, orig_ax = base["xg"]
+                hyb0 = base["Hyb0"]
+                bal_shift = ((new_h1 - new_h2) - (hyb0[0] - hyb0[2])) / 100.0
+                tot_shift = max(-0.22, min(0.22, float(ev.get("d_o25") or 0.0) * 1.4))
+                side_shift = max(-0.28, min(0.28, bal_shift * 0.65))
+                new_h_xg = round(max(0.45, min(3.25, orig_hx + side_shift + 0.5 * tot_shift)), 2)
+                new_a_xg = round(max(0.45, min(3.25, orig_ax - side_shift + 0.5 * tot_shift)), 2)
+
+                dc_out = self._dc_recalc_match_outputs(new_h_xg, new_a_xg, new_h1, new_hx, new_h2)
+
                 m["Mkt1"], m["MktX"], m["Mkt2"] = new_m1, new_mx, new_m2
-                m["Hyb1"] = round(float(lp[0] * 100.0), 1)
-                m["HybX"] = round(float(lp[1] * 100.0), 1)
-                m["Hyb2"] = round(100.0 - m["Hyb1"] - m["HybX"], 1)
-                if m.get("pinnacle_t0") and len(m["pinnacle_t0"]) == 3:
-                    p0 = [1.0 / float(x) for x in m["pinnacle_t0"]]
-                    s0 = sum(p0)
-                    open_p = [100.0 * x / s0 for x in p0]
-                    m["dp_total"] = round(new_mkt[fav_i] - open_p[fav_i], 1)
+                m["Hyb1"], m["HybX"], m["Hyb2"] = new_h1, new_hx, new_h2
+                m["H_xG"], m["A_xG"] = new_h_xg, new_a_xg
+                m["Over25"] = dc_out["Over25"]
+                m["btts_pct"] = dc_out["btts_pct"]
+                m["predicted_score"] = dc_out["predicted_score"]
+                m["primary_pick"] = dc_out["primary_pick"]
+                m["secondary_pick"] = dc_out["secondary_pick"]
+                m["rec_chips"] = dc_out["rec_chips"]
+                m["top_scores_str"] = dc_out["top_scores_str"]
+                m["dp_total"] = dp_total
                 m["dp_fav"] = step_dp
                 if m.get("toto_q") and len(m["toto_q"]) == 3:
-                    hyb_now = [m["Hyb1"], m["HybX"], m["Hyb2"]]
+                    hyb_now = [new_h1, new_hx, new_h2]
                     m["pq_fav"] = round(hyb_now[fav_i] / max(float(m["toto_q"][fav_i]), 2.0), 2)
 
-                sm = st_by_no.get(int(m["sportoto_no"]))
-                if sm:
-                    for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "dp_total", "dp_fav", "pq_fav"):
-                        if k in m:
-                            sm[k] = m[k]
-                det_m = self.bundle["match_details"].get(m["id"], {}).get("match")
-                if det_m:
-                    for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "dp_total", "dp_fav", "pq_fav"):
-                        if k in m:
-                            det_m[k] = m[k]
+                if m.get("is_sportoto") and m.get("sportoto_no"):
+                    sm = st_by_no.get(int(m["sportoto_no"]))
+                    if sm:
+                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav"):
+                            if k in m:
+                                sm[k] = m[k]
 
-                if abs(step_dp) >= 0.3:
+                det = self.bundle["match_details"].get(m["id"])
+                if det:
+                    det["predicted_score"] = dc_out["predicted_score"]
+                    det["predicted_score_prob"] = dc_out["predicted_score_prob"]
+                    det["primary_pick"] = dc_out["primary_pick"]
+                    det["secondary_pick"] = dc_out["secondary_pick"]
+                    det["rec_chips"] = dc_out["rec_chips"]
+                    det["score_stretch"] = dc_out["score_stretch"]
+                    det_m = det.get("match")
+                    if det_m:
+                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "top_scores_str"):
+                            if k in m:
+                                det_m[k] = m[k]
+
+                if abs(dp_total) >= 1.2:
                     fav_team = m["home"] if fav_i == 0 else (m["away"] if fav_i == 2 else "Beraberlik")
-                    movers.append((abs(step_dp), {
-                        "type": "steam" if step_dp > 0 else "drift",
+                    prefix = f"#{int(m['sportoto_no']):02d} " if m.get("is_sportoto") and m.get("sportoto_no") else ""
+                    movers.append((abs(dp_total), {
+                        "type": "steam" if dp_total > 0 else "drift",
                         "match_id": m["id"],
-                        "title": f"#{int(m['sportoto_no']):02d} {m['home']} - {m['away']}",
-                        "badge": f"Oto {'▲ +' if step_dp > 0 else '▼ '}{step_dp:.1f}p · %{new_mkt[fav_i]:.1f}",
-                        "desc": f"{fav_team} piyasa olasılığı %{old_mkt[fav_i]:.1f} seviyesinden %{new_mkt[fav_i]:.1f} bandına güncellendi (açılıştan {m.get('dp_total', 0):+.1f}p).",
+                        "title": f"{prefix}{m['home']} - {m['away']}",
+                        "badge": f"Akış {'▲ +' if dp_total > 0 else '▼ '}{dp_total:.1f}p · AI {dc_out['predicted_score']}",
+                        "desc": f"{fav_team} yönünde açılıştan bu yana {dp_total:+.1f}p piyasa akışı gözlendi; v6 model + değişim sinyaliyle yeni AI tahmini {dc_out['primary_pick']['tr']} ({dc_out['predicted_score']}).",
                     }))
                 updated_cnt += 1
 
+            self._auto_odds_last_ts = time.time()
+            hhmm = now_trt_dt.strftime("%H:%M")
+            day_lbl = now_trt_dt.strftime("%d.%m")
+            full_trt = f"{now_trt_dt.strftime('%d.%m.%Y')} · {hhmm}"
+            self._auto_odds_last_trt = full_trt
+            self._auto_odds_last_status = f"ok_{updated_cnt}_matches"
+
             if updated_cnt > 0:
-                self._auto_odds_last_ts = time.time()
-                hhmm = now_trt_dt.strftime("%H:%M")
-                day_lbl = now_trt_dt.strftime("%d.%m")
-                full_trt = f"{now_trt_dt.strftime('%d.%m.%Y')} · {hhmm}"
-                self._auto_odds_last_trt = full_trt
-                self._auto_odds_last_status = f"ok_{updated_cnt}"
                 lc = self.bundle["overview"]["live_changes"]
                 lc["updated_trt"] = full_trt
                 movers.sort(key=lambda x: -x[0])
@@ -614,20 +870,20 @@ class RenderApp:
                 if not items_auto:
                     items_auto = [{
                         "type": "steam",
-                        "match_id": "st_01",
-                        "title": f"15 Maç Piyasa Kontrolü ({hhmm})",
+                        "match_id": "st_04",
+                        "title": f"{updated_cnt} Maç Otomatik Piyasa Akışı Kontrolü ({hhmm})",
                         "badge": "Piyasa Sakin",
-                        "desc": "Son 30 dakikada tüm 15 karşılaşmanın piyasa olasılıkları kontrol edildi; ±0,3p üzerinde belirgin kırılım oluşmadı.",
+                        "desc": "15 dakikalık otomatik tarama tamamlandı; açılıştan ±1,2p üzerinde sert bir kırılım oluşmadığı için v6 model tahminleri korundu.",
                     }]
                 rev_auto = {
-                    "id": f"auto_{now_trt_dt.strftime('%H%M')}",
+                    "id": f"auto_{now_trt_dt.strftime('%Y%m%d_%H%M')}",
                     "tab_label": f"{day_lbl} {hhmm} (Oto)",
                     "updated_trt": full_trt,
-                    "headline": f"Otomatik 30 dk Piyasa Güncellemesi ({hhmm})",
+                    "headline": f"15 dk Otomatik Model + Piyasa Akışı ({hhmm})",
                     "items": items_auto,
                 }
                 revs = lc.get("revisions", [])
-                if revs and str(revs[0].get("id", "")).startswith("auto_") and revs[0].get("tab_label") == rev_auto["tab_label"]:
+                if revs and str(revs[0].get("id", "")).startswith("auto_"):
                     revs[0] = rev_auto
                 else:
                     revs.insert(0, rev_auto)
@@ -1573,6 +1829,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/auto_refresh":
             self._json(APP.trigger_auto_odds_refresh(force=False))
         elif path == "/api/matches":
+            APP.maybe_trigger_stale_refresh_async()
             with APP._cache_lock:
                 raw, gz = APP._matches_pair
             self._send_bytes(raw, gz, "application/json; charset=utf-8")
