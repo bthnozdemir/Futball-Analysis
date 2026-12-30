@@ -538,15 +538,19 @@
   .view.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* ===== 7. VIEW 1: MATCH ANALYSIS (ZERO-SCROLL DESKTOP COCKPIT: 332px | 1fr | 368px) ===== */
+  /* ===== 7. VIEW 1 & VIEW 3: ZERO-SCROLL DESKTOP COCKPITS (348px | 1fr | 368px) ===== */
   @media (min-width: 961px) {
-    body.view-cockpit { height: 100vh; overflow: hidden; }
-    body.view-cockpit main {
+    body.view-cockpit,
+    body.view-live { height: 100vh; overflow: hidden; }
+    body.view-cockpit main,
+    body.view-live main {
       height: calc(100vh - 56px); min-height: 0;
       padding: var(--s3); overflow: hidden;
     }
-    body.view-cockpit #view-cockpit { height: 100%; }
-    body.view-cockpit footer { display: none; }
+    body.view-cockpit #view-cockpit,
+    body.view-live #view-live { height: 100%; }
+    body.view-cockpit footer,
+    body.view-live footer { display: none; }
   }
 
   .cockpit {
@@ -2025,8 +2029,52 @@
     .rsec { padding: var(--s2) var(--s3); }
   }
 
-  /* ===== LIVE MATCH COCKPIT (REUSES EXACT .cockpit / .match-rail / .pitch-panel / .right-panel DESIGN!) ===== */
-  body.view-live main { padding: var(--s3) var(--s4); }
+  /* ===== LIVE MATCH COCKPIT (ZERO-SCROLL FULLSCREEN DESKTOP + PINNED BOTTOM-RIGHT AD) ===== */
+  .live-ad-center-wrap { flex-shrink: 0; width: 100%; }
+  .live-ad-center-wrap .ad-lb {
+    max-width: 100%; min-height: 82px; padding: 10px 16px; gap: 12px;
+  }
+  .live-right-panel {
+    display: flex; flex-direction: column; height: 100%; max-height: 100%; overflow: hidden;
+  }
+  .live-right-markets {
+    flex: 1 1 0; min-height: 0; overflow-y: auto;
+  }
+  .live-right-ad-dock {
+    flex: 0 0 auto; padding: 10px 12px;
+    border-top: 1px solid var(--line); background: var(--surface-subtle);
+  }
+  @media (min-width: 961px) {
+    #view-live .center-stack { gap: var(--s2); }
+    #view-live .match-hero { padding: 10px 14px; gap: 6px; }
+    #view-live .hero-tname { font-size: 16px; }
+    #view-live .hero-score { font-size: 24px; }
+    #view-live .live-hero-sub { padding: 3px 8px; font-size: 11.5px; }
+    #view-live .lp-card { padding: 5px 6px; }
+    #view-live .lp-card b { font-size: 14px; }
+    #view-live .live-mini-pitch-wrap { height: clamp(118px, 16.5vh, 152px); }
+    #view-live .lp-col { padding: 8px 12px; gap: 6px; }
+    #view-live .lp-stat-list { gap: 7px; }
+    #view-live .live-right-markets .rsec { padding: 8px 12px; gap: 6px; }
+    #view-live .live-right-markets .rsec-title { font-size: 13px; }
+    #view-live .live-right-markets .lmkt-box { min-height: 48px; padding: 4px 5px; }
+    #view-live .live-right-markets .lmkt-pair { padding: 4px 8px; }
+    #view-live .live-right-ad-dock .ad-rect {
+      max-width: 100%; min-height: 176px; padding: 11px 12px; gap: 7px;
+    }
+    #view-live .live-right-ad-dock .ad-rect-title { font-size: 15px; }
+    #view-live .live-right-ad-dock .ad-rect-desc { font-size: 11px; line-height: 1.38; }
+    #view-live .live-right-ad-dock .ad-sky-cta { height: 30px; font-size: 11.5px; }
+  }
+  @media (min-width: 961px) and (max-height: 820px) {
+    #view-live .match-hero { padding: 8px 12px; gap: 4px; }
+    #view-live .hero-score { font-size: 22px; }
+    #view-live .live-mini-pitch-wrap { height: 114px; }
+    #view-live .live-ad-center-wrap .ad-lb { min-height: 68px; padding: 7px 12px; }
+    #view-live .live-right-ad-dock { padding: 8px 10px; }
+    #view-live .live-right-ad-dock .ad-rect { min-height: 148px; padding: 9px 10px; gap: 5px; }
+    #view-live .live-right-ad-dock .ad-rect-desc { display: none; }
+  }
   .live-pill {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 3px var(--s2); border-radius: var(--r-cell);
@@ -2184,11 +2232,12 @@
     display: flex; flex-direction: column; overflow: hidden; flex: 1 1 auto; min-height: 0;
   }
   .live-mini-pitch-wrap {
-    position: relative; width: 100%; height: 158px; flex-shrink: 0;
+    position: relative; width: 100%; height: 152px; flex-shrink: 0;
     background: var(--pitch); border-bottom: 1px solid var(--line);
-    overflow: hidden;
+    overflow: hidden; contain: layout paint;
   }
   .live-mini-pitch-svg { width: 100%; height: 100%; display: block; }
+  .live-ball-g { will-change: transform; }
   .live-pitch-hud-row {
     position: absolute; inset: 8px 12px auto 12px;
     display: flex; align-items: center; justify-content: space-between;
@@ -2383,6 +2432,9 @@
       background: var(--surface); border-top: 1px solid var(--line);
     }
     .live-pulse-grid { grid-template-columns: 1fr; }
+    .live-right-panel { height: auto; max-height: none; overflow: visible; }
+    .live-right-markets { overflow: visible; }
+    .live-right-ad-dock { border-top: 1px solid var(--line); padding: 12px; }
     .lp-col:first-child { border-right: none; border-bottom: 1px solid var(--line); }
     .live-mini-pitch-wrap { height: 146px; }
     .live-pitch-hud-row { inset: 6px 8px auto 8px; gap: 4px; }
@@ -3354,7 +3406,51 @@
               <span id="lgb-score" class="lgb-score"></span>
               <span id="lgb-sub" class="lgb-sub"></span>
             </div>
-            <svg id="live-pitch-svg" class="live-mini-pitch-svg" viewBox="0 0 760 176" preserveAspectRatio="xMidYMid slice"></svg>
+            <svg id="live-pitch-svg" class="live-mini-pitch-svg" viewBox="0 0 760 176" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="lp-flood" cx="50%" cy="50%" r="68%">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+                  <stop offset="100%" stop-color="#14201B" stop-opacity="0.22"/>
+                </radialGradient>
+                <linearGradient id="lp-grad-h" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.38"/>
+                  <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.05"/>
+                </linearGradient>
+                <linearGradient id="lp-grad-a" x1="1" y1="0" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#C2410C" stop-opacity="0.38"/>
+                  <stop offset="100%" stop-color="#C2410C" stop-opacity="0.05"/>
+                </linearGradient>
+              </defs>
+              <g id="lp-static-bg">
+                <rect x="0" y="0" width="760" height="176" fill="#2F6B47"/>
+                <rect x="26" y="14" width="59" height="148" fill="#234F35" opacity="0.24"/>
+                <rect x="144" y="14" width="59" height="148" fill="#234F35" opacity="0.24"/>
+                <rect x="262" y="14" width="59" height="148" fill="#234F35" opacity="0.24"/>
+                <rect x="380" y="14" width="59" height="148" fill="#234F35" opacity="0.24"/>
+                <rect x="498" y="14" width="59" height="148" fill="#234F35" opacity="0.24"/>
+                <rect x="616" y="14" width="59" height="148" fill="#234F35" opacity="0.24"/>
+                <rect x="0" y="0" width="760" height="176" fill="url(#lp-flood)"/>
+              </g>
+              <g id="lp-dyn-under"></g>
+              <g id="lp-static-lines">
+                <rect x="16" y="68" width="10" height="40" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.5"/>
+                <rect x="734" y="68" width="10" height="40" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.5"/>
+                <rect x="26" y="14" width="708" height="148" rx="3" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.6"/>
+                <line x1="380" y1="14" x2="380" y2="162" stroke="rgba(255,255,255,0.62)" stroke-width="1.4"/>
+                <circle cx="380" cy="88" r="27" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.4"/>
+                <circle cx="380" cy="88" r="2.5" fill="rgba(255,255,255,0.62)"/>
+                <rect x="26" y="42" width="72" height="92" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.4"/>
+                <rect x="26" y="68" width="24" height="40" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.2"/>
+                <rect x="662" y="42" width="72" height="92" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.4"/>
+                <rect x="710" y="68" width="24" height="40" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.2"/>
+              </g>
+              <g id="lp-dyn-over">
+                <g class="live-move-smooth live-ball-g" transform="translate(380,88)">
+                  <circle r="11" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2.2"/>
+                  <polygon points="0,-5 4.7,-1.5 2.9,4 -2.9,4 -4.7,-1.5" fill="#14201B"/>
+                </g>
+              </g>
+            </svg>
           </div>
 
           <div class="live-pulse-grid">
@@ -3375,55 +3471,46 @@
           </div>
         </div>
 
-        <div class="panel tempo-panel">
-          <div class="panel-hd">
-            <span id="live-tempo-title" class="panel-title">Kalan Dakikalarda Gol İhtimali (5 dk)</span>
-            <div class="chart-legend">
-              <span class="plbl"><span class="pdot h"></span><span id="live-leg-h">Ev</span></span>
-              <span class="plbl"><span class="pdot a"></span><span id="live-leg-a">Dep</span></span>
-            </div>
-          </div>
-          <div class="chart-box">
-            <canvas id="liveTempoCanvas"></canvas>
-          </div>
-        </div>
+        <div id="live-ad-center" class="live-ad-center-wrap" aria-label="Sponsor"></div>
       </div>
 
-      <!-- RIGHT COLUMN: EXACT SAME .right-panel WITH ALL LIVE MARKETS & TOP 6 SCORES -->
-      <aside class="panel right-panel scroll-y">
-        <div class="rsec">
-          <div class="rsec-hd">
-            <span id="live-r1-title" class="rsec-title">Canlı 1X2 ve Çifte Şans</span>
-            <span id="live-r1-sub" class="rsec-sub"></span>
+      <!-- RIGHT COLUMN: SCROLLING LIVE MARKETS TOP + ALWAYS-VISIBLE PINNED BOTTOM-RIGHT SPONSOR DOCK -->
+      <aside class="panel right-panel live-right-panel">
+        <div class="live-right-markets scroll-y">
+          <div class="rsec">
+            <div class="rsec-hd">
+              <span id="live-r1-title" class="rsec-title">Canlı 1X2 ve Çifte Şans</span>
+              <span id="live-r1-sub" class="rsec-sub"></span>
+            </div>
+            <div id="live-1x2-grid" class="lmkt-grid"></div>
+            <div id="live-dc-grid" class="lmkt-grid"></div>
           </div>
-          <div id="live-1x2-grid" class="lmkt-grid"></div>
-          <div id="live-dc-grid" class="lmkt-grid"></div>
+
+          <div class="rsec">
+            <div class="rsec-hd">
+              <span id="live-r2-title" class="rsec-title">KG ve Gol Alt / Üst</span>
+              <span id="live-r2-sub" class="rsec-sub"></span>
+            </div>
+            <div id="live-ou-list" class="lmkt-pair-list"></div>
+          </div>
+
+          <div class="rsec">
+            <div class="rsec-hd">
+              <span id="live-r3-title" class="rsec-title">Sıradaki Gol</span>
+            </div>
+            <div id="live-ng-grid" class="lmkt-grid"></div>
+          </div>
+
+          <div class="rsec">
+            <div class="rsec-hd">
+              <span id="live-r4-title" class="rsec-title">En Olası Final Skorları</span>
+            </div>
+            <div id="live-scores-list" class="lscore-list"></div>
+            <div id="live-pre-pred" class="pre-pred-chip" style="display:none"></div>
+          </div>
         </div>
 
-        <div class="rsec">
-          <div class="rsec-hd">
-            <span id="live-r2-title" class="rsec-title">KG ve Gol Alt / Üst</span>
-            <span id="live-r2-sub" class="rsec-sub"></span>
-          </div>
-          <div id="live-ou-list" class="lmkt-pair-list"></div>
-        </div>
-
-        <div class="rsec">
-          <div class="rsec-hd">
-            <span id="live-r3-title" class="rsec-title">Sıradaki Gol</span>
-          </div>
-          <div id="live-ng-grid" class="lmkt-grid"></div>
-        </div>
-
-        <div class="rsec">
-          <div class="rsec-hd">
-            <span id="live-r4-title" class="rsec-title">En Olası Final Skorları</span>
-          </div>
-          <div id="live-scores-list" class="lscore-list"></div>
-          <div id="live-pre-pred" class="pre-pred-chip" style="display:none"></div>
-        </div>
-
-        <div class="rsec">
+        <div class="live-right-ad-dock">
           <div id="live-ad-rect" class="ad-rect-wrap" aria-label="Sponsor"></div>
         </div>
       </aside>
@@ -3649,7 +3736,6 @@ function applyStaticI18n() {
   setTxt('#live-rail-title', L('Bugünün Maçları', "Today's Matches"));
   setTxt('#live-refresh-lbl', L('Yenile', 'Refresh'));
   setTxt('#live-pitch-title', L('Canlı Saha Görünümü', 'Live Pitch View'));
-  setTxt('#live-tempo-title', L('Kalan Dakikalarda Gol Olasılığı (5 dk)', 'Remaining Goal Probability (5-min)'));
   setTxt('#live-r1-title', L('Canlı 1X2 ve Çifte Şans', 'Live 1X2 & Double Chance'));
   setTxt('#live-r2-title', L('KG ve Gol Alt / Üst', 'BTTS & Over / Under'));
   setTxt('#live-r3-title', L('Sıradaki Gol', 'Next Goal'));
@@ -3845,6 +3931,22 @@ function renderHouseAds() {
           </div>
         </div>
         <button class="ad-lb-btn" onclick="openWeeklyMatches()">${L('Maç Analizleri', 'Match Analysis')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
+      </div>`;
+  }
+
+  const liveCenterAd = document.getElementById('live-ad-center');
+  if (liveCenterAd) {
+    liveCenterAd.innerHTML = `
+      <div class="ad-lb theme-dark">
+        <div class="ad-lb-left">
+          <span class="ad-hex" style="width:34px;height:34px">${AD_HEX_SVG}</span>
+          <div class="ad-lb-copy">
+            <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 728×90</span></div>
+            <div class="ad-lb-title">${L('5 Blok Tekrarsız Kolon Planlayıcı & Canlı Takip', '5-Block Unique Column Planner & Live Tracker')}</div>
+            <div class="ad-lb-sub">${L('Haftanın maçlarını kilitle, optimize et ve canlı skorlarla anlık takip et.', 'Lock weekly picks, optimize 5 blocks and follow live match progress.')}</div>
+          </div>
+        </div>
+        <button class="ad-lb-btn" onclick="switchView('sportoto')">${L('Planlayıcı', 'Planner')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
       </div>`;
   }
 
@@ -6094,7 +6196,25 @@ async function init() {
     vcInit.classList.toggle('mode-detail', COCKPIT_MODE === 'detail');
   }
   switchView(initRt.view, { push: false, scroll: false });
-  await initAuthSystem();
+  // Parallel boot: auth + matches + overview + live pre-warm run simultaneously (no sequential waterfall!)
+  const authPromise = initAuthSystem().catch(() => {});
+  const liveWarmPromise = (initRt.view === 'live')
+    ? Promise.resolve(null)
+    : fetch('/api/live_matches').then(r => r.json()).then(lr => {
+        if (lr && !LIVE_DATA) {
+          LIVE_DATA = lr;
+          (lr.matches || []).forEach(m => { LIVE_PREV_SCORES[m.match_id] = { h: m.score_h, a: m.score_a }; });
+          if (!LIVE_SELECTED_ID && lr.matches && lr.matches.length) LIVE_SELECTED_ID = lr.matches[0].match_id;
+        }
+        if (lr && lr.results_map) {
+          MATCH_RESULTS = lr.results_map;
+          PLANS_LAST_REFRESH = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (MATCHES.length) renderMatchList();
+          if (CURRENT_VIEW === 'plans') renderPlansView();
+        }
+        return lr;
+      }).catch(() => null);
+
   try {
     const [mRes, ovRes] = await Promise.all([
       fetch('/api/matches').then(r => r.json()),
@@ -6107,25 +6227,25 @@ async function init() {
       ? initRt.matchId
       : (MATCHES.length > 0 ? MATCHES[0].id : null);
     renderMatchList();
-    if (startId) await selectMatch(startId, false, false);
-    if (initRt.view === 'cockpit' && initRt.mode === 'detail') updateViewTitle('cockpit');
-    await runTotoOpt();
-    updateSavePlanButtons();
-    // Non-blocking fetch of live/finished match results to power Match Analysis rail & Live Plan Tracker
-    fetch('/api/live_matches').then(r => r.json()).then(lr => {
-      if (lr && lr.results_map) {
-        MATCH_RESULTS = lr.results_map;
-        PLANS_LAST_REFRESH = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        renderMatchList();
-        if (CURRENT_VIEW === 'plans') renderPlansView();
+    // Hide loader right away once primary view data is ready; don't stall on secondary tabs!
+    requestAnimationFrame(() => {
+      const ldr = document.getElementById('app-loader');
+      if (ldr) ldr.classList.add('hide');
+    });
+    if (startId) {
+      if (initRt.view === 'cockpit' && initRt.mode === 'detail') {
+        await selectMatch(startId, false, false);
+        updateViewTitle('cockpit');
+      } else {
+        selectMatch(startId, false, false).catch(() => {});
       }
-    }).catch(() => {});
+    }
+    Promise.allSettled([authPromise, liveWarmPromise]).then(() => updateSavePlanButtons());
+    runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
   } catch (err) {
     document.getElementById('hero-short-verdict').textContent = L('Veriler yüklenemedi. Lütfen sayfayı yenileyin.', 'Failed to load data. Please refresh the page.');
-  } finally {
-    setTimeout(() => {
-      document.getElementById('app-loader').classList.add('hide');
-    }, 180);
+    const ldr = document.getElementById('app-loader');
+    if (ldr) ldr.classList.add('hide');
   }
 }
 
@@ -9551,8 +9671,7 @@ let LIVE_GOAL_BANNER_TIMER = null;
 let LIVE_TICK_TIMER = null;
 const LIVE_POLL_SECS = 10;
 let LIVE_COUNTDOWN = LIVE_POLL_SECS;
-let LIVE_TEMPO_CHART = null;
-let LIVE_TEMPO_MATCH_ID = null;
+const LIVE_EXTRA_INFLIGHT = new Set();
 
 document.addEventListener('visibilitychange', () => {
   const lv = document.getElementById('view-live');
@@ -9565,6 +9684,11 @@ document.addEventListener('visibilitychange', () => {
 
 function enterLiveView() {
   stopLivePolling();
+  // Instant 0ms paint from pre-warmed LIVE_DATA before background freshness check!
+  if (LIVE_DATA) {
+    syncLivePollingPolicy();
+    renderLivePage();
+  }
   fetchLiveMatches(false);
 }
 
@@ -9663,7 +9787,11 @@ async function fetchLiveMatches(force = false) {
       LIVE_SELECTED_ID = list.length ? list[0].match_id : null;
     }
     syncLivePollingPolicy();
-    await renderLivePage();
+    renderLivePage();
+    if (CURRENT_VIEW === 'live') {
+      const ldr = document.getElementById('app-loader');
+      if (ldr) ldr.classList.add('hide');
+    }
     if (selectedScoredMatch) triggerGoalBanner(selectedScoredMatch);
   } catch (err) {
     const el = document.getElementById('live-status-txt');
@@ -9671,12 +9799,12 @@ async function fetchLiveMatches(force = false) {
   }
 }
 
-async function selectLiveMatch(matchId) {
+function selectLiveMatch(matchId) {
   LIVE_SELECTED_ID = matchId;
   delete LIVE_GOAL_FLASH[matchId];
   const el = document.getElementById('live-goal-banner');
   if (el) el.classList.remove('show');
-  await renderLivePage();
+  renderLivePage();
 }
 
 function setLiveRailTab(tab) {
@@ -9740,10 +9868,10 @@ function computeLivePulse(m, det) {
 }
 
 function renderLiveMiniPitch(m, pulse) {
-  const svg = document.getElementById('live-pitch-svg');
-  if (!svg) return;
+  const underG = document.getElementById('lp-dyn-under');
+  const overG = document.getElementById('lp-dyn-over');
+  if (!underG || !overG) return;
   const W = 760, H = 176, padX = 26, padY = 14, fw = W - padX * 2, fh = H - padY * 2;
-  const cPitch = tok('--pitch'), cApron = tok('--stad-apron'), cLine = tok('--pitch-line');
   const cHome = tok('--home'), cAway = tok('--away'), cInv = tok('--ink-inverse'), cInk = tok('--ink');
 
   const frontX = padX + fw * (pulse.pressH / 100);
@@ -9753,15 +9881,7 @@ function renderLiveMiniPitch(m, pulse) {
   const beaconY = padY + fh / 2;
   const activeCol = pulse.domSide === 'home' ? cHome : (pulse.domSide === 'away' ? cAway : cInv);
 
-  // Subtle alternating mowed turf bands (gives depth without clutter!)
-  let stripes = '';
-  const nStripes = 12, sw = fw / nStripes;
-  for (let i = 0; i < nStripes; i += 2) {
-    stripes += `<rect x="${(padX + i * sw).toFixed(1)}" y="${padY}" width="${sw.toFixed(1)}" height="${fh}" fill="${cApron}" opacity="0.24"/>`;
-  }
-
-  // Dynamic curved attacking arc + threat zone glow inside defending penalty area
-  let attackArc = '', threatZone = '';
+  let attackArc = '', threatZone = '', chevs = '';
   if (m.state === 'in' && pulse.domSide !== 'even') {
     const isH = pulse.domSide === 'home';
     const tgtX = isH ? (padX + fw - 30) : (padX + 30);
@@ -9770,11 +9890,7 @@ function renderLiveMiniPitch(m, pulse) {
     attackArc = `<path class="arc-flow" d="M ${beaconX.toFixed(1)} ${beaconY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${tgtX.toFixed(1)} ${beaconY.toFixed(1)}" fill="none" stroke="${cInv}" stroke-width="2.2" stroke-linecap="round" opacity="0.82"/>`;
     const tx = isH ? (padX + fw - 72) : padX;
     threatZone = `<rect class="threat-box" x="${tx}" y="${H / 2 - 46}" width="72" height="92" rx="4" fill="${activeCol}"/>`;
-  }
-
-  let chevs = '';
-  if (m.state === 'in' && pulse.domSide !== 'even') {
-    const dir = pulse.domSide === 'home' ? 1 : -1;
+    const dir = isH ? 1 : -1;
     const base = beaconX + dir * 24;
     for (let k = 0; k < 3; k++) {
       const cx = base + dir * (k * 14);
@@ -9785,45 +9901,17 @@ function renderLiveMiniPitch(m, pulse) {
     }
   }
 
-  svg.innerHTML = `
-    <defs>
-      <radialGradient id="lp-flood" cx="50%" cy="50%" r="68%">
-        <stop offset="0%" stop-color="${cInv}" stop-opacity="0.08"/>
-        <stop offset="100%" stop-color="${cInk}" stop-opacity="0.22"/>
-      </radialGradient>
-      <linearGradient id="lp-grad-h" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="${cHome}" stop-opacity="0.38"/>
-        <stop offset="100%" stop-color="${cHome}" stop-opacity="0.05"/>
-      </linearGradient>
-      <linearGradient id="lp-grad-a" x1="1" y1="0" x2="0" y2="0">
-        <stop offset="0%" stop-color="${cAway}" stop-opacity="0.38"/>
-        <stop offset="100%" stop-color="${cAway}" stop-opacity="0.05"/>
-      </linearGradient>
-    </defs>
-    <rect x="0" y="0" width="${W}" height="${H}" fill="${cPitch}"/>
-    ${stripes}
-    <rect x="0" y="0" width="${W}" height="${H}" fill="url(#lp-flood)"/>
-    <!-- Smooth territorial pressure waves -->
+  // Incremental GPU-friendly update: static turf & pitch markings are never recreated!
+  underG.innerHTML = `
     <rect class="live-move-smooth" x="${padX}" y="${padY}" width="${Math.max(0, frontX - padX).toFixed(1)}" height="${fh}" fill="url(#lp-grad-h)"/>
     <rect class="live-move-smooth" x="${frontX.toFixed(1)}" y="${padY}" width="${Math.max(0, (padX + fw) - frontX).toFixed(1)}" height="${fh}" fill="url(#lp-grad-a)"/>
     ${threatZone}
-    <!-- Goal nets left & right -->
-    <rect x="${padX - 10}" y="${H / 2 - 20}" width="10" height="40" rx="2" fill="none" stroke="${cInv}" stroke-opacity="0.55" stroke-width="1.5"/>
-    <rect x="${padX + fw}" y="${H / 2 - 20}" width="10" height="40" rx="2" fill="none" stroke="${cInv}" stroke-opacity="0.55" stroke-width="1.5"/>
-    <!-- Pitch markings -->
-    <rect x="${padX}" y="${padY}" width="${fw}" height="${fh}" rx="3" fill="none" stroke="${cLine}" stroke-width="1.6"/>
-    <line x1="${W / 2}" y1="${padY}" x2="${W / 2}" y2="${padY + fh}" stroke="${cLine}" stroke-width="1.4"/>
-    <circle cx="${W / 2}" cy="${H / 2}" r="27" fill="none" stroke="${cLine}" stroke-width="1.4"/>
-    <circle cx="${W / 2}" cy="${H / 2}" r="2.5" fill="${cLine}"/>
-    <rect x="${padX}" y="${H / 2 - 46}" width="72" height="92" fill="none" stroke="${cLine}" stroke-width="1.4"/>
-    <rect x="${padX}" y="${H / 2 - 20}" width="24" height="40" fill="none" stroke="${cLine}" stroke-width="1.2"/>
-    <rect x="${padX + fw - 72}" y="${H / 2 - 46}" width="72" height="92" fill="none" stroke="${cLine}" stroke-width="1.4"/>
-    <rect x="${padX + fw - 24}" y="${H / 2 - 20}" width="24" height="40" fill="none" stroke="${cLine}" stroke-width="1.2"/>
-    <!-- Frontier + Curved Attack Arc + Spinning Vector Football Beacon -->
+  `;
+  overG.innerHTML = `
     <line class="live-move-smooth" x1="${frontX.toFixed(1)}" y1="${padY}" x2="${frontX.toFixed(1)}" y2="${padY + fh}" stroke="${cInv}" stroke-opacity="0.48" stroke-width="1.5" stroke-dasharray="4 4"/>
     ${attackArc}
     ${chevs}
-    <g class="live-move-smooth" transform="translate(${beaconX.toFixed(1)},${beaconY.toFixed(1)})">
+    <g class="live-move-smooth live-ball-g" transform="translate(${beaconX.toFixed(1)},${beaconY.toFixed(1)})">
       ${m.state === 'in' ? `<circle class="radar-ring" r="18" fill="none" stroke="${cInv}" stroke-width="1.8"/><circle class="radar-ring-2" r="18" fill="none" stroke="${activeCol}" stroke-width="2"/>` : ''}
       <circle r="11" fill="${cInv}" stroke="${activeCol}" stroke-width="2.4"/>
       <g class="${m.state === 'in' ? 'ball-spin' : ''}">
@@ -9838,55 +9926,54 @@ function renderLiveMiniPitch(m, pulse) {
   `;
 }
 
-function renderLiveTempoChart(m) {
-  const cvs = document.getElementById('liveTempoCanvas');
-  if (!cvs) return;
-  const bins = (m.forecast && m.forecast.rem_bins) ? m.forecast.rem_bins : [];
-  const cHome = tok('--home'), cAway = tok('--away'), cDraw = tok('--draw'), cMuted = tok('--muted'), cLine = tok('--line');
-
-  // Flicker-free in-place update when refreshing the SAME match!
-  if (LIVE_TEMPO_CHART && LIVE_TEMPO_MATCH_ID === m.match_id) {
-    LIVE_TEMPO_CHART.data.labels = bins.map(b => b.lbl);
-    LIVE_TEMPO_CHART.data.datasets[0].data = bins.map(b => b.h);
-    LIVE_TEMPO_CHART.data.datasets[0].backgroundColor = bins.map(b => b.past ? cDraw : cHome);
-    LIVE_TEMPO_CHART.data.datasets[1].data = bins.map(b => b.a);
-    LIVE_TEMPO_CHART.data.datasets[1].backgroundColor = bins.map(b => b.past ? cDraw : cAway);
-    LIVE_TEMPO_CHART.update('none');
-    return;
+function hydrateLiveMatchExtras(m) {
+  const tasks = [];
+  if (m.detail_id && !LIVE_DETAIL_CACHE[m.detail_id]) {
+    const dk = `det:${m.detail_id}`;
+    if (!LIVE_EXTRA_INFLIGHT.has(dk)) {
+      LIVE_EXTRA_INFLIGHT.add(dk);
+      tasks.push(
+        fetch('/api/match/' + encodeURIComponent(m.detail_id))
+          .then(r => r.json())
+          .then(d => { LIVE_DETAIL_CACHE[m.detail_id] = d; return true; })
+          .catch(() => false)
+          .finally(() => LIVE_EXTRA_INFLIGHT.delete(dk))
+      );
+    }
   }
-  if (LIVE_TEMPO_CHART) { LIVE_TEMPO_CHART.destroy(); LIVE_TEMPO_CHART = null; }
-  LIVE_TEMPO_MATCH_ID = m.match_id;
-  LIVE_TEMPO_CHART = new Chart(cvs.getContext('2d'), {
-    type: 'bar',
-    data: {
-      labels: bins.map(b => b.lbl),
-      datasets: [
-        { label: m.home, data: bins.map(b => b.h), backgroundColor: bins.map(b => b.past ? cDraw : cHome), borderRadius: 2, barPercentage: 0.84, categoryPercentage: 0.82 },
-        { label: m.away, data: bins.map(b => b.a), backgroundColor: bins.map(b => b.past ? cDraw : cAway), borderRadius: 2, barPercentage: 0.84, categoryPercentage: 0.82 },
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false, animation: { duration: 180 },
-      plugins: { legend: { display: false } },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: {
-            color: cMuted, font: { family: 'Archivo', size: 12, weight: '600' }, maxRotation: 0, autoSkip: false,
-            callback: (val, idx) => ({ 0: "0'", 3: "15'", 6: "30'", 8: "45'", 12: "60'", 15: "75'", 17: "90'" }[idx] || '')
-          }
-        },
-        y: {
-          beginAtZero: true, suggestedMax: 14,
-          grid: { color: cLine },
-          ticks: { color: cMuted, font: { family: 'Archivo', size: 12 }, callback: v => `%${v}` }
-        }
+  if (m.espn_id && (m.state === 'in' || m.state === 'post')) {
+    const rKey = `${m.league}:${m.espn_id}`;
+    const cachedR = LIVE_RICH_STATS[rKey];
+    if (!cachedR || (Date.now() - cachedR.ts) >= 15000) {
+      const rk = `rich:${rKey}`;
+      if (!LIVE_EXTRA_INFLIGHT.has(rk)) {
+        LIVE_EXTRA_INFLIGHT.add(rk);
+        tasks.push(
+          fetch(`/api/live_detail/${encodeURIComponent(m.league)}/${encodeURIComponent(m.espn_id)}`)
+            .then(r => r.json())
+            .then(rRes => {
+              if (rRes && rRes.ok) {
+                LIVE_RICH_STATS[rKey] = { ts: Date.now(), stats: rRes.stats || {} };
+                return true;
+              }
+              return false;
+            })
+            .catch(() => false)
+            .finally(() => LIVE_EXTRA_INFLIGHT.delete(rk))
+        );
       }
+    }
+  }
+  if (!tasks.length) return;
+  const reqId = m.match_id;
+  Promise.all(tasks).then(flags => {
+    if (flags.some(Boolean) && CURRENT_VIEW === 'live' && LIVE_SELECTED_ID === reqId) {
+      renderLivePage();
     }
   });
 }
 
-async function renderLivePage() {
+function renderLivePage() {
   if (!LIVE_DATA) return;
   const list = LIVE_DATA.matches || [];
   const inList = list.filter(x => x.state === 'in');
@@ -9929,8 +10016,8 @@ async function renderLivePage() {
     return;
   }
 
-  // Group filtered matches by league in priority order
-  const LG_ORDER = { 'eng.1': 0, 'eng.2': 1, 'por.1': 2, 'bel.1': 3 };
+  // Group filtered matches by league in priority order (all 9 tracked leagues)
+  const LG_ORDER = { 'tur.1': 0, 'eng.1': 1, 'esp.1': 2, 'ger.1': 3, 'fra.1': 4, 'ned.1': 5, 'eng.2': 6, 'por.1': 7, 'bel.1': 8 };
   const byLg = new Map();
   filtered.forEach(m => {
     const k = m.league || 'other';
@@ -10000,16 +10087,12 @@ async function renderLivePage() {
   const m = list.find(x => x.match_id === LIVE_SELECTED_ID) || filtered[0] || list[0];
   const fc = m.forecast;
 
-  // Fetch cached tactical detail (for real absence-filtered Starting XI on stadium) if tracked
-  let det = null;
-  if (m.detail_id) {
-    if (!LIVE_DETAIL_CACHE[m.detail_id]) {
-      try {
-        LIVE_DETAIL_CACHE[m.detail_id] = await fetch('/api/match/' + encodeURIComponent(m.detail_id)).then(r => r.json());
-      } catch (_) {}
-    }
-    det = LIVE_DETAIL_CACHE[m.detail_id] || null;
-  }
+  // Use cached detail & rich stats immediately (ZERO network blocking before pitch render!)
+  const det = (m.detail_id && LIVE_DETAIL_CACHE[m.detail_id]) ? LIVE_DETAIL_CACHE[m.detail_id] : null;
+  const rKey = m.espn_id ? `${m.league}:${m.espn_id}` : '';
+  const richSt = (rKey && LIVE_RICH_STATS[rKey]) ? (LIVE_RICH_STATS[rKey].stats || {}) : {};
+  // Hydrate missing formations / corners / saves asynchronously in background
+  hydrateLiveMatchExtras(m);
 
   const hForm = det ? det.home_tactics.primary_formation : '4-4-2';
   const aForm = det ? det.away_tactics.primary_formation : '4-4-2';
@@ -10056,24 +10139,6 @@ async function renderLivePage() {
     badgeEl.innerHTML = m.state === 'in'
       ? `<span class="live-dot"></span>${L('CANLI', 'LIVE')} ${m.clock}`
       : (m.state === 'post' ? L('Maç Sonucu', 'Full Time') : `${L('Başlama', 'Kickoff')} ${m.kickoff_hhmm}`);
-  }
-
-  // Fetch rich live boxscore stats (corners, saves, pass%, fouls) ONLY for the actively selected live/post match (20s server cache!)
-  let richSt = {};
-  if (m.espn_id && (m.state === 'in' || m.state === 'post')) {
-    const rKey = `${m.league}:${m.espn_id}`;
-    const cachedR = LIVE_RICH_STATS[rKey];
-    if (cachedR && (Date.now() - cachedR.ts) < 15000) {
-      richSt = cachedR.stats || {};
-    } else {
-      try {
-        const rRes = await fetch(`/api/live_detail/${encodeURIComponent(m.league)}/${encodeURIComponent(m.espn_id)}`).then(r => r.json());
-        if (rRes && rRes.ok) {
-          LIVE_RICH_STATS[rKey] = { ts: Date.now(), stats: rRes.stats || {} };
-          richSt = rRes.stats || {};
-        }
-      } catch (_) {}
-    }
   }
 
   const mkLiveProbCard = (dotCls, lbl, val, delta) => `
@@ -10173,10 +10238,6 @@ async function renderLivePage() {
         : L('Henüz gol veya kart yok · Maç canlı takip ediliyor', 'No goals or cards yet · Tracking live')
     }</div>`;
   }
-
-  document.getElementById('live-leg-h').textContent = m.home;
-  document.getElementById('live-leg-a').textContent = m.away;
-  renderLiveTempoChart(m);
 
   // RIGHT PANEL: ALL LIVE MARKETS WITH 5-MIN DIRECTIONAL DELTAS & PRE-MATCH SCORE REF
   const max1x2 = Math.max(fc.p1, fc.px, fc.p2);
