@@ -1144,6 +1144,16 @@ class RenderApp:
                 lam_h, lam_a, minute, period, state, sh, sa, rh, ra, pre_hyb,
                 sot_h=lstats.get("sot_h"), sot_a=lstats.get("sot_a"),
             )
+            if ev and ev["state"] in ("in", "post"):
+                self._tracked_results[m["id"]] = {
+                    "state": ev["state"],
+                    "score_h": ev["score_h"],
+                    "score_a": ev["score_a"],
+                    "clock": ev["clock"],
+                    "p1": fc["p1"],
+                    "px": fc["px"],
+                    "p2": fc["p2"],
+                }
             _attach_5m_deltas(fc, lam_h, lam_a, minute, period, state, sh, sa, rh, ra, pre_hyb, events_l, lstats)
             cards.append({
                 "match_id": m["id"],
@@ -1422,6 +1432,23 @@ class RenderApp:
             "under_v6": {k: round(v * 100, 3) if k == "p_15" else round(v * 100, 2) if k.startswith("p_") else round(v, 2) for k, v in pb_v6.items()},
         }
 
+    def get_auth_config(self) -> dict:
+        sb_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+        sb_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+        wlbl = str(self.bundle.get("week_label") or "Hafta 25")
+        st_matches = [m for m in self.bundle.get("matches", []) if m.get("is_sportoto")]
+        first_ko = min((str(m.get("kickoff_utc") or "")[:10] for m in st_matches if m.get("kickoff_utc")), default="")
+        m_wk = re.search(r"(\d+)\.\s*hafta|hafta\s*(\d+)", wlbl.lower())
+        wk_part = f"hafta_{m_wk.group(1) or m_wk.group(2)}" if m_wk else "hafta"
+        week_key = f"{first_ko}_{wk_part}" if first_ko else wk_part
+        return {
+            "configured": bool(sb_url and sb_key),
+            "supabase_url": sb_url,
+            "supabase_anon_key": sb_key,
+            "week_key": week_key,
+            "week_label": wlbl,
+        }
+
 
 APP = RenderApp()
 
@@ -1456,9 +1483,9 @@ class Handler(BaseHTTPRequestHandler):
         norm_path = path.rstrip("/") or "/"
         is_spa_route = norm_path in (
             "/", "/index.html",
-            "/haftanin-maclari", "/mac-analizi", "/kolon-planlayici", "/canli-mac",
-            "/week", "/matches", "/analiz", "/kolon", "/canli",
-            "/analysis", "/planner", "/live",
+            "/haftanin-maclari", "/mac-analizi", "/kolon-planlayici", "/canli-mac", "/planlarim",
+            "/week", "/matches", "/analiz", "/kolon", "/canli", "/takip", "/profil",
+            "/analysis", "/planner", "/live", "/plans", "/tracker",
         ) or norm_path.startswith("/haftanin-maclari/") or norm_path.startswith("/mac-analizi/")
         if is_spa_route:
             with APP._cache_lock:
@@ -1469,6 +1496,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send_bytes(raw, gz, ctype, cache_ctrl="public, max-age=86400")
         elif path == "/healthz":
             self._json({"status": "ok"})
+        elif path == "/api/auth_config":
+            self._json(APP.get_auth_config())
         elif path == "/api/auto_refresh":
             self._json(APP.trigger_auto_odds_refresh(force=False))
         elif path == "/api/matches":

@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   /* ===== 1. DESIGN TOKENS (ONLY PLACE WHERE HEX / SPACING / RADIUS ARE DEFINED) ===== */
   :root {
@@ -2564,6 +2565,203 @@
     .tf-p b { font-size: var(--t-14); }
     .modal-grid { grid-template-columns: 1fr; }
   }
+
+  /* ===== 9. GOOGLE AUTH GATE, PROFILE MENU & LIVE PLAN TRACKER (/planlarim) ===== */
+  .btn-google {
+    width: 100%; height: 46px; border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: 14.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 1px 3px rgba(20, 32, 27, 0.08);
+    transition: background-color .15s var(--ease), border-color .15s var(--ease), box-shadow .15s var(--ease);
+  }
+  .btn-google:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--ink); box-shadow: 0 2px 8px rgba(20, 32, 27, 0.12); }
+  .btn-google:disabled { opacity: 0.45; cursor: not-allowed; }
+  .gate-err {
+    padding: 8px 12px; border-radius: var(--r-cell); font-size: 12px; font-weight: 600;
+    background: var(--bad-tint); color: var(--bad); border: 1px solid rgba(185, 28, 28, 0.28);
+  }
+
+  /* Header User Profile Pill & Popover */
+  .prof-wrap { position: relative; display: none; align-items: center; }
+  .prof-wrap.show { display: inline-flex; }
+  .prof-btn {
+    height: 32px; padding: 0 10px 0 4px; border-radius: 99px;
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; max-width: 150px;
+    transition: border-color .15s var(--ease), background-color .15s var(--ease);
+  }
+  .prof-btn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+  .prof-av {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    background: var(--ink); color: var(--ink-inverse);
+    font-size: 11px; font-weight: 700; display: grid; place-items: center; overflow: hidden;
+  }
+  .prof-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .prof-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prof-menu {
+    display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 120;
+    width: 276px; background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: 10px; padding: 14px;
+    box-shadow: 0 14px 36px rgba(20, 32, 27, 0.16);
+    flex-direction: column; gap: 10px;
+  }
+  .prof-menu.open { display: flex; }
+  .pm-user { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .pm-user .prof-av { width: 38px; height: 38px; font-size: 14px; }
+  .pm-uinfo { display: flex; flex-direction: column; min-width: 0; }
+  .pm-uinfo b { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pm-uinfo span { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pm-quota {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    font-size: 12px; font-weight: 600; color: var(--ink);
+  }
+  .pm-quota.used { background: var(--good-tint); border-color: rgba(21, 128, 61, 0.3); color: var(--good); }
+
+  /* Save Weekly Plan Button */
+  .btn-save-plan {
+    background: var(--good); border-color: var(--good); color: #FFFFFF;
+  }
+  .btn-save-plan:hover { background: #166534; border-color: #166534; color: #FFFFFF; }
+  .btn-save-plan.saved {
+    background: var(--good-tint); border-color: rgba(21, 128, 61, 0.4); color: var(--good);
+  }
+  .btn-save-plan.saved:hover { background: #DCFCE7; }
+
+  /* LIVE COLUMN TRACKER (/planlarim) */
+  .plans-wrap {
+    max-width: 1280px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: var(--s4);
+  }
+  .plans-top {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .plans-top-l { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .plans-h1 { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+  .plans-sub { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .plans-top-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .plans-sel {
+    height: 34px; padding: 0 10px; border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: 12.5px; font-weight: 600; font-family: inherit;
+  }
+
+  .plans-kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3);
+  }
+  .pkpi {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .pkpi span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .pkpi b { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.15; }
+  .pkpi small { font-size: 11.5px; color: var(--muted); }
+  .pkpi.good { background: var(--good-tint); border-color: rgba(21, 128, 61, 0.35); }
+  .pkpi.good b { color: var(--good); }
+  .pkpi.home { background: var(--home-tint); border-color: rgba(29, 78, 216, 0.28); }
+  .pkpi.home b { color: var(--home); }
+
+  .pblocks-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: var(--s3);
+  }
+  .pblock-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    border-top: 3px solid var(--line-strong);
+  }
+  .pblock-card.st-won { border-top-color: var(--good); background: #F5FBF7; }
+  .pblock-card.st-alive { border-top-color: var(--home); }
+  .pblock-card.st-warn { border-top-color: var(--warn); }
+  .pblock-card.st-dead { border-top-color: var(--bad); background: #FEF8F8; opacity: 0.88; }
+  .pb-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pb-name { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .pb-cols { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .pb-badge {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+    background: var(--surface-subtle); color: var(--ink); border: 1px solid var(--line);
+  }
+  .pb-badge.won { background: var(--good); color: #FFFFFF; border-color: var(--good); }
+  .pb-badge.alive { background: var(--home-tint); color: var(--home); border-color: rgba(29, 78, 216, 0.28); }
+  .pb-badge.warn { background: var(--warn-tint); color: var(--warn); border-color: rgba(161, 98, 7, 0.28); }
+  .pb-badge.dead { background: var(--bad-tint); color: var(--bad); border-color: rgba(185, 28, 28, 0.28); }
+
+  .pb-score-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .pb-hits { font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1; }
+  .pb-hits small { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .pb-meta { font-size: 11.5px; color: var(--muted); text-align: right; }
+
+  .pb-bar {
+    height: 8px; border-radius: 99px; overflow: hidden; display: flex; gap: 1px;
+    background: var(--surface-active);
+  }
+  .pb-seg-ok { background: var(--good); }
+  .pb-seg-live { background: var(--home); }
+  .pb-seg-pre { background: #CBD5E1; }
+  .pb-seg-miss { background: #EF4444; }
+
+  .pb-odds {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+    padding-top: 8px; border-top: 1px solid var(--line); text-align: center;
+  }
+  .pb-o span { display: block; font-size: 10px; color: var(--muted); font-weight: 600; }
+  .pb-o b { font-size: 12.5px; color: var(--ink); font-weight: 700; }
+  .pb-o.hi b { color: var(--good); }
+
+  /* 15-Match Live Matrix Table */
+  .pmatrix-panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+    overflow: hidden;
+  }
+  .pmatrix-scroll { overflow-x: auto; max-width: 100%; }
+  .pmatrix-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .pmatrix-tbl th, .pmatrix-tbl td {
+    padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap;
+  }
+  .pmatrix-tbl thead th {
+    background: var(--surface-subtle); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+  }
+  .pmatrix-tbl th.tl, .pmatrix-tbl td.tl { text-align: left; }
+  .pmatrix-tbl tbody tr:last-child td { border-bottom: none; }
+  .pm-clk {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 4px;
+    font-size: 11px; font-weight: 700; background: var(--surface-subtle); color: var(--muted);
+  }
+  .pm-clk.in { background: var(--good-tint); color: var(--good); border: 1px solid rgba(21, 128, 61, 0.3); }
+  .pm-clk.post { background: var(--surface-active); color: var(--ink); }
+  .pm-pick {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    min-width: 44px; padding: 3px 7px; border-radius: 4px;
+    font-size: 12px; font-weight: 700; border: 1px solid var(--line);
+    background: var(--surface-subtle); color: var(--ink);
+  }
+  .pm-pick.hit { background: #DCFCE7; border-color: var(--good); color: var(--good); }
+  .pm-pick.live-hit { background: var(--home-tint); border-color: var(--home); color: var(--home); }
+  .pm-pick.live-miss { background: var(--warn-tint); border-color: rgba(161, 98, 7, 0.45); color: var(--warn); }
+  .pm-pick.miss { background: var(--bad-tint); border-color: rgba(185, 28, 28, 0.38); color: var(--bad); text-decoration: line-through; }
+
+  .plans-empty {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 40px 24px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    max-width: 560px; margin: 20px auto;
+  }
+  .plans-empty .ms { font-size: 42px; color: var(--home); }
+
+  @media (max-width: 960px) {
+    .prof-name { display: none; }
+    .prof-btn { padding: 0 4px; width: 32px; justify-content: center; }
+    .plans-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+    .pkpi b { font-size: 18px; }
+    .plans-top { padding: 12px; }
+    .pblocks-grid { grid-template-columns: 1fr; }
+    .pmatrix-tbl { font-size: 12px; }
+    .pmatrix-tbl th, .pmatrix-tbl td { padding: 7px 6px; }
+  }
 </style>
 </head>
 <body>
@@ -2622,6 +2820,7 @@
       <button id="nav-cockpit" class="seg-btn" role="tab" onclick="openWeeklyMatches()">Haftanın Maçları</button>
       <button id="nav-sportoto" class="seg-btn" role="tab" onclick="switchView('sportoto')">Kolon Planlayıcı</button>
       <button id="nav-live" class="seg-btn" role="tab" onclick="switchView('live')">Canlı Maç</button>
+      <button id="nav-plans" class="seg-btn" role="tab" onclick="switchView('plans')">Planlarım</button>
     </div>
   </div>
 
@@ -2634,6 +2833,13 @@
       <span class="update-dot"></span>
       <span id="hdr-update-txt">Son güncelleme 15:25</span>
     </button>
+    <div id="hdr-profile-wrap" class="prof-wrap">
+      <button id="hdr-prof-btn" class="prof-btn" onclick="toggleProfileMenu(event)" aria-label="Profil">
+        <span id="hdr-prof-av" class="prof-av">?</span>
+        <span id="hdr-prof-name" class="prof-name">Profil</span>
+      </button>
+      <div id="hdr-prof-menu" class="prof-menu" role="menu"></div>
+    </div>
   </div>
 </header>
 
@@ -2918,6 +3124,7 @@
             <button id="or-bm-fp" class="seg-btn active" onclick="setORBudgetMode('fp', this)">Verimli Nokta</button>
           </div>
           <button id="btn-export-xlsx" class="btn btn-secondary" onclick="exportColumnPlanXLSX()" title="Tüm 15 maç tahminlerini ve A-E bloklarını Excel (.xlsx) dosyası olarak indir"><span class="ms" style="font-size:16px">download</span><span id="btn-export-xlsx-txt">Excel (.xlsx)</span></button>
+          <button id="btn-save-plan" class="btn btn-save-plan" onclick="saveCurrentWeeklyPlan()" title="Bu haftanın planını profiline kaydet ve canlı takip et (haftada 1 hak)"><span class="ms" style="font-size:16px">bookmark_add</span><span id="btn-save-plan-txt">Haftalık Planı Kaydet</span></button>
           <button id="btn-clear-locks" class="btn btn-secondary btn-lock-clear" onclick="clearAllLocks()" style="display:none"><span class="ms" style="font-size:16px">lock_open</span><span id="btn-clear-locks-txt">Kilitleri Temizle</span></button>
           <button id="btn-reset-rec" class="btn btn-secondary" onclick="resetToRecommended()" style="display:none">Öneriye Dön</button>
         </div>
@@ -3117,6 +3324,11 @@
       </aside>
     </div>
   </section>
+
+  <!-- ==================== VIEW 4: PLANLARIM (USER SAVED WEEKLY PLAN & LIVE BLOCK TRACKER) ==================== -->
+  <section id="view-plans" class="view">
+    <div id="plans-root" class="plans-wrap"></div>
+  </section>
 </main>
 
 <footer class="site-footer">
@@ -3209,7 +3421,7 @@
   <button id="toast-undo" class="toast-undo" onclick="undoColumnClose()">Geri Al</button>
 </div>
 
-<!-- MOBILE BOTTOM NAV (4 TABS: HOME, MATCHES, ANALYSIS, COUPON) -->
+<!-- MOBILE BOTTOM NAV (5 TABS: HOME, MATCHES, PLANNER, LIVE, MY PLANS) -->
 <nav class="mob-nav">
   <button id="mnav-home" class="mob-nbtn active" onclick="mobSwitch('home')">
     <span class="ms">home</span><span id="mnav-home-lbl">Ana Sayfa</span>
@@ -3217,14 +3429,14 @@
   <button id="mnav-list" class="mob-nbtn" onclick="mobSwitch('list')">
     <span class="ms">format_list_bulleted</span><span id="mnav-list-lbl">Maçlar</span>
   </button>
-  <button id="mnav-cockpit" class="mob-nbtn" onclick="mobSwitch('cockpit')">
-    <span class="ms">sports_soccer</span><span id="mnav-cockpit-lbl">Analiz</span>
-  </button>
   <button id="mnav-sportoto" class="mob-nbtn" onclick="mobSwitch('sportoto')">
     <span class="ms">grid_view</span><span id="mnav-sportoto-lbl">Planlayıcı</span>
   </button>
   <button id="mnav-live" class="mob-nbtn" onclick="mobSwitch('live')">
     <span class="ms">sensors</span><span id="mnav-live-lbl">Canlı</span>
+  </button>
+  <button id="mnav-plans" class="mob-nbtn" onclick="mobSwitch('plans')">
+    <span class="ms">bookmark_added</span><span id="mnav-plans-lbl">Planlarım</span>
   </button>
 </nav>
 
@@ -3300,6 +3512,9 @@ function setLang(lang) {
   }
   if (TOTO_ROWS.length) renderCouponStudio();
   if (LIVE_DATA) renderLivePage();
+  if (typeof renderProfileHeader === 'function') renderProfileHeader();
+  if (typeof updateSavePlanButtons === 'function') updateSavePlanButtons();
+  if (CURRENT_VIEW === 'plans' && typeof renderPlansView === 'function') renderPlansView();
 }
 
 function applyStaticI18n() {
@@ -3309,13 +3524,14 @@ function applyStaticI18n() {
   setTxt('#nav-cockpit', L('Haftanın Maçları', 'Weekly Matches'));
   setTxt('#nav-sportoto', L('Kolon Planlayıcı', 'Column Planner'));
   setTxt('#nav-live', L('Canlı Maç', 'Live Match'));
+  setTxt('#nav-plans', L('Planlarım', 'My Plans'));
   setTxt('#mnav-home-lbl', L('Ana Sayfa', 'Home'));
   setTxt('#mnav-list-lbl', L('Maçlar', 'Matches'));
-  setTxt('#mnav-cockpit-lbl', L('Analiz', 'Analysis'));
   setTxt('#btn-back-week-txt', L('Haftanın Maçları', 'Weekly Matches'));
   setTxt('#cockpit-rail-title', L('Haftanın Maçları', 'Weekly Matches'));
   setTxt('#mnav-sportoto-lbl', L('Planlayıcı', 'Planner'));
   setTxt('#mnav-live-lbl', L('Canlı', 'Live'));
+  setTxt('#mnav-plans-lbl', L('Planlarım', 'My Plans'));
   setTxt('#live-rail-title', L('Bugünün Maçları', "Today's Matches"));
   setTxt('#live-refresh-lbl', L('Yenile', 'Refresh'));
   setTxt('#live-pitch-title', L('Canlı Saha Görünümü', 'Live Pitch View'));
@@ -3791,7 +4007,8 @@ function openLegalModal() {
     ['4. Consumer Protection & Model Transparency (Law No. 6502)', 'In accordance with consumer protection and model transparency principles, ICTUS Football makes zero misleading or guaranteed-result claims. Historical backtest figures reflect strictly past test performance and do not guarantee future match outcomes.'],
     ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
     ['6. Age Guideline (18+) & Responsible Conduct', 'Content on this site is intended for adult visitors aged 18 and over. If you or someone you know needs support regarding responsible habits, free professional support is available (in Turkey: Yesilay Consultancy Center YEDAM 115; internationally: BeGambleAware / GamCare).'],
-    ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.']
+    ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
+    ['8. Privacy & Personal Data Notice (KVKK / GDPR)', 'When you sign in with Google (Gmail), only your display name, email address, profile avatar and your saved weekly column plans are stored securely via Supabase infrastructure solely to provide your personal profile and live plan tracking. Your data is never sold or shared with third parties, and you may delete your saved plans at any time.']
   ] : [
     ['1. Hizmetin Niteliği (Yalnızca İstatistik ve Veri Analizi)', 'ICTUS Football; yalnızca bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir spor istatistiği platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
     ['2. İstatistiksel Olasılık Modeli Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), skor dağılımları, 5 dakikalık simülasyonlar ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel olasılık modelleri (Elo, çift yönlü PageRank, Markov akış modeli) tarafından otomatik olarak üretilmektedir. Bu çıktılar yalnızca olasılık tahminidir, mutlak gerçeklik veya kesinlik içermez. Sakatlık, kırmızı kart, hakem kararı veya hava koşulları gibi etkenler maç sonuçlarını tamamen değiştirebilir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
@@ -3799,7 +4016,8 @@ function openLegalModal() {
     ['4. 6502 Sayılı Tüketici Kanunu ve Şeffaflık İlkeleri', 'Sitede gerçeğe aykırı, abartılı veya yanıltıcı kesin sonuç ya da kazanç vaadi yer almaz. Paylaşılan geriye dönük test (backtest) oranları yalnızca geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
     ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
     ['6. Yaş Sınırı ve Sorumlu Kullanım', 'Bu platformdaki içerikler 18 yaş ve üzerindeki yetişkin kullanıcılara yöneliktir. Destek ihtiyacı halinde Yeşilay Danışmanlık Merkezi (YEDAM) 115 hattından ücretsiz danışmanlık alınabilir.'],
-    ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.']
+    ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
+    ['8. Kişisel Verilerin Korunması (KVKK Aydınlatma Metni)', 'Google (Gmail) ile giriş yapıldığında yalnızca ad soyad, e-posta adresi, profil fotoğrafı ve haftalık kaydettiğiniz kolon planları, kişisel profilinizi oluşturmak ve canlı takip hizmeti sunmak amacıyla Supabase altyapısında şifreli ve satır düzeyinde erişim korumasıyla (RLS) saklanır. Verileriniz üçüncü kişilerle paylaşılmaz veya satılmaz; kayıtlı planlarınızı dilediğiniz an silebilirsiniz.']
   ];
 
   bodyEl.innerHTML = sections.map(s => `
@@ -3864,6 +4082,7 @@ const VIEW_PATHS = {
   cockpit: '/haftanin-maclari',
   sportoto: '/kolon-planlayici',
   live: '/canli-mac',
+  plans: '/planlarim',
 };
 let CURRENT_VIEW = 'home';
 let COCKPIT_MODE = 'browse'; // 'browse' = horizontal card grid | 'detail' = left rail + analysis
@@ -3879,6 +4098,7 @@ function parseRoute(pathname) {
   if (p === '/mac-analizi' || p === '/analiz' || p === '/analysis') return { view: 'cockpit', mode: 'detail', matchId: null };
   if (p === '/kolon-planlayici' || p === '/kolon' || p === '/planner') return { view: 'sportoto', mode: null, matchId: null };
   if (p === '/canli-mac' || p === '/canli' || p === '/live') return { view: 'live', mode: null, matchId: null };
+  if (p === '/planlarim' || p === '/takip' || p === '/profil' || p === '/plans' || p === '/tracker') return { view: 'plans', mode: null, matchId: null };
   return { view: 'home', mode: null, matchId: null };
 }
 
@@ -3894,6 +4114,7 @@ function updateViewTitle(name) {
       : `${L('Haftanın Maçları', 'Weekly Matches')} · ICTUS Football`,
     sportoto: `${L('Kolon Planlayıcı', 'Column Planner')} · ICTUS Football`,
     live: `${L('Canlı Maç', 'Live Match')} · ICTUS Football`,
+    plans: `${L('Planlarım ve Canlı Takip', 'My Plans & Live Tracker')} · ICTUS Football`,
   };
   document.title = titles[name] || titles.home;
 }
@@ -3946,7 +4167,7 @@ function switchView(name, opts = {}) {
   if (v) v.classList.add('active');
   const nb = document.getElementById('nav-' + valid);
   if (nb) nb.classList.add('active');
-  const mb = document.getElementById('mnav-' + valid);
+  const mb = document.getElementById(valid === 'cockpit' ? 'mnav-list' : ('mnav-' + valid));
   if (mb) mb.classList.add('active');
 
   let targetPath = VIEW_PATHS[valid];
@@ -3966,6 +4187,8 @@ function switchView(name, opts = {}) {
   if (valid !== 'sportoto' && typeof TOUR_ACTIVE !== 'undefined' && TOUR_ACTIVE) endTotoTour(false);
   if (valid === 'live') enterLiveView();
   else stopLivePolling();
+  if (valid === 'plans') enterPlansView();
+  else stopPlansPolling();
   if (doScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -4314,18 +4537,25 @@ function toggleGateCheck(which, val) {
   if (lblTerms) lblTerms.classList.toggle('checked', GATE_CHK_TERMS);
 }
 
-function acceptLegalGate() {
-  if (!(GATE_CHK_AGE && GATE_CHK_TERMS)) return;
+function saveLegalConsent() {
   try {
     localStorage.setItem(LEGAL_CONSENT_KEY, JSON.stringify({
       accepted: true, version: 'v1', ts: new Date().toISOString(), lang: LANG
     }));
   } catch (_) {}
+}
+
+function hideLegalGate() {
   GATE_DECLINED = false;
   document.body.classList.remove('legal-locked');
   const el = document.getElementById('legal-gate');
   if (el) el.classList.remove('show');
-  maybeShowMobAd();
+}
+
+function acceptLegalGate() {
+  if (!(GATE_CHK_AGE && GATE_CHK_TERMS)) return;
+  saveLegalConsent();
+  hideLegalGate();
 }
 
 function declineLegalGate() {
@@ -4373,14 +4603,18 @@ function renderLegalGate(declined = false) {
   const pts = [
     ['analytics', L('Tüm olasılıklar, skor dağılımları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modellerle üretilen bilgilendirme amaçlı analizlerdir; sonuç garantisi vermez.', 'All probabilities, scorelines and column planner outputs are informational estimates generated by statistical models with no guaranteed outcomes.')],
     ['shield', L('Bağımsız spor istatistiği platformudur. Bahis oynatmaz, aracılık etmez, hiçbir kurum veya bahis sitesiyle bağlantılı değildir.', 'Independent sports statistics platform. Does not accept wagers, broker bets, or link to any betting operator.')],
-    ['person_check', L('Platformdaki analizlere dayanarak alınan tüm kararların sorumluluğu kullanıcıya aittir.', 'Users bear full personal responsibility for any decisions made using information on this platform.')]
+    ['person_check', L('Gmail hesabınla giriş yaparak kendi profilini oluşturur, haftada 1 kez kolon planını kaydedip canlı olarak takip edebilirsin.', 'Sign in with Gmail to create your profile, save 1 weekly column plan and track live probabilities block by block.')]
   ];
+  const gIcon = `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.29 14.29A7.18 7.18 0 0 1 4.91 12c0-.79.14-1.56.38-2.29v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1c.94-2.84 3.59-4.95 6.71-4.95z"/></svg>`;
+  const bothOk = Boolean(GATE_CHK_AGE && GATE_CHK_TERMS);
+  const authReady = Boolean(AUTH_CFG && AUTH_CFG.configured && SB_CLIENT);
+  const errBox = AUTH_ERR_MSG ? `<div class="gate-err">${AUTH_ERR_MSG}</div>` : '';
 
   card.innerHTML = `
     ${topBar}
     <div>
-      <h2 id="gate-heading" class="gate-title">${L('Kullanım Koşulları ve Bilgilendirme Onayı', 'Terms of Use & Analytics Notice')}</h2>
-      <p class="gate-sub" style="margin-top:4px">${L('Üyelik gerekmez. Devam etmek için aşağıdaki iki maddeyi onaylamanız yeterlidir.', 'No account required. Please confirm the two statements below to continue.')}</p>
+      <h2 id="gate-heading" class="gate-title">${L('Gmail ile Giriş ve Bilgilendirme Onayı', 'Sign In with Gmail & Analytics Notice')}</h2>
+      <p class="gate-sub" style="margin-top:4px">${L('Platforma erişmek ve kendi profilinle haftalık planlarını canlı takip etmek için aşağıdaki maddeleri onaylayıp Gmail hesabınla giriş yap.', 'Confirm the statements below and sign in with your Gmail account to access your profile and live plan tracker.')}</p>
     </div>
     <div class="gate-points">
       ${pts.map(p => `<div class="gate-pt"><span class="ms">${p[0]}</span><span>${p[1]}</span></div>`).join('')}
@@ -4388,18 +4622,658 @@ function renderLegalGate(declined = false) {
     <div class="gate-checks">
       <label id="gate-lbl-terms" class="gate-chk ${GATE_CHK_TERMS ? 'checked' : ''}">
         <input type="checkbox" ${GATE_CHK_TERMS ? 'checked' : ''} onchange="toggleGateCheck('terms', this.checked)" />
-        <span>${L('İçeriklerin yalnızca istatistiksel olasılık modeli çıktısı olduğunu, sonuç garantisi içermediğini ve ', 'I acknowledge that all content consists solely of statistical model outputs with no guaranteed outcomes, and I accept the ')}<button type="button" class="sf-link" style="padding:0;font-size:inherit" onclick="event.preventDefault();event.stopPropagation();openLegalModal()">${L('Kullanım Koşulları ile Yasal Uyarı', 'Terms of Use & Legal Notice')}</button>${L(' metnini kabul ettiğimi onaylıyorum.', '.')}</span>
+        <span>${L('İçeriklerin yalnızca istatistiksel olasılık modeli çıktısı olduğunu, sonuç garantisi içermediğini; ', 'I acknowledge that all content consists solely of statistical model outputs with no guaranteed outcomes, and accept the ')}<button type="button" class="sf-link" style="padding:0;font-size:inherit" onclick="event.preventDefault();event.stopPropagation();openLegalModal()">${L('Kullanım Koşulları ve KVKK Aydınlatma Metni', 'Terms of Use & Privacy Notice')}</button>${L('ni kabul ettiğimi onaylıyorum.', '.')}</span>
       </label>
       <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''}">
         <input type="checkbox" ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
         <span>${L('18 yaş ve üzeri bir kullanıcı olduğumu beyan ederim.', 'I confirm that I am 18 years of age or older.')}</span>
       </label>
     </div>
-    <div class="gate-actions">
-      <button id="gate-accept-btn" class="btn btn-primary gate-accept" ${!(GATE_CHK_AGE && GATE_CHK_TERMS) ? 'disabled' : ''} onclick="acceptLegalGate()">
-        <span class="ms">check_circle</span><span>${L('Onaylıyorum ve Devam Et', 'Agree & Continue')}</span>
-      </button>
-      <button class="btn btn-secondary gate-decline" onclick="declineLegalGate()">${L('Vazgeç', 'Decline')}</button>
+    ${errBox}
+    <div class="gate-actions" style="flex-direction:column;gap:8px">
+      ${authReady
+        ? `<button id="gate-accept-btn" class="btn-google" ${!bothOk ? 'disabled' : ''} onclick="signInWithGoogle()">
+            ${gIcon}<span>${L('Google (Gmail) ile Giriş Yap', 'Sign in with Google (Gmail)')}</span>
+          </button>`
+        : `<button id="gate-accept-btn" class="btn-google" ${!bothOk ? 'disabled' : ''} onclick="signInLocalDemo()">
+            ${gIcon}<span>${L('Test Profili ile Giriş Yap (Yerel Geliştirme)', 'Sign in with Local Test Profile')}</span>
+          </button>`}
+      <button class="btn btn-secondary gate-decline" style="width:100%" onclick="declineLegalGate()">${L('Vazgeç', 'Decline')}</button>
+    </div>
+  `;
+}
+
+/* ===== SUPABASE GMAIL AUTH, USER PROFILE, WEEKLY 1-SAVE QUOTA & LIVE TRACKER ===== */
+let AUTH_CFG = { configured: false, supabase_url: '', supabase_anon_key: '', week_key: 'week_25', week_label: 'Hafta 25' };
+let SB_CLIENT = null;
+let CURRENT_USER = null; // { id, name, email, avatar, isDemo }
+let AUTH_ERR_MSG = '';
+let SAVED_PLANS = [];
+let ACTIVE_PLAN_ID = null;
+let PLANS_POLL_TIMER = null;
+let PLANS_LAST_REFRESH = '';
+
+function _userFromSession(sbUser) {
+  if (!sbUser) return null;
+  const md = sbUser.user_metadata || {};
+  const email = sbUser.email || md.email || '';
+  const name = md.full_name || md.name || (email ? email.split('@')[0] : 'Kullanıcı');
+  const avatar = md.avatar_url || md.picture || '';
+  return { id: sbUser.id, name, email, avatar, isDemo: false };
+}
+
+function _initialsOf(name) {
+  const parts = String(name || 'U').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return String(parts[0] || 'U').slice(0, 2).toUpperCase();
+}
+
+async function initAuthSystem() {
+  try {
+    AUTH_CFG = await fetch('/api/auth_config').then(r => r.json());
+  } catch (_) {}
+
+  // Pre-tick checkboxes if user already accepted legal terms earlier (returning from Google redirect!)
+  if (hasLegalConsent()) {
+    GATE_CHK_AGE = true;
+    GATE_CHK_TERMS = true;
+  }
+
+  if (AUTH_CFG.configured && window.supabase && typeof window.supabase.createClient === 'function') {
+    SB_CLIENT = window.supabase.createClient(AUTH_CFG.supabase_url, AUTH_CFG.supabase_anon_key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
+    const { data, error } = await SB_CLIENT.auth.getSession();
+    if (error) AUTH_ERR_MSG = error.message || '';
+    if (data && data.session && data.session.user) {
+      CURRENT_USER = _userFromSession(data.session.user);
+      saveLegalConsent();
+      // Clean OAuth hash/query params from URL after successful login
+      if (window.location.hash && window.location.hash.includes('access_token')) {
+        window.history.replaceState({}, '', window.location.pathname || '/');
+      }
+    }
+    SB_CLIENT.auth.onAuthStateChange(async (_evt, session) => {
+      const nextU = session && session.user ? _userFromSession(session.user) : null;
+      const changed = (Boolean(nextU) !== Boolean(CURRENT_USER)) || (nextU && CURRENT_USER && nextU.id !== CURRENT_USER.id);
+      CURRENT_USER = nextU;
+      if (CURRENT_USER) {
+        saveLegalConsent();
+        hideLegalGate();
+        renderProfileHeader();
+        if (changed) await loadSavedPlans();
+      } else {
+        SAVED_PLANS = [];
+        renderProfileHeader();
+        updateSavePlanButtons();
+        showLegalGate(false);
+      }
+    });
+  } else {
+    // Localhost dev fallback ONLY when SUPABASE_URL env var is absent
+    try {
+      const rawDemo = localStorage.getItem('ictus_demo_user');
+      if (rawDemo && hasLegalConsent()) CURRENT_USER = JSON.parse(rawDemo);
+    } catch (_) {}
+  }
+
+  renderProfileHeader();
+  if (CURRENT_USER) {
+    hideLegalGate();
+    await loadSavedPlans();
+  } else {
+    showLegalGate(false);
+  }
+}
+
+async function signInWithGoogle() {
+  if (!(GATE_CHK_AGE && GATE_CHK_TERMS) || !SB_CLIENT) return;
+  AUTH_ERR_MSG = '';
+  saveLegalConsent();
+  const btn = document.getElementById('gate-accept-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = `<span class="ms">hourglass_top</span><span>${L('Google yönlendiriliyor...', 'Redirecting to Google...')}</span>`; }
+  const redirectTo = window.location.origin + (window.location.pathname || '/');
+  const { error } = await SB_CLIENT.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) {
+    AUTH_ERR_MSG = error.message || L('Google girişi başlatılamadı.', 'Failed to start Google sign-in.');
+    renderLegalGate(false);
+  }
+}
+
+function signInLocalDemo() {
+  if (!(GATE_CHK_AGE && GATE_CHK_TERMS)) return;
+  saveLegalConsent();
+  CURRENT_USER = { id: 'demo_local', name: 'Test Kullanıcı', email: 'test@gmail.com', avatar: '', isDemo: true };
+  try { localStorage.setItem('ictus_demo_user', JSON.stringify(CURRENT_USER)); } catch (_) {}
+  hideLegalGate();
+  renderProfileHeader();
+  loadSavedPlans();
+}
+
+async function signOutUser() {
+  closeProfileMenu();
+  if (SB_CLIENT) {
+    try { await SB_CLIENT.auth.signOut(); } catch (_) {}
+  }
+  try { localStorage.removeItem('ictus_demo_user'); } catch (_) {}
+  CURRENT_USER = null;
+  SAVED_PLANS = [];
+  ACTIVE_PLAN_ID = null;
+  renderProfileHeader();
+  updateSavePlanButtons();
+  showLegalGate(false);
+}
+
+function hasCurrentWeekPlan() {
+  const wk = AUTH_CFG.week_key || 'week_25';
+  return SAVED_PLANS.find(p => p.week_key === wk) || null;
+}
+
+function renderProfileHeader() {
+  const wrap = document.getElementById('hdr-profile-wrap');
+  const avEl = document.getElementById('hdr-prof-av');
+  const nmEl = document.getElementById('hdr-prof-name');
+  const menuEl = document.getElementById('hdr-prof-menu');
+  if (!wrap || !avEl || !nmEl || !menuEl) return;
+  if (!CURRENT_USER) {
+    wrap.classList.remove('show');
+    menuEl.classList.remove('open');
+    return;
+  }
+  wrap.classList.add('show');
+  const ini = _initialsOf(CURRENT_USER.name);
+  const avHtml = CURRENT_USER.avatar ? `<img src="${CURRENT_USER.avatar}" alt="${CURRENT_USER.name}" referrerpolicy="no-referrer" />` : ini;
+  avEl.innerHTML = avHtml;
+  nmEl.textContent = CURRENT_USER.name.split(/\s+/)[0] || CURRENT_USER.name;
+
+  const wkPlan = hasCurrentWeekPlan();
+  menuEl.innerHTML = `
+    <div class="pm-user">
+      <span class="prof-av">${avHtml}</span>
+      <div class="pm-uinfo">
+        <b>${CURRENT_USER.name}</b>
+        <span>${CURRENT_USER.email}</span>
+      </div>
+    </div>
+    <div class="pm-quota ${wkPlan ? 'used' : ''}">
+      <span>${L('Haftalık Kayıt Hakkı', 'Weekly Save Quota')}</span>
+      <b>${wkPlan ? L('Kaydedildi ✓', 'Saved ✓') : L('1 / 1 Hazır', '1 / 1 Ready')}</b>
+    </div>
+    <button class="btn btn-primary btn-sm" style="width:100%" onclick="closeProfileMenu();switchView('plans')">
+      <span class="ms" style="font-size:16px">bookmark_added</span> ${L('Planlarım ve Canlı Takip', 'My Plans & Live Tracker')}
+    </button>
+    <button class="btn btn-secondary btn-sm" style="width:100%" onclick="signOutUser()">
+      <span class="ms" style="font-size:16px">logout</span> ${L('Çıkış Yap', 'Sign Out')}
+    </button>
+  `;
+}
+
+function toggleProfileMenu(e) {
+  if (e) e.stopPropagation();
+  const m = document.getElementById('hdr-prof-menu');
+  if (m) m.classList.toggle('open');
+}
+function closeProfileMenu() {
+  const m = document.getElementById('hdr-prof-menu');
+  if (m) m.classList.remove('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#hdr-profile-wrap')) closeProfileMenu();
+});
+
+async function loadSavedPlans() {
+  if (!CURRENT_USER) { SAVED_PLANS = []; updateSavePlanButtons(); return; }
+  if (SB_CLIENT && !CURRENT_USER.isDemo) {
+    try {
+      const { data, error } = await SB_CLIENT
+        .from('saved_plans')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!error && Array.isArray(data)) SAVED_PLANS = data;
+    } catch (_) {}
+  } else {
+    try {
+      SAVED_PLANS = JSON.parse(localStorage.getItem('ictus_demo_plans') || '[]');
+    } catch (_) { SAVED_PLANS = []; }
+  }
+  if (!ACTIVE_PLAN_ID && SAVED_PLANS.length) ACTIVE_PLAN_ID = SAVED_PLANS[0].id;
+  renderProfileHeader();
+  updateSavePlanButtons();
+  if (CURRENT_VIEW === 'plans') renderPlansView();
+}
+
+function updateSavePlanButtons() {
+  const wkPlan = hasCurrentWeekPlan();
+  const btn = document.getElementById('btn-save-plan');
+  const txt = document.getElementById('btn-save-plan-txt');
+  if (btn && txt) {
+    btn.classList.toggle('saved', Boolean(wkPlan));
+    txt.textContent = wkPlan
+      ? L('Bu Hafta Kaydedildi ✓ · Takibe Git', 'Saved This Week ✓ · Track')
+      : L('Haftalık Planı Kaydet (1/1)', 'Save Weekly Plan (1/1)');
+  }
+  const mBtn = document.getElementById('mob-save-plan-btn');
+  if (mBtn) {
+    mBtn.classList.toggle('saved', Boolean(wkPlan));
+    mBtn.innerHTML = wkPlan
+      ? `<span class="ms" style="font-size:15px">bookmark_added</span> ${L('Takibe Git', 'Track')}`
+      : `<span class="ms" style="font-size:15px">bookmark_add</span> ${L('Kaydet (1/1)', 'Save (1/1)')}`;
+  }
+}
+
+async function saveCurrentWeeklyPlan() {
+  if (!CURRENT_USER) { showLegalGate(false); return; }
+  const existing = hasCurrentWeekPlan();
+  if (existing) {
+    ACTIVE_PLAN_ID = existing.id;
+    switchView('plans');
+    return;
+  }
+  const stats = evaluatePortfolioArray(USER_TICKETS);
+  if (!stats || stats.activeCount === 0 || stats.incompleteCols > 0) {
+    showSimpleToast(L('Önce tüm aktif bloklardaki 15 maçı tamamla', 'Complete all 15 picks in active blocks first'));
+    return;
+  }
+  const usedCols = colsFromTL(stats.usedTL);
+  const wkKey = AUTH_CFG.week_key || 'week_25';
+  const wkLbl = AUTH_CFG.week_label || 'Hafta 25';
+  const rowPayload = {
+    user_id: CURRENT_USER.id,
+    week_key: wkKey,
+    week_label: wkLbl,
+    plan_name: `${wkLbl} · ${fmtInt(usedCols)} ${L('Kolon', 'Cols')} · ${MODE_LABELS[OR_MODE]}`,
+    total_cols: usedCols,
+    strategy_mode: OR_MODE,
+    blocks_json: {
+      tickets: USER_TICKETS.map(t => t ? t.slice() : null),
+      block_locks: BLOCK_USE_LOCKS.slice(),
+    },
+    matches_json: TOTO_ROWS.map(r => ({
+      id: `st_${String(r.no).padStart(2, '0')}`,
+      no: r.no,
+      home: r.home,
+      away: r.away,
+      lg: r.lg,
+      hyb: r.hyb.map(x => Number(x.toFixed(1))),
+    })),
+  };
+
+  const btn = document.getElementById('btn-save-plan');
+  if (btn) btn.disabled = true;
+  try {
+    if (SB_CLIENT && !CURRENT_USER.isDemo) {
+      const { data, error } = await SB_CLIENT
+        .from('saved_plans')
+        .insert(rowPayload)
+        .select()
+        .single();
+      if (error) {
+        if (error.code === '23505') {
+          showSimpleToast(L('Bu hafta için 1 kayıt hakkını zaten kullandın', 'You already used your 1 save for this week'));
+          await loadSavedPlans();
+        } else {
+          showSimpleToast(L('Kayıt hatası: ', 'Save error: ') + (error.message || ''));
+        }
+        return;
+      }
+      SAVED_PLANS.unshift(data);
+      ACTIVE_PLAN_ID = data.id;
+    } else {
+      const localItem = { ...rowPayload, id: 'loc_' + Date.now(), created_at: new Date().toISOString() };
+      SAVED_PLANS.unshift(localItem);
+      ACTIVE_PLAN_ID = localItem.id;
+      try { localStorage.setItem('ictus_demo_plans', JSON.stringify(SAVED_PLANS)); } catch (_) {}
+    }
+    renderProfileHeader();
+    updateSavePlanButtons();
+    showSimpleToast(L('Haftalık planın kaydedildi! Planlarım sekmesine geçiliyor...', 'Weekly plan saved! Opening live tracker...'));
+    setTimeout(() => switchView('plans'), 450);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function deleteSavedPlan(planId) {
+  if (!planId || !CURRENT_USER) return;
+  if (!window.confirm(L('Bu haftanın kayıtlı planını silmek istiyor musun? Sildikten sonra bu hafta için yeniden 1 plan kaydedebilirsin.', 'Delete this saved weekly plan? Once deleted, you can save a new plan for this week.'))) return;
+  if (SB_CLIENT && !CURRENT_USER.isDemo) {
+    const { error } = await SB_CLIENT.from('saved_plans').delete().eq('id', planId);
+    if (error) { showSimpleToast(error.message || 'Hata'); return; }
+  }
+  SAVED_PLANS = SAVED_PLANS.filter(p => p.id !== planId);
+  if (CURRENT_USER.isDemo) {
+    try { localStorage.setItem('ictus_demo_plans', JSON.stringify(SAVED_PLANS)); } catch (_) {}
+  }
+  ACTIVE_PLAN_ID = SAVED_PLANS.length ? SAVED_PLANS[0].id : null;
+  renderProfileHeader();
+  updateSavePlanButtons();
+  renderPlansView();
+  showSimpleToast(L('Plan silindi', 'Plan deleted'));
+}
+
+/* ===== LIVE COLUMN TRACKER ENGINE (/planlarim · 10s AUTO-REFRESH + EXACT POISSON-BINOMIAL DP) ===== */
+function enterPlansView() {
+  renderPlansView();
+  refreshPlansLive(false);
+  stopPlansPolling();
+  PLANS_POLL_TIMER = setInterval(() => {
+    if (CURRENT_VIEW === 'plans' && !document.hidden) refreshPlansLive(false);
+  }, 10000);
+}
+
+function stopPlansPolling() {
+  if (PLANS_POLL_TIMER) { clearInterval(PLANS_POLL_TIMER); PLANS_POLL_TIMER = null; }
+}
+
+async function refreshPlansLive(force = false) {
+  try {
+    const lr = await fetch('/api/live_matches' + (force ? '?force=1' : '')).then(r => r.json());
+    if (lr && lr.results_map) {
+      MATCH_RESULTS = lr.results_map;
+      PLANS_LAST_REFRESH = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      renderMatchList();
+      if (CURRENT_VIEW === 'plans') renderPlansView();
+    }
+  } catch (_) {}
+}
+
+function exactBlockLiveDP(hitProbs) {
+  // Exact 15-step Poisson-Binomial DP (<0.05ms) -> returns {p12, p13, p14, p15} in [0..100]
+  let dp = new Float64Array(16);
+  dp[0] = 1.0;
+  for (let j = 0; j < hitProbs.length; j++) {
+    const q = Math.max(0, Math.min(1, hitProbs[j]));
+    const ndp = new Float64Array(16);
+    for (let h = 0; h <= j; h++) {
+      ndp[h] += dp[h] * (1.0 - q);
+      ndp[h + 1] += dp[h] * q;
+    }
+    dp = ndp;
+  }
+  const p15 = dp[15] * 100;
+  const p14 = (dp[14] + dp[15]) * 100;
+  const p13 = (dp[13] + dp[14] + dp[15]) * 100;
+  const p12 = (dp[12] + dp[13] + dp[14] + dp[15]) * 100;
+  return { p12, p13, p14, p15 };
+}
+
+function evaluateSavedPlanLive(plan) {
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+  const matches = Array.isArray(plan.matches_json) ? plan.matches_json : [];
+  const rawTickets = (plan.blocks_json && Array.isArray(plan.blocks_json.tickets)) ? plan.blocks_json.tickets : [];
+
+  // Build live match state array (15 matches)
+  let cntPost = 0, cntIn = 0, cntPre = 0;
+  const mStates = matches.map(m => {
+    const live = MATCH_RESULTS[m.id] || null;
+    const st = live ? live.state : 'pre';
+    if (st === 'post') cntPost++;
+    else if (st === 'in') cntIn++;
+    else cntPre++;
+    const sh = live ? Number(live.score_h || 0) : 0;
+    const sa = live ? Number(live.score_a || 0) : 0;
+    const curBit = sh > sa ? 1 : (sh === sa ? 2 : 4);
+    let probs = [Number(m.hyb?.[0] || 33.3), Number(m.hyb?.[1] || 33.4), Number(m.hyb?.[2] || 33.3)];
+    if (st === 'post') {
+      probs = curBit === 1 ? [100, 0, 0] : (curBit === 2 ? [0, 100, 0] : [0, 0, 100]);
+    } else if (st === 'in' && live && live.p1 != null) {
+      probs = [Number(live.p1), Number(live.px), Number(live.p2)];
+    }
+    const s = Math.max(0.01, probs[0] + probs[1] + probs[2]);
+    const pNorm = [probs[0] / s, probs[1] / s, probs[2] / s];
+    return {
+      ...m, state: st, score_h: sh, score_a: sa,
+      clock: live ? (live.clock || (st === 'post' ? 'MS' : '')) : '',
+      curBit, pNorm, probs,
+    };
+  });
+
+  // Evaluate each active block individually with exact Poisson-Binomial DP
+  const blocks = [];
+  rawTickets.forEach((pk, cIdx) => {
+    if (!pk || pk.length < 15) return;
+    let confirmedHits = 0, confirmedMisses = 0, liveHits = 0, liveMisses = 0, preCnt = 0;
+    const qArr = [];
+    const cols = ticketCostCols(pk);
+    mStates.forEach((ms, j) => {
+      const mask = Number(pk[j] || 0);
+      const isHitNow = (mask & ms.curBit) !== 0;
+      if (ms.state === 'post') {
+        if (isHitNow) confirmedHits++; else confirmedMisses++;
+        qArr.push(isHitNow ? 1.0 : 0.0);
+      } else if (ms.state === 'in') {
+        if (isHitNow) liveHits++; else liveMisses++;
+        const q = ((mask & 1) ? ms.pNorm[0] : 0) + ((mask & 2) ? ms.pNorm[1] : 0) + ((mask & 4) ? ms.pNorm[2] : 0);
+        qArr.push(q);
+      } else {
+        preCnt++;
+        const q = ((mask & 1) ? ms.pNorm[0] : 0) + ((mask & 2) ? ms.pNorm[1] : 0) + ((mask & 4) ? ms.pNorm[2] : 0);
+        qArr.push(q);
+      }
+    });
+    const currentHits = confirmedHits + liveHits;
+    const maxPossible = 15 - confirmedMisses;
+    const dp = exactBlockLiveDP(qArr);
+
+    let statusKey = 'alive';
+    let statusLbl = L('12+ Hedefinde', '12+ Alive');
+    if (confirmedHits === 15) {
+      statusKey = 'won'; statusLbl = L('15/15 Tam İsabet ✓', '15/15 Perfect ✓');
+    } else if (confirmedHits >= 12) {
+      statusKey = 'won'; statusLbl = L(`${confirmedHits}/15 Garantilendi ✓`, `${confirmedHits}/15 Secured ✓`);
+    } else if (maxPossible < 12) {
+      statusKey = 'dead'; statusLbl = L(`Elendi (Maks ${maxPossible})`, `Eliminated (Max ${maxPossible})`);
+    } else if (currentHits + preCnt < 12) {
+      statusKey = 'warn'; statusLbl = L('Geri Dönüş Gerekiyor', 'Needs Comeback');
+    } else if (cntIn > 0) {
+      statusKey = 'alive'; statusLbl = L('Canlı · 12+ Hedefinde', 'Live · On Track');
+    }
+
+    blocks.push({
+      slot: cIdx, letter: letters[cIdx], cols: Math.max(1, cols), picks: pk,
+      confirmedHits, confirmedMisses, liveHits, liveMisses, preCnt,
+      currentHits, maxPossible, dp, statusKey, statusLbl,
+    });
+  });
+
+  // Live Union Portfolio Odds across all active blocks (3,000 deterministic seeded draws, <2ms!)
+  const N = 3000;
+  let u12 = 0, u13 = 0, u14 = 0, u15 = 0;
+  if (blocks.length > 0) {
+    let seed = 281903;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const bCount = blocks.length;
+    for (let s = 0; s < N; s++) {
+      let bestH = 0;
+      const drawBits = new Uint8Array(15);
+      for (let j = 0; j < 15; j++) {
+        const ms = mStates[j];
+        if (ms.state === 'post') { drawBits[j] = ms.curBit; continue; }
+        const r = rnd();
+        drawBits[j] = r < ms.pNorm[0] ? 1 : (r < ms.pNorm[0] + ms.pNorm[1] ? 2 : 4);
+      }
+      for (let b = 0; b < bCount; b++) {
+        const pk = blocks[b].picks;
+        let h = 0;
+        for (let j = 0; j < 15; j++) if (pk[j] & drawBits[j]) h++;
+        if (h > bestH) bestH = h;
+      }
+      if (bestH >= 12) { u12++; if (bestH >= 13) { u13++; if (bestH >= 14) { u14++; if (bestH === 15) u15++; } } }
+    }
+  }
+  const unionOdds = {
+    p12: (u12 / N) * 100, p13: (u13 / N) * 100, p14: (u14 / N) * 100, p15: (u15 / N) * 100,
+  };
+  // Exact shortcut if every match is finished
+  if (cntPost === 15 && blocks.length) {
+    const maxFin = Math.max(...blocks.map(b => b.confirmedHits));
+    unionOdds.p12 = maxFin >= 12 ? 100 : 0;
+    unionOdds.p13 = maxFin >= 13 ? 100 : 0;
+    unionOdds.p14 = maxFin >= 14 ? 100 : 0;
+    unionOdds.p15 = maxFin === 15 ? 100 : 0;
+  }
+
+  return { mStates, blocks, unionOdds, cntPost, cntIn, cntPre };
+}
+
+function selectActiveSavedPlan(id) {
+  ACTIVE_PLAN_ID = id;
+  renderPlansView();
+}
+
+function renderPlansView() {
+  const root = document.getElementById('plans-root');
+  if (!root) return;
+  if (!CURRENT_USER) {
+    root.innerHTML = `<div class="plans-empty"><span class="ms">account_circle</span><h3>${L('Giriş Gerekli', 'Sign In Required')}</h3><button class="btn btn-primary" onclick="showLegalGate(false)">${L('Gmail ile Giriş Yap', 'Sign in with Gmail')}</button></div>`;
+    return;
+  }
+  if (!SAVED_PLANS.length) {
+    root.innerHTML = `
+      <div class="plans-empty">
+        <span class="ms">bookmark_add</span>
+        <h2 style="font-size:20px;color:var(--ink)">${L('Henüz Kayıtlı Planın Yok', 'No Saved Plan Yet')}</h2>
+        <p style="font-size:13.5px;color:var(--muted);line-height:1.5">
+          ${L(`${CURRENT_USER.name}, bu hafta için 1/1 kaydetme hakkın hazır. Kolon Planlayıcı'da A-E bloklarını oluşturup "Haftalık Planı Kaydet" dediğinde her bloğun canlı kaç bildiğini ve 12+ olasılığını buradan anlık takip edebilirsin.`, `${CURRENT_USER.name}, your 1/1 weekly save slot is ready. Build your A-E blocks in the Column Planner and click Save Weekly Plan to track live hit counts and probabilities here.`)}
+        </p>
+        <button class="btn btn-primary" onclick="switchView('sportoto')"><span class="ms">grid_view</span> ${L('Kolon Planlayıcıya Git', 'Go to Column Planner')}</button>
+      </div>`;
+    return;
+  }
+
+  const plan = SAVED_PLANS.find(p => p.id === ACTIVE_PLAN_ID) || SAVED_PLANS[0];
+  ACTIVE_PLAN_ID = plan.id;
+  const ev = evaluateSavedPlanLive(plan);
+  const bestBlock = ev.blocks.slice().sort((a, b) => (b.currentHits - a.currentHits) || (b.dp.p12 - a.dp.p12))[0];
+  const aliveCnt = ev.blocks.filter(b => b.statusKey !== 'dead').length;
+  const wonCnt = ev.blocks.filter(b => b.statusKey === 'won').length;
+
+  root.innerHTML = `
+    <div class="plans-top">
+      <div class="plans-top-l">
+        <div class="plans-h1">${plan.plan_name}</div>
+        <div class="plans-sub">
+          <span><strong>${CURRENT_USER.name}</strong> (${CURRENT_USER.email})</span>
+          <span>·</span>
+          <span class="live-pill" style="padding:2px 8px;font-size:11px"><span class="update-dot"></span>${ev.cntIn > 0 ? L(`${ev.cntIn} Maç Canlı · 10 sn`, `${ev.cntIn} Live · 10s`) : L('Canlı Takip Hazır · 10 sn', 'Live Tracker · 10s')}</span>
+          ${PLANS_LAST_REFRESH ? `<span>${L('Son:', 'Updated:')} ${PLANS_LAST_REFRESH}</span>` : ''}
+        </div>
+      </div>
+      <div class="plans-top-r">
+        ${SAVED_PLANS.length > 1 ? `
+          <select class="plans-sel" onchange="selectActiveSavedPlan(this.value)" aria-label="${L('Hafta seç', 'Select week')}">
+            ${SAVED_PLANS.map(p => `<option value="${p.id}" ${p.id === plan.id ? 'selected' : ''}>${p.week_label} (${fmtInt(p.total_cols)} ${L('kolon', 'cols')})</option>`).join('')}
+          </select>` : ''}
+        <button class="btn btn-secondary btn-sm" onclick="refreshPlansLive(true)"><span class="ms" style="font-size:15px">refresh</span> ${L('Yenile', 'Refresh')}</button>
+        <button class="btn btn-secondary btn-sm" style="color:var(--bad)" onclick="deleteSavedPlan('${plan.id}')"><span class="ms" style="font-size:15px">delete</span> ${L('Sil', 'Delete')}</button>
+      </div>
+    </div>
+
+    <div class="plans-kpis">
+      <div class="pkpi ${wonCnt > 0 ? 'good' : 'home'}">
+        <span>${L('En İyi Blok (Anlık)', 'Best Block Right Now')}</span>
+        <b>${bestBlock ? `${bestBlock.letter} · ${bestBlock.currentHits}/15` : '-'}</b>
+        <small>${bestBlock ? `${bestBlock.confirmedHits} ${L('bitti', 'FT')} + ${bestBlock.liveHits} ${L('canlı', 'live')} · ${L('Maks', 'Max')} ${bestBlock.maxPossible}` : ''}</small>
+      </div>
+      <div class="pkpi ${ev.unionOdds.p12 >= 50 ? 'good' : ''}">
+        <span>${L('Canlı 12+ İhtimali (Tüm Bloklar)', 'Live 12+ Odds (All Blocks)')}</span>
+        <b>${fmtPct(ev.unionOdds.p12, 1)}</b>
+        <small>${aliveCnt}/${ev.blocks.length} ${L('blok yarışta', 'blocks alive')}</small>
+      </div>
+      <div class="pkpi">
+        <span>${L('Canlı 13+ / 14+ / 15', 'Live 13+ / 14+ / 15')}</span>
+        <b>${fmtPct(ev.unionOdds.p13, 1)}</b>
+        <small>14+: ${fmtPct(ev.unionOdds.p14, 2)} · 15: ${fmtPct(ev.unionOdds.p15, 3)}</small>
+      </div>
+      <div class="pkpi">
+        <span>${L('Program Durumu', 'Schedule Progress')}</span>
+        <b>${ev.cntPost}/15 ${L('Bitti', 'FT')}</b>
+        <small>${ev.cntIn} ${L('canlı', 'live')} · ${ev.cntPre} ${L('bekliyor', 'upcoming')}</small>
+      </div>
+    </div>
+
+    <div class="pblocks-grid">
+      ${ev.blocks.map(b => {
+        const wOk = (b.confirmedHits / 15) * 100;
+        const wLv = (b.liveHits / 15) * 100;
+        const wPr = ((b.preCnt + b.liveMisses) / 15) * 100;
+        const wMs = (b.confirmedMisses / 15) * 100;
+        return `
+          <div class="pblock-card st-${b.statusKey}">
+            <div class="pb-hd">
+              <div>
+                <div class="pb-name">${L(`${b.letter} Bloğu`, `Block ${b.letter}`)}</div>
+                <div class="pb-cols">${fmtCols(b.cols)}</div>
+              </div>
+              <span class="pb-badge ${b.statusKey}">${b.statusLbl}</span>
+            </div>
+            <div class="pb-score-row">
+              <div class="pb-hits">${b.currentHits}<small> / 15</small></div>
+              <div class="pb-meta">
+                <div>${b.confirmedHits} ${L('kesin', 'FT')} · ${b.liveHits} ${L('canlı', 'live')} · ${b.confirmedMisses} ${L('yattı', 'miss')}</div>
+                <div>${L('Maks olası:', 'Max possible:')} <strong>${b.maxPossible}/15</strong></div>
+              </div>
+            </div>
+            <div class="pb-bar" title="${L('Yeşil: Kesin tuttu | Mavi: Canlı önde | Gri: Kalan | Kırmızı: Yattı', 'Green: Won | Blue: Live Winning | Grey: Remaining | Red: Missed')}">
+              ${wOk > 0 ? `<div class="pb-seg-ok" style="width:${wOk.toFixed(1)}%"></div>` : ''}
+              ${wLv > 0 ? `<div class="pb-seg-live" style="width:${wLv.toFixed(1)}%"></div>` : ''}
+              ${wPr > 0 ? `<div class="pb-seg-pre" style="width:${wPr.toFixed(1)}%"></div>` : ''}
+              ${wMs > 0 ? `<div class="pb-seg-miss" style="width:${wMs.toFixed(1)}%"></div>` : ''}
+            </div>
+            <div class="pb-odds">
+              <div class="pb-o ${b.dp.p12 >= 50 ? 'hi' : ''}"><span>12+</span><b>${fmtPct(b.dp.p12, 1)}</b></div>
+              <div class="pb-o"><span>13+</span><b>${fmtPct(b.dp.p13, 1)}</b></div>
+              <div class="pb-o"><span>14+</span><b>${fmtPct(b.dp.p14, 2)}</b></div>
+              <div class="pb-o"><span>15/15</span><b>${fmtPct(b.dp.p15, 2)}</b></div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+
+    <div class="pmatrix-panel">
+      <div class="panel-hd">
+        <span class="panel-title">${L('15 Maçlık Canlı Kolon Takibi', '15-Match Live Block Matrix')}</span>
+        <span class="rsec-sub">${L('Yeşil: Tuttu · Mavi: Canlıda Önde · Sarı: Geride · Kırmızı: Yattı', 'Green: Won · Blue: Live Hit · Amber: Behind · Red: Missed')}</span>
+      </div>
+      <div class="pmatrix-scroll">
+        <table class="pmatrix-tbl">
+          <thead>
+            <tr>
+              <th style="width:30px">#</th>
+              <th class="tl">${L('Karşılaşma', 'Match')}</th>
+              <th>${L('Durum / Skor', 'Live / Score')}</th>
+              <th>${L('Canlı 1·X·2', 'Live 1·X·2')}</th>
+              ${ev.blocks.map(b => `<th>${b.letter} (${b.currentHits}/15)</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${ev.mStates.map((ms, j) => {
+              const clkTxt = ms.state === 'post'
+                ? `${ms.score_h}–${ms.score_a} MS`
+                : (ms.state === 'in' ? `● ${ms.clock || ''} ${ms.score_h}–${ms.score_a}` : L('Başlamadı', 'Pre'));
+              return `<tr>
+                <td class="rsec-sub">${ms.no}</td>
+                <td class="tl"><strong>${ms.home} – ${ms.away}</strong> <span class="rsec-sub">${ms.lg}</span></td>
+                <td><span class="pm-clk ${ms.state}">${clkTxt}</span></td>
+                <td class="rsec-sub">${Math.round(ms.probs[0])} / ${Math.round(ms.probs[1])} / ${Math.round(ms.probs[2])}</td>
+                ${ev.blocks.map(b => {
+                  const mask = Number(b.picks[j] || 0);
+                  const txt = maskToPickStr(mask);
+                  const hit = (mask & ms.curBit) !== 0;
+                  let cls = '';
+                  if (ms.state === 'post') cls = hit ? 'hit' : 'miss';
+                  else if (ms.state === 'in') cls = hit ? 'live-hit' : 'live-miss';
+                  const ico = ms.state === 'post' ? (hit ? ' ✓' : ' ✗') : '';
+                  return `<td><span class="pm-pick ${cls}">${txt}${ico}</span></td>`;
+                }).join('')}
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }
@@ -4421,8 +5295,7 @@ async function init() {
     vcInit.classList.toggle('mode-detail', COCKPIT_MODE === 'detail');
   }
   switchView(initRt.view, { push: false, scroll: false });
-  const needsGate = !hasLegalConsent();
-  if (needsGate) showLegalGate(false);
+  await initAuthSystem();
   try {
     const [mRes, ovRes] = await Promise.all([
       fetch('/api/matches').then(r => r.json()),
@@ -4438,11 +5311,14 @@ async function init() {
     if (startId) await selectMatch(startId, false, false);
     if (initRt.view === 'cockpit' && initRt.mode === 'detail') updateViewTitle('cockpit');
     await runTotoOpt();
-    // Non-blocking fetch of finished match results to color-code the Match Analysis rail
+    updateSavePlanButtons();
+    // Non-blocking fetch of live/finished match results to power Match Analysis rail & Live Plan Tracker
     fetch('/api/live_matches').then(r => r.json()).then(lr => {
       if (lr && lr.results_map) {
         MATCH_RESULTS = lr.results_map;
+        PLANS_LAST_REFRESH = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         renderMatchList();
+        if (CURRENT_VIEW === 'plans') renderPlansView();
       }
     }).catch(() => {});
   } catch (err) {
@@ -6914,6 +7790,7 @@ function renderCouponStudio() {
     <strong>${L(`${actLtr} Bloğu`, `Block ${actLtr}`)} · ${actCostStr}</strong>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button id="mob-block-lock-btn" class="btn btn-secondary btn-sm ${actLocked ? 'btn-lock-clear' : ''}" onclick="toggleBlockLock(${MOB_ACTIVE_COL})" title="${L('Bu bloğa kilitli tahminlerini uygula veya serbest bırak', 'Toggle your locked picks on this block')}"><span class="ms" style="font-size:15px">${actLocked ? 'lock' : 'lock_open'}</span> ${actLocked ? L('Kilit Dahil', 'Locked') : L('Serbest', 'Free')}</button>
+      <button id="mob-save-plan-btn" class="btn btn-save-plan btn-sm ${hasCurrentWeekPlan() ? 'saved' : ''}" onclick="saveCurrentWeeklyPlan()"><span class="ms" style="font-size:15px">${hasCurrentWeekPlan() ? 'bookmark_added' : 'bookmark_add'}</span> ${hasCurrentWeekPlan() ? L('Takibe Git', 'Track') : L('Kaydet (1/1)', 'Save (1/1)')}</button>
       ${actPk ? `<button id="mob-block-copy-btn" class="btn btn-secondary btn-sm" onclick="copyBlockText(${MOB_ACTIVE_COL})"><span class="ms" style="font-size:15px">content_copy</span> ${L('Kopyala', 'Copy')}</button>` : ''}
       <button class="btn btn-secondary btn-sm" onclick="exportColumnPlanXLSX()"><span class="ms" style="font-size:15px">download</span> Excel</button>
       ${lockStats.lockedCount > 0 ? `<button class="btn btn-secondary btn-sm btn-lock-clear" onclick="clearAllLocks()">${L(`Kilitleri Aç (${lockStats.lockedCount})`, `Clear Locks (${lockStats.lockedCount})`)}</button>` : ''}
