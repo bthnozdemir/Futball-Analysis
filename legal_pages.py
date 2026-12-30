@@ -1,0 +1,463 @@
+"""Server-rendered SEO & Google AdSense compliant Legal, Trust & Methodology pages for ICTUS Football."""
+
+from __future__ import annotations
+
+import html
+from datetime import datetime, timezone
+
+SITE_NAME = "ICTUS Football"
+CONTACT_EMAIL = "bthnson@gmail.com"
+
+
+def _page_shell(
+    slug: str,
+    title: str,
+    description: str,
+    eyebrow: str,
+    h1: str,
+    lead: str,
+    body_html: str,
+    base_url: str,
+) -> bytes:
+    canon = f"{base_url.rstrip('/')}{slug}"
+    esc_title = html.escape(title)
+    esc_desc = html.escape(description)
+    esc_h1 = html.escape(h1)
+    esc_lead = html.escape(lead)
+    esc_eye = html.escape(eyebrow)
+    today_str = datetime.now(timezone.utc).strftime("%d.%m.%Y")
+
+    def _nav_cls(p: str) -> str:
+        return "nav-a active" if p == slug else "nav-a"
+
+    doc = f"""<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{esc_title} · {SITE_NAME}</title>
+<meta name="description" content="{esc_desc}" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="{html.escape(canon)}" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="{esc_title} · {SITE_NAME}" />
+<meta property="og:description" content="{esc_desc}" />
+<meta property="og:url" content="{html.escape(canon)}" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<meta name="theme-color" content="#14201B" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {{
+    --bg: #F3F5F4; --surface: #FFFFFF; --subtle: #F7F9F8;
+    --ink: #14201B; --muted: #5C6862; --line: #DDE3E0; --line-strong: #BFC9C4;
+    --home: #1D4ED8; --good: #15803D; --good-tint: #ECFDF3;
+    --warn: #A16207; --warn-tint: #FEF9E7;
+  }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{
+    font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.65;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }}
+  a {{ color: var(--home); text-decoration: none; }}
+  a:hover {{ text-decoration: underline; }}
+  header {{
+    position: sticky; top: 0; z-index: 40;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    padding: 0 20px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }}
+  .brand {{
+    display: inline-flex; align-items: center; gap: 10px;
+    color: var(--ink); font-weight: 700; letter-spacing: 0.14em; font-size: 16px;
+    text-decoration: none;
+  }}
+  .brand:hover {{ text-decoration: none; }}
+  .brand-mark {{
+    width: 32px; height: 32px; border-radius: 7px;
+    background: var(--ink); color: #FFFFFF;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: 0;
+  }}
+  nav {{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }}
+  .nav-a {{
+    padding: 6px 11px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    color: var(--muted); text-decoration: none; transition: background .15s, color .15s;
+  }}
+  .nav-a:hover {{ background: var(--subtle); color: var(--ink); text-decoration: none; }}
+  .nav-a.active {{ background: var(--ink); color: #FFFFFF; }}
+  main {{
+    flex: 1; width: 100%; max-width: 920px; margin: 0 auto;
+    padding: 28px 18px 48px;
+  }}
+  .hero {{
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 28px; margin-bottom: 20px;
+  }}
+  .eyebrow {{
+    display: inline-block; padding: 3px 10px; border-radius: 99px;
+    background: var(--good-tint); border: 1px solid rgba(21,128,61,0.3);
+    color: var(--good); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+    margin-bottom: 12px;
+  }}
+  h1 {{ font-size: 30px; line-height: 1.18; letter-spacing: -0.02em; margin-bottom: 10px; }}
+  .lead {{ font-size: 15px; color: var(--muted); max-width: 740px; }}
+  .meta-line {{
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap;
+  }}
+  .card {{
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 24px 28px; margin-bottom: 16px;
+  }}
+  .card h2 {{
+    font-size: 18px; font-weight: 700; margin-bottom: 10px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }}
+  .card h3 {{ font-size: 15px; font-weight: 700; margin: 14px 0 6px; color: var(--ink); }}
+  .card p {{ font-size: 14.5px; color: #2A3530; margin-bottom: 10px; }}
+  .card p:last-child {{ margin-bottom: 0; }}
+  .card ul {{ margin: 8px 0 12px 20px; }}
+  .card li {{ font-size: 14.5px; color: #2A3530; margin-bottom: 6px; }}
+  .callout {{
+    background: var(--warn-tint); border: 1px solid rgba(161,98,7,0.32);
+    border-left: 4px solid var(--warn); border-radius: 8px;
+    padding: 14px 16px; margin: 14px 0; font-size: 13.5px; color: var(--ink);
+  }}
+  .callout-ok {{
+    background: var(--good-tint); border: 1px solid rgba(21,128,61,0.3);
+    border-left: 4px solid var(--good); border-radius: 8px;
+    padding: 14px 16px; margin: 14px 0; font-size: 13.5px; color: var(--ink);
+  }}
+  .kpi-grid {{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin: 14px 0;
+  }}
+  .kpi {{
+    background: var(--subtle); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px;
+  }}
+  .kpi b {{ display: block; font-size: 22px; color: var(--ink); line-height: 1.2; }}
+  .kpi span {{ font-size: 12px; color: var(--muted); }}
+  .contact-box {{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px; margin-top: 12px;
+  }}
+  .c-item {{
+    background: var(--subtle); border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px;
+  }}
+  .c-item small {{ display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }}
+  .c-item strong {{ font-size: 15px; color: var(--ink); }}
+  .c-item p {{ font-size: 13px; color: var(--muted); margin-top: 6px; }}
+  footer {{
+    border-top: 1px solid var(--line); background: var(--surface);
+    padding: 16px 20px; font-size: 12.5px; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }}
+  .ft-links {{ display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }}
+  .ft-links a {{ color: var(--ink); font-weight: 600; }}
+  @media (max-width: 680px) {{
+    header {{ height: auto; padding: 10px 14px; flex-direction: column; align-items: flex-start; }}
+    .hero, .card {{ padding: 18px; }}
+    h1 {{ font-size: 24px; }}
+  }}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">
+    <span class="brand-mark">IF</span>
+    <span>ICTUS FOOTBALL</span>
+  </a>
+  <nav aria-label="Sayfa gezintisi">
+    <a class="nav-a" href="/">Ana Sayfa</a>
+    <a class="nav-a" href="/haftanin-maclari">Haftanın Maçları</a>
+    <a class="nav-a" href="/canli">Canlı Maç</a>
+    <a class="{_nav_cls('/hakkimizda')}" href="/hakkimizda">Hakkımızda</a>
+    <a class="{_nav_cls('/gizlilik-politikasi')}" href="/gizlilik-politikasi">Gizlilik &amp; KVKK</a>
+    <a class="{_nav_cls('/kullanim-kosullari')}" href="/kullanim-kosullari">Kullanım Koşulları</a>
+    <a class="{_nav_cls('/iletisim')}" href="/iletisim">İletişim</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <span class="eyebrow">{esc_eye}</span>
+    <h1>{esc_h1}</h1>
+    <p class="lead">{esc_lead}</p>
+    <div class="meta-line">
+      <span>Platform: {SITE_NAME}</span>
+      <span>Son Güncelleme: {today_str}</span>
+      <span>Kapsam: Bağımsız Spor Veri Bilimi &amp; Eğlence Amaçlı Analiz</span>
+    </div>
+  </section>
+  {body_html}
+</main>
+<footer>
+  <span>ICTUS Football, futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz.</span>
+  <div class="ft-links">
+    <a href="/hakkimizda">Hakkımızda</a>
+    <a href="/gizlilik-politikasi">Gizlilik Politikası</a>
+    <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+    <a href="/iletisim">İletişim</a>
+  </div>
+</footer>
+</body>
+</html>"""
+    return doc.encode("utf-8")
+
+
+def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
+    p = norm_path.rstrip("/") or "/"
+    if p in ("/hakkimizda", "/about"):
+        body = """
+  <article class="card">
+    <h2>Misyonumuz: Futbolu Veri ve Matematikle Okumak</h2>
+    <p><strong>ICTUS Football</strong>, futbolseverler, spor analistleri ve veri bilimi meraklıları için geliştirilmiş bağımsız bir <strong>futbol istatistiği, beklenen gol (xG) analizi ve eğlence amaçlı maç simülasyon platformudur</strong>. Amacımız; maçları yalnızca puan tablosu veya son 5 maç skoru gibi yüzeysel verilerle değil, takımların gerçek oyun üstünlüğü, taktik formasyonları ve olasılık matematiği üzerinden anlaşılır görsellerle incelemektir.</p>
+    <div class="callout-ok">
+      <strong>Net Konumlandırma:</strong> ICTUS Football bir bahis sitesi, şans oyunu operatörü veya bahis danışmanlığı hizmeti değildir. Sitede yer alan tüm yapay zeka skor simülasyonları ve olasılık dağılımları yalnızca <strong>eğlence, bilgilendirme ve istatistiksel araştırma</strong> amacıyla üretilir; gerçek müsabaka sonuçlarını garanti etmez.
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><b>9 Lig</b><span>Türkiye, İngiltere, İspanya, Almanya, Fransa, Hollanda, Portekiz, Belçika</span></div>
+      <div class="kpi"><b>5.600+ Maç</b><span>Sıfır veri sızıntılı geriye dönük kör doğrulama (backtest)</span></div>
+      <div class="kpi"><b>2D Stadyum</b><span>5 dakikalık maç akışı ve kademe görselleştirmesi</span></div>
+      <div class="kpi"><b>%100 Bağımsız</b><span>Bahis bağlantısı yok, sponsorlu yönlendirme yok</span></div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h2>İstatistiksel Modelleme Metodolojimiz (U4b Motoru)</h2>
+    <p>Platformdaki analizler, akademik spor analitiği literatüründe yaygın olarak kullanılan istatistiksel bileşenlerin bir araya getirilmesiyle oluşturulan açık ve ölçülebilir bir simülasyon hattıyla hesaplanır:</p>
+    <ul>
+      <li><strong>Beklenen Gol (xG) ve Hücum/Savunma Gücü:</strong> Takımların yalnızca attığı/yediği goller değil; şut kalitesi, isabetli şut yoğunluğu, korner baskısı ve topla oynama verileri zamana göre ağırlıklandırılarak gerçek hücum ve savunma gücü ölçülür.</li>
+      <li><strong>Çift Yönlü Lig Güç Grafiği (PageRank &amp; Elo):</strong> Lig içi rakiplerin zorluk derecesi bir ağ modeliyle çözümlenir; güçlü rakiplere karşı deplasmanda alınan performanslar daha yüksek ağırlık taşır.</li>
+      <li><strong>6 Fazlı Hibrit Dixon-Coles &amp; Markov Akışı:</strong> Bir maçta ilk golün ardından oyunun açılma eğilimi, kontra atak fazları ve 0-0 kilitlenme riski (Bayesian 0-0 Bağlam Ağı) gerçek maç dakika olaylarına göre kalibre edilir.</li>
+      <li><strong>Kadro ve Taktik Katmanı:</strong> Açıklanan sakatlık, cezalı oyuncu, yoğun fikstür dinlenme süresi (dinlenme günü) ve kaleci kurtarış verileri her karşılaşma için modele yansıtılır.</li>
+      <li><strong>Kombinasyon Planlayıcı (Yöneylem Yaklaşımı):</strong> 15 maçlık haftalık fikstürlerde tekrarsız kapsama dağılımları üreten matematiksel küme örtme (set-covering) ve kapsama optimizasyon aracı, tamamen istatistiksel simülasyon ve eğlence amaçlı sunulur.</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>Kapsanan Ligler ve Şeffaflık</h2>
+    <p>ICTUS Football halihazırda Avrupa ve Türkiye ekseninde 9 büyük futbol ligini düzenli olarak takip eder: <strong>Süper Lig (Türkiye)</strong>, <strong>Premier League ve Championship (İngiltere)</strong>, <strong>La Liga (İspanya)</strong>, <strong>Bundesliga (Almanya)</strong>, <strong>Ligue 1 (Fransa)</strong>, <strong>Eredivisie (Hollanda)</strong>, <strong>Liga Portugal (Portekiz)</strong> ve <strong>Pro League (Belçika)</strong>.</p>
+    <p>Hiçbir lig, kulüp, federasyon veya ticari kuruluşla resmi ortaklığımız yoktur. Telifli kulüp armaları veya lig logoları yerine kendi özgün geometrik ikonlarımız kullanılır.</p>
+  </article>
+"""
+        return _page_shell(
+            "/hakkimizda",
+            "Hakkımızda ve Metodoloji",
+            "ICTUS Football bağımsız futbol veri bilimi, xG analizi ve eğlence amaçlı istatistiksel maç simülasyonu platformu hakkında bilgi ve metodoloji.",
+            "HAKKIMIZDA & METODOLOJİ",
+            "ICTUS Football Nedir?",
+            "Futbolu sezgilerle değil veri bilimi, beklenen gol (xG) ve olasılık matematiğiyle inceleyen bağımsız spor analitiği ve eğlence platformu.",
+            body,
+            base_url,
+        )
+
+    if p in ("/gizlilik-politikasi", "/privacy"):
+        body = f"""
+  <article class="card">
+    <h2>1. Genel Çerçeve ve Veri Sorumlusu</h2>
+    <p><strong>ICTUS Football</strong> olarak ziyaretçilerimizin ve üyelerimizin gizliliğine önem veriyoruz. Bu Gizlilik ve Çerez Politikası; <strong>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong>, Avrupa Birliği <strong>Genel Veri Koruma Tüzüğü (GDPR)</strong> ve <strong>Google Yayıncı / AdSense Gizlilik Politikaları</strong> ile tam uyumlu olacak şekilde hazırlanmıştır.</p>
+    <p>Veri sorumlusu iletişim adresi: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></p>
+  </article>
+
+  <article class="card">
+    <h2>2. Google AdSense, Üçüncü Taraf Reklam Çerezleri ve Tercih Yönetimi</h2>
+    <p>Platformumuzun ücretsiz ve kesintisiz olarak yayın hayatını sürdürebilmesi için <strong>Google AdSense</strong> ve iş ortağı reklam teknolojileri kullanılabilir. Bu kapsamda aşağıdaki hususları açıkça bilgilerinize sunarız:</p>
+    <ul>
+      <li><strong>Google dahil üçüncü taraf reklam tedarikçileri</strong>, bir kullanıcının bu web sitesine veya internetteki diğer web sitelerine yaptığı önceki ziyaretlere dayalı olarak reklam sunmak amacıyla çerezler (cookies) kullanır.</li>
+      <li><strong>Google'ın reklam çerezlerini kullanması</strong>, Google'ın ve iş ortaklarının, kullanıcıların bu siteye ve/veya internetteki diğer sitelere yaptıkları ziyaretlere dayalı olarak reklam sunmasını sağlar.</li>
+      <li><strong>Kişiselleştirilmiş Reklamları Kapatma (Opt-Out):</strong> Kullanıcılar diledikleri zaman <a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">Google Reklam Ayarları (My Ad Center)</a> sayfasını ziyaret ederek kişiselleştirilmiş reklamcılıktan çıkabilirler.</li>
+      <li><strong>Üçüncü Taraf Çerez Tercihleri:</strong> Alternatif olarak kullanıcılar, üçüncü taraf tedarikçilerin kişiselleştirilmiş reklamcılık için çerez kullanımını <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">www.aboutads.info</a> üzerinden kapatabilirler.</li>
+      <li><strong>Avrupa Ekonomik Alanı (AEA) ve Birleşik Krallık Kullanıcıları:</strong> AEA ve Birleşik Krallık'tan bağlanan ziyaretçiler için Google sertifikalı Rıza Yönetim Platformu (CMP) çerçevesinde çerez ve kişiselleştirilmiş reklam rızası yönetilir.</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>3. Toplanan Kişisel Veriler ve İşleme Amaçları (KVKK Aydınlatma Metni)</h2>
+    <p>Sitemizi üye olmadan, hiçbir kişisel veri paylaşmadan tamamen anonim biçimde inceleyebilirsiniz. Yalnızca kendi tercihinizle <strong>Google (Gmail) ile giriş yapıp</strong> profil oluşturduğunuzda aşağıdaki sınırlı veriler işlenir:</p>
+    <ul>
+      <li><strong>Kimlik ve İletişim Bilgisi:</strong> Google hesabınızdan aktarılan ad-soyad, e-posta adresi ve profil fotoğrafı URL'si.</li>
+      <li><strong>Bölgesel Bilgi:</strong> Üyelik formunda kendi beyanınızla seçtiğiniz şehir ve ilçe bilgisi (anonim bölgesel kullanım istatistikleri amacıyla).</li>
+      <li><strong>Kullanıcı Plan Verisi:</strong> Kendi isteğinizle kaydettiğiniz haftalık istatistiksel kolon planları ve onay zaman damgası.</li>
+    </ul>
+    <h3>Veri Güvenliği ve Saklama</h3>
+    <p>Üyelik verileri <strong>Supabase</strong> altyapısında şifreli iletişim (HTTPS/TLS) ve <strong>Satır Düzeyinde Güvenlik (Row Level Security - RLS)</strong> politikalarıyla korunur. Her üye yalnızca kendi profiline ve kendi kaydettiği planlara erişebilir. Kişisel verileriniz kesinlikle üçüncü taraflara satılmaz veya izinsiz pazarlama amacıyla paylaşılmaz.</p>
+  </article>
+
+  <article class="card">
+    <h2>4. Çerez (Cookie) Türleri ve Kontrolü</h2>
+    <ul>
+      <li><strong>Zorunlu Teknik Çerezler / Yerel Depolama:</strong> Dil tercihi (TR/EN), oturum güvenliği ve arayüz performans ayarlarının hatırlanması için kullanılır.</li>
+      <li><strong>Analitik ve Performans Çerezleri:</strong> Sayfa yüklenme hızı ve teknik hata takibi için anonimleştirilmiş toplu ölçümler sağlar.</li>
+      <li><strong>Reklam Çerezleri:</strong> Yalnızca yasal tercihleriniz çerçevesinde reklam gösterimi ve sıklık sınırlaması için kullanılır.</li>
+    </ul>
+    <p>Tarayıcınızın gizlilik ayarlarından çerezleri dilediğiniz zaman silebilir veya engelleyebilirsiniz.</p>
+  </article>
+
+  <article class="card">
+    <h2>5. KVKK Madde 11 ve GDPR Kapsamındaki Haklarınız</h2>
+    <p>Kullanıcılar; verilerinin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, eksik/yanlış verilerin düzeltilmesini isteme ve hesapları ile birlikte tüm kayıtlı verilerinin tamamen silinmesini talep etme hakkına sahiptir. Hesap silme veya bilgi talepleriniz için <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> adresine kayıtlı e-posta hesabınızdan yazabilirsiniz; talepler en geç 30 gün içinde (genellikle 48 saat içinde) sonuçlandırılır.</p>
+  </article>
+"""
+        return _page_shell(
+            "/gizlilik-politikasi",
+            "Gizlilik Politikası, Çerez ve KVKK",
+            "ICTUS Football gizlilik politikası, 6698 sayılı KVKK aydınlatma metni, GDPR ve Google AdSense çerez bildirimleri.",
+            "GİZLİLİK, ÇEREZ & KVKK",
+            "Gizlilik Politikası ve KVKK Aydınlatma Metni",
+            "Kişisel verilerinizin nasıl korunduğu, çerez tercihleri ve Google AdSense üçüncü taraf reklam bildirimleri hakkında açık bilgilendirme.",
+            body,
+            base_url,
+        )
+
+    if p in ("/kullanim-kosullari", "/terms"):
+        body = """
+  <article class="card">
+    <h2>1. Hizmetin Niteliği: Eğlence ve İstatistiksel Veri Analizi</h2>
+    <p><strong>ICTUS Football</strong>; futbol müsabakalarına ilişkin istatistiksel veri görselleştirme, beklenen gol (xG) modellemesi, 2D taktik simülasyonu ve olasılık hesaplamaları sunan bağımsız bir <strong>bilgilendirme ve eğlence platformudur</strong>.</p>
+    <div class="callout">
+      <strong>Önemli Feragatname:</strong> Sitede yer alan yapay zeka skor tahminleri, maç olasılık yüzdeleri, canlı maç nabzı ve kolon planlayıcı çıktıları <strong>yalnızca eğlence, spor veri analizi ve istatistiksel inceleme</strong> amaçlıdır. Hiçbir içerik bahis tavsiyesi, yatırım/finansal yönlendirme veya kesin sonuç garantisi niteliği taşımaz.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2>2. Bahis ve Şans Oyunları Politikası (7258 &amp; 5651 Sayılı Kanunlar)</h2>
+    <ul>
+      <li>ICTUS Football bir bahis sitesi, şans oyunu bayisi veya bahis aracısı değildir.</li>
+      <li>Site üzerinden gerçek parayla bahis oynatılmaz, kupon kabul edilmez, ödeme veya bakiye işlemi yapılmaz.</li>
+      <li>Yasal veya yasa dışı hiçbir bahis operatörüne yönlendirme bağlantısı (affiliate link), promosyon kodu, oran kıyaslaması veya teşvik edici reklam yayınlanmaz.</li>
+      <li>Türkiye Cumhuriyeti <strong>7258 sayılı Kanun</strong> uyarınca yetkisiz bahis oynatmak, aracılık etmek veya reklamını yapmak yasaktır; platformumuz bu kurallara mutlak surette riayet eder.</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>3. İstatistiksel Modellerin Doğası ve Sorumluluk Reddi</h2>
+    <p>Tüm olasılık ve skor simülasyonları geçmiş müsabaka verilerine dayanan matematiksel algoritmalarla otomatik olarak üretilir. Futbol; sakatlıklar, kırmızı kartlar, hakem kararları, hava koşulları ve beklenmedik anlık gelişmeler nedeniyle yüksek belirsizlik içeren bir spordur. Geçmiş sezonlardaki geriye dönük test (backtest) sonuçları gelecek maçlar için hiçbir garanti oluşturmaz.</p>
+    <p>Kullanıcılar, bu sitedeki istatistiksel bilgileri kullanarak alacakları kişisel kararlardan münhasıran kendileri sorumludur. Doğrudan veya dolaylı maddi ya da manevi zararlardan ICTUS Football ve geliştiricileri sorumlu tutulamaz.</p>
+  </article>
+
+  <article class="card">
+    <h2>4. Bağımsızlık Beyanı ve Fikri Mülkiyet</h2>
+    <p>ICTUS Football'un TFF, Spor Toto Teşkilat Başkanlığı, UEFA, FIFA, Premier League, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League veya herhangi bir spor kulübü ile resmi ortaklığı, temsilciliği ya da sponsorluk ilişkisi bulunmamaktadır. Takım ve lig isimleri yalnızca kamuya açık spor istatistiklerinin tanımlanması amacıyla kullanılır. Site arayüzü, özgün ikonlar, veri görselleştirmeleri ve yazılım kodu ICTUS Football'a aittir.</p>
+  </article>
+
+  <article class="card">
+    <h2>5. Yaş Sınırı ve Sorumlu Kullanım</h2>
+    <p>Platformdaki analiz araçları <strong>18 yaş ve üzeri</strong> kullanıcılar için tasarlanmıştır. Sorumlu alışkanlıklar konusunda desteğe ihtiyaç duyulması halinde Türkiye'de <strong>Yeşilay Danışmanlık Merkezi (YEDAM - 115)</strong>, uluslararası alanda ise <strong>BeGambleAware</strong> ve <strong>GamCare</strong> üzerinden ücretsiz profesyonel destek alınabilir.</p>
+  </article>
+"""
+        return _page_shell(
+            "/kullanim-kosullari",
+            "Kullanım Koşulları ve Yasal Uyarı",
+            "ICTUS Football kullanım koşulları, eğlence ve istatistiksel analiz feragatnamesi, 7258 sayılı kanun uyumu ve sorumluluk reddi.",
+            "KULLANIM KOŞULLARI",
+            "Kullanım Koşulları ve Yasal Feragatname",
+            "Platformun eğlence ve spor veri bilimi odaklı kullanım esasları, bağımsızlık beyanı ve sorumluluk sınırları.",
+            body,
+            base_url,
+        )
+
+    if p in ("/iletisim", "/contact"):
+        body = f"""
+  <article class="card">
+    <h2>Bize Ulaşın</h2>
+    <p>ICTUS Football hakkında teknik geri bildirimleriniz, veri düzeltme önerileriniz, telif/içerik bildirimleriniz, KVKK kapsamında kişisel veri talepleriniz veya kurumsal iş birlikleri için aşağıdaki resmi kanallardan bizimle iletişime geçebilirsiniz.</p>
+    <div class="contact-box">
+      <div class="c-item">
+        <small>Resmi E-Posta</small>
+        <strong><a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></strong>
+        <p>Genel iletişim, teknik destek, reklam/sponsorluk ve içerik bildirimleri.</p>
+      </div>
+      <div class="c-item">
+        <small>KVKK &amp; Hesap Silme Talebi</small>
+        <strong>Konu: "KVKK / Hesap Silme"</strong>
+        <p>Kayıtlı Gmail adresinizden göndereceğiniz silme talepleri en geç 48 saat içinde işleme alınır.</p>
+      </div>
+      <div class="c-item">
+        <small>Yanıt Süresi &amp; Çalışma Saatleri</small>
+        <strong>Hafta içi 09:00 - 18:00 (TRT)</strong>
+        <p>Tüm mesajlara ortalama 24-48 iş saati içinde dönüş yapılır.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h2>İletişim Kapsamı Hakkında Bilgilendirme</h2>
+    <p>ICTUS Football bağımsız bir spor istatistiği ve eğlence amaçlı simülasyon platformudur. E-posta veya diğer kanallar üzerinden özel bahis tahmini, ücretli kupon danışmanlığı, VIP grup üyeliği veya bahis sitesi yönlendirmesi <strong>kesinlikle yapılmamaktadır</strong>; bu yöndeki taleplere yanıt verilmez.</p>
+    <p>Yasal düzenlemeler ve gizlilik esasları için <a href="/gizlilik-politikasi">Gizlilik Politikası</a> ve <a href="/kullanim-kosullari">Kullanım Koşulları</a> sayfalarını inceleyebilirsiniz.</p>
+  </article>
+"""
+        return _page_shell(
+            "/iletisim",
+            "İletişim",
+            "ICTUS Football resmi iletişim kanalları, teknik destek, telif bildirimi ve KVKK veri talebi bilgileri.",
+            "İLETİŞİM",
+            "ICTUS Football İletişim",
+            "Teknik destek, veri geri bildirimi, KVKK talepleri ve kurumsal iletişim için bize doğrudan ulaşabilirsiniz.",
+            body,
+            base_url,
+        )
+
+    return None
+
+
+def build_robots_txt(base_url: str) -> bytes:
+    base = base_url.rstrip("/")
+    txt = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/\n"
+        "Disallow: /admin\n"
+        f"\nSitemap: {base}/sitemap.xml\n"
+    )
+    return txt.encode("utf-8")
+
+
+def build_sitemap_xml(base_url: str) -> bytes:
+    base = base_url.rstrip("/")
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    urls = [
+        ("/", "daily", "1.0"),
+        ("/haftanin-maclari", "hourly", "0.9"),
+        ("/canli", "hourly", "0.9"),
+        ("/kolon-planlayici", "daily", "0.8"),
+        ("/hakkimizda", "monthly", "0.7"),
+        ("/gizlilik-politikasi", "monthly", "0.6"),
+        ("/kullanim-kosullari", "monthly", "0.6"),
+        ("/iletisim", "monthly", "0.6"),
+    ]
+    rows = []
+    for path, freq, prio in urls:
+        loc = html.escape(f"{base}{path}")
+        rows.append(
+            f"  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            f"    <lastmod>{today}</lastmod>\n"
+            f"    <changefreq>{freq}</changefreq>\n"
+            f"    <priority>{prio}</priority>\n"
+            f"  </url>"
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(rows)
+        + "\n</urlset>\n"
+    )
+    return xml.encode("utf-8")
+
+
+def build_ads_txt(pub_id: str) -> bytes:
+    pid = (pub_id or "").strip()
+    if pid:
+        if not pid.startswith("pub-"):
+            pid = f"pub-{pid}"
+        return f"google.com, {pid}, DIRECT, f08c47fec0942fa0\n".encode("utf-8")
+    return (
+        "# ICTUS Football ads.txt\n"
+        "# Set ADSENSE_PUB_ID (e.g. pub-1234567890123456) in Render Environment Variables once approved.\n"
+    ).encode("utf-8")

@@ -3,17 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>ICTUS Football · Predictive Football Analytics</title>
-<meta name="description" content="ICTUS Football: İstatistiksel futbol analizi, 5 dakikalık maç simülasyonu, canlı maç olasılıkları ve kolon planlayıcı." />
+<title>ICTUS Football · Futbol Veri Bilimi ve Eğlence Amaçlı Maç Simülasyonu</title>
+<meta name="description" content="ICTUS Football: 9 Avrupa ligi için beklenen gol (xG), 2D taktik saha görselleştirmesi, canlı maç nabzı ve eğlence amaçlı yapay zeka skor simülasyonu. Bahis hizmeti sunmaz." />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="ICTUS Football · Predictive Football Analytics" />
-<meta property="og:description" content="İstatistiksel futbol analizi, 2D stadyum simülasyonu, canlı maç olasılıkları ve kolon planlayıcı." />
+<meta property="og:title" content="ICTUS Football · Futbol Veri Bilimi ve Eğlence Amaçlı Simülasyon" />
+<meta property="og:description" content="9 Avrupa liginde istatistiksel futbol analizi, 2D stadyum simülasyonu ve eğlence amaçlı AI skor modelleri. Bağımsız spor veri platformu." />
 <meta property="og:image" content="https://ictusfootball.onrender.com/apple-touch-icon.png" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
 <link rel="shortcut icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <link rel="canonical" href="https://ictusfootball.onrender.com/" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "ICTUS Football",
+  "url": "https://ictusfootball.onrender.com/",
+  "description": "9 Avrupa ligi icin bagimsiz futbol veri bilimi, beklenen gol (xG) analizi ve eglence amacli istatistiksel mac simulasyonu platformu.",
+  "inLanguage": ["tr", "en"]
+}
+</script>
 <meta name="theme-color" content="#14201B" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -569,13 +579,17 @@
     width: 100%; height: 100%; min-width: 0; min-height: 0;
     transition: gap 360ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .home-ad-stage {
+  .home-ad-stage,
+  .plans-ad-stage {
     display: flex; align-items: flex-start; justify-content: center; gap: 20px;
     width: 100%; min-width: 0;
   }
-  .home-ad-stage .home-wrap { flex: 1 1 auto; min-width: 0; max-width: 1160px; margin: 0; }
-  .home-ad-stage .wk-ad-rail { padding-top: var(--s4); }
-  .home-ad-stage .wk-ad-slot { position: sticky; top: 72px; height: 600px; }
+  .home-ad-stage .home-wrap,
+  .plans-ad-stage .plans-wrap { flex: 1 1 auto; min-width: 0; max-width: 1160px; margin: 0; }
+  .home-ad-stage .wk-ad-rail,
+  .plans-ad-stage .wk-ad-rail { padding-top: var(--s4); }
+  .home-ad-stage .wk-ad-slot,
+  .plans-ad-stage .wk-ad-slot { position: sticky; top: 72px; height: 600px; }
 
   .wk-ad-rail {
     display: none; flex-shrink: 0; width: 160px;
@@ -728,10 +742,11 @@
 
   @media (min-width: 1360px) {
     #view-cockpit.mode-browse .wk-ad-rail,
-    .home-ad-stage .wk-ad-rail { display: flex; }
+    .home-ad-stage .wk-ad-rail,
+    .plans-ad-stage .wk-ad-rail { display: flex; }
   }
   @media (min-width: 1720px) {
-    .wk-browse-stage, .home-ad-stage { gap: 24px; }
+    .wk-browse-stage, .home-ad-stage, .plans-ad-stage { gap: 24px; }
   }
 
   @media (min-width: 961px) {
@@ -772,7 +787,7 @@
     }
   }
   @media (max-width: 960px) {
-    .wk-browse-stage, .home-ad-stage { display: block; width: 100%; height: auto; }
+    .wk-browse-stage, .home-ad-stage, .plans-ad-stage { display: block; width: 100%; height: auto; }
     .wk-ad-rail { display: none !important; }
     #view-cockpit.mode-browse .center-stack,
     #view-cockpit.mode-browse .right-panel { display: none; }
@@ -2691,6 +2706,15 @@
   .btn-save-plan.saved:hover { background: #DCFCE7; }
 
   /* LIVE COLUMN TRACKER (/planlarim) */
+  .adm-pop-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 28px; padding: 0 9px; border-radius: var(--r-cell);
+    border: 1px solid var(--ink); background: var(--ink); color: var(--ink-inverse);
+    font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: opacity .14s var(--ease);
+  }
+  .adm-pop-btn:hover { opacity: 0.88; }
+  .adm-pop-btn .ms { font-size: 14px; }
   .plans-wrap {
     max-width: 1280px; margin: 0 auto;
     display: flex; flex-direction: column; gap: var(--s4);
@@ -2996,6 +3020,19 @@
 </header>
 
 <main>
+  <noscript>
+    <article style="max-width:880px;margin:24px auto;padding:24px;background:#FFFFFF;border:1px solid #DDE3E0;border-radius:10px;line-height:1.65">
+      <h1>ICTUS Football: Bağımsız Futbol Veri Bilimi ve Eğlence Amaçlı Simülasyon Platformu</h1>
+      <p>ICTUS Football; Türkiye Süper Lig, Premier League, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Liga Portugal ve Belçika Pro League karşılaşmalarını beklenen gol (xG), çift yönlü lig güç grafiği, 6 fazlı Markov maç akışı ve Bayesian 0-0 bağlam ağı ile analiz eden bağımsız bir spor istatistiği platformudur.</p>
+      <p>Sitedeki tüm yapay zeka skor simülasyonları, olasılık dağılımları ve kolon planlayıcı çıktıları yalnızca eğlence, bilgilendirme ve istatistiksel inceleme amaçlıdır. ICTUS Football bahis oynatmaz, aracılık etmez ve sonuç garantisi vermez.</p>
+      <p>
+        <a href="/hakkimizda">Hakkımızda ve Metodoloji</a> ·
+        <a href="/gizlilik-politikasi">Gizlilik Politikası ve KVKK</a> ·
+        <a href="/kullanim-kosullari">Kullanım Koşulları</a> ·
+        <a href="/iletisim">İletişim</a>
+      </p>
+    </article>
+  </noscript>
   <!-- ==================== VIEW 0: LANDING / INTRO HOME PAGE + STICKY 160x600 RAILS ==================== -->
   <section id="view-home" class="view active">
     <div class="home-ad-stage">
@@ -3517,9 +3554,13 @@
     </div>
   </section>
 
-  <!-- ==================== VIEW 4: PLANLARIM (USER SAVED WEEKLY PLAN & LIVE BLOCK TRACKER) ==================== -->
+  <!-- ==================== VIEW 4: PLANLARIM (USER SAVED WEEKLY PLAN & LIVE BLOCK TRACKER + SIDE RAILS) ==================== -->
   <section id="view-plans" class="view">
-    <div id="plans-root" class="plans-wrap"></div>
+    <div class="plans-ad-stage">
+      <aside class="wk-ad-rail ad-rail-left" data-side="left" aria-label="Sponsor"></aside>
+      <div id="plans-root" class="plans-wrap"></div>
+      <aside class="wk-ad-rail ad-rail-right" data-side="right" aria-label="Sponsor"></aside>
+    </div>
   </section>
 
   <!-- ==================== VIEW 5: ADMIN PANEL (bthnson@gmail.com ONLY · RLS PROTECTED) ==================== -->
@@ -3530,10 +3571,14 @@
 
 <footer class="site-footer">
   <div class="sf-left">
-    <span id="sf-note">ICTUS Football bağımsız bir futbol istatistiği ve olasılık analiz platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.</span>
+    <span id="sf-note">ICTUS Football bağımsız bir futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.</span>
   </div>
   <div class="sf-left">
-    <button id="sf-legal-btn" class="sf-link" onclick="openLegalModal()">Kullanım Koşulları ve Yasal Uyarı</button>
+    <a id="sf-about-lnk" class="sf-link" href="/hakkimizda">Hakkımızda</a>
+    <a id="sf-priv-lnk" class="sf-link" href="/gizlilik-politikasi">Gizlilik &amp; KVKK</a>
+    <a id="sf-terms-lnk" class="sf-link" href="/kullanim-kosullari">Kullanım Koşulları</a>
+    <a id="sf-contact-lnk" class="sf-link" href="/iletisim">İletişim</a>
+    <button id="sf-legal-btn" class="sf-link" onclick="openLegalModal()">Yasal Özet</button>
     <span>· 28 · 1903</span>
   </div>
 </footer>
@@ -3841,12 +3886,16 @@ function applyStaticI18n() {
   setTxt('#mob-btn-reset', L('Öneriye Dön', 'Reset Suggested'));
   setTxt('#toast-undo', L('Geri Al', 'Undo'));
 
-  // Persistent Legal Footer (calm, institutional analytics wording)
+  // Persistent Legal Footer (Google AdSense & Entertainment Sports Analytics compliant)
   setTxt('#sf-note', L(
-    'ICTUS Football bağımsız bir futbol istatistiği ve olasılık analiz platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.',
-    'ICTUS Football is an independent football statistics and probability analytics platform. It does not offer wagering services or guarantee outcomes. Intended for ages 18+.'
+    'ICTUS Football bağımsız bir futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez. 18 yaş ve üzeri içindir.',
+    'ICTUS Football is an independent football data science and entertainment simulation platform. It does not offer wagering services or guarantee outcomes. Intended for ages 18+.'
   ));
-  setTxt('#sf-legal-btn', L('Kullanım Koşulları ve Yasal Uyarı', 'Terms of Use & Legal Notice'));
+  setTxt('#sf-about-lnk', L('Hakkımızda', 'About'));
+  setTxt('#sf-priv-lnk', L('Gizlilik & KVKK', 'Privacy & Cookies'));
+  setTxt('#sf-terms-lnk', L('Kullanım Koşulları', 'Terms of Use'));
+  setTxt('#sf-contact-lnk', L('İletişim', 'Contact'));
+  setTxt('#sf-legal-btn', L('Yasal Özet', 'Legal Summary'));
 }
 
 /* ===== IAB SELF-PROMO HOUSE ADS (NON-DISMISSIBLE ACROSS ALL 4 PAGES & MOBILE) ===== */
@@ -4075,7 +4124,7 @@ function renderHomePage() {
         </div>
         <div class="home-trust-note">
           <span class="ms" style="font-size:16px">analytics</span>
-          <span>${L('Bağımsız istatistiksel olasılık ve simülasyon çalışmasıdır. Bahis hizmeti sunmaz, sonuç garantisi vermez.', 'Independent statistical probability and simulation platform. Does not offer wagering or guarantee outcomes.')}</span>
+          <span>${L('Eğlence ve veri bilimi amaçlı bağımsız istatistiksel simülasyon platformudur. Bahis hizmeti sunmaz, sonuç garantisi vermez.', 'Independent statistical simulation platform for sports data science and entertainment. Does not offer wagering or guarantee outcomes.')}</span>
         </div>
       </div>
 
@@ -4206,8 +4255,8 @@ function renderHomePage() {
       <div class="hl-left">
         <div class="hstat-ico" style="flex-shrink:0"><span class="ms">shield</span></div>
         <div class="hl-text">
-          <strong>${L('Bağımsız İstatistik Platformu ve Sorumluluk Reddi', 'Independent Analytics Platform & Disclaimer')}</strong>
-          <span>${L('Bu platformda yer alan tüm olasılık analizleri, skor simülasyonları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modellerle üretilen bilgilendirme amaçlı tahminlerdir; gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, aracılık etmez, hiçbir kurum veya bahis sitesiyle bağlantılı değildir. 18 yaş ve üzeri kullanıcılar için hazırlanmıştır.', 'All probability analyses, score simulations and column planner outputs on this platform are informational estimates generated by statistical models and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or affiliate with any betting operator. Intended for users aged 18+.')}</span>
+          <strong>${L('Bağımsız Futbol Veri Bilimi, Eğlence ve Sorumluluk Reddi', 'Independent Sports Analytics, Entertainment & Disclaimer')}</strong>
+          <span>${L('Bu platformda yer alan tüm yapay zeka skor simülasyonları, olasılık dağılımları ve kolon planlayıcı çıktıları yalnızca eğlence, spor veri bilimi ve bilgilendirme amaçlı üretilir; bahis tavsiyesi değildir ve gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, aracılık etmez, hiçbir bahis sitesiyle bağlantılı değildir. 18 yaş ve üzeri kullanıcılar için hazırlanmıştır.', 'All AI score simulations, probability analyses and column planner outputs on this platform are generated strictly for entertainment, sports data science and informational purposes; they are not betting advice and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or affiliate with any betting operator. Intended for users aged 18+.')}</span>
         </div>
       </div>
       <button class="btn btn-secondary" onclick="openLegalModal()"><span class="ms">gavel</span> ${L('Kullanım Koşullarını Oku', 'Read Full Legal Terms')}</button>
@@ -4218,23 +4267,23 @@ function renderHomePage() {
 /* ===== FULL 8-ARTICLE LEGAL DISCLAIMER & KVKK COMPLIANCE (TR | EN) ===== */
 function getLegalSections() {
   return isEN() ? [
-    ['1. Nature of Service (Information & Analytics Only)', 'ICTUS Football is an independent sports statistics, data visualization and mathematical modeling platform intended solely for informational, educational and analytical purposes. It is NOT a bookmaker, betting exchange or gambling operator. No wagers are accepted, no payments are processed, and no links, referrals or promotions to any gambling operator are hosted.'],
-    ['2. Statistical Probability Model Disclaimer', 'All win probabilities, expected goals (xG), scoreline distributions, 5-minute match simulations and combination layouts are generated automatically by statistical probability models (Elo, bi-directional PageRank, Markov flow) based on historical data. Football matches are inherently unpredictable (injuries, refereeing decisions, weather, red cards). No output represents factual certainty or guaranteed outcomes.'],
+    ['1. Nature of Service (Sports Analytics & Entertainment Only)', 'ICTUS Football is an independent sports data science, visualization and statistical modeling platform intended solely for entertainment, educational and informational purposes. It is NOT a bookmaker, betting exchange or gambling operator. No wagers are accepted, no payments are processed, and no links, referrals or promotions to any gambling operator are hosted.'],
+    ['2. AI Score Simulation & Statistical Model Disclaimer', 'All win probabilities, expected goals (xG), AI score simulations, 5-minute match animations and combination layouts are generated automatically by mathematical probability models (Elo, PageRank, Markov flow, Bayesian 0-0 network) based on historical data. They are strictly for entertainment and data analysis, not betting or financial advice. Football is inherently unpredictable; no output guarantees real match outcomes.'],
     ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is prohibited. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
     ['4. Consumer Protection & Model Transparency (Law No. 6502)', 'In accordance with consumer protection and model transparency principles, ICTUS Football makes zero misleading or guaranteed-result claims. Historical backtest figures reflect strictly past test performance and do not guarantee future match outcomes.'],
-    ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
+    ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
     ['6. Age Guideline (18+) & Responsible Conduct', 'Content on this site is intended for adult visitors aged 18 and over. If you or someone you know needs support regarding responsible habits, free professional support is available (in Turkey: Yesilay Consultancy Center YEDAM 115; internationally: BeGambleAware / GamCare).'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
-    ['8. Privacy & Personal Data Notice (KVKK / GDPR)', 'When you sign in with Google (Gmail) and complete your profile, only your display name, Gmail address, profile avatar, city/district (region) and saved weekly column plans are stored securely via Supabase with Row Level Security solely to provide your personal profile, regional usage insights and live plan tracking. Your data is never sold or shared with third parties, and you may delete your saved plans at any time.']
+    ['8. Privacy, Cookies, Google AdSense & KVKK / GDPR', 'Third-party vendors, including Google, may use cookies to serve ads based on a user\'s prior visits to this website or other websites. Users may opt out of personalized advertising via Google My Ad Center (myadcenter.google.com) or aboutads.info. When you sign in with Google (Gmail), only your display name, Gmail address, avatar, city/district and saved plans are stored securely via Supabase with Row Level Security. Full details are published at /gizlilik-politikasi.']
   ] : [
-    ['1. Hizmetin Niteliği (Yalnızca İstatistik ve Veri Analizi)', 'ICTUS Football; yalnızca bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir spor istatistiği platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
-    ['2. İstatistiksel Olasılık Modeli Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), skor dağılımları, 5 dakikalık simülasyonlar ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel olasılık modelleri (Elo, çift yönlü PageRank, Markov akış modeli) tarafından otomatik olarak üretilmektedir. Bu çıktılar yalnızca olasılık tahminidir, mutlak gerçeklik veya kesinlik içermez. Sakatlık, kırmızı kart, hakem kararı veya hava koşulları gibi etkenler maç sonuçlarını tamamen değiştirebilir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
+    ['1. Hizmetin Niteliği (Yalnızca Eğlence ve Spor Veri Analizi)', 'ICTUS Football; yalnızca eğlence, bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir futbol veri bilimi platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
+    ['2. Yapay Zeka Skor Simülasyonu ve Olasılık Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), yapay zeka skor simülasyonları, 5 dakikalık maç akışları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modeller (Elo, PageRank, Markov akışı, Bayesian 0-0 ağı) tarafından yalnızca eğlence ve istatistiksel analiz amacıyla otomatik üretilir. Bahis veya finansal tavsiye değildir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
     ['3. 7258 Sayılı Kanun ve 5651 Sayılı Kanun Uyumu', 'Türkiye Cumhuriyeti mevzuatına göre spor müsabakalarına dayalı bahisler yalnızca Spor Toto Teşkilat Başkanlığı tarafından yetkilendirilmiş resmi kurumlarca oynatılabilir. 7258 sayılı Kanun kapsamında yetkisiz bahis oynatmak, aracılık etmek veya reklamını/teşvikini yapmak yasaktır. ICTUS Football bu kapsama girecek hiçbir bağlantı, reklam veya yönlendirme barındırmaz.'],
     ['4. 6502 Sayılı Tüketici Kanunu ve Şeffaflık İlkeleri', 'Sitede gerçeğe aykırı, abartılı veya yanıltıcı kesin sonuç ya da kazanç vaadi yer almaz. Paylaşılan geriye dönük test (backtest) oranları yalnızca geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
-    ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
+    ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
     ['6. Yaş Sınırı ve Sorumlu Kullanım', 'Bu platformdaki içerikler 18 yaş ve üzerindeki yetişkin kullanıcılara yöneliktir. Destek ihtiyacı halinde Yeşilay Danışmanlık Merkezi (YEDAM) 115 hattından ücretsiz danışmanlık alınabilir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
-    ['8. Kişisel Verilerin Korunması (KVKK Aydınlatma Metni)', 'Google (Gmail) ile giriş yapıp profilinizi tamamladığınızda yalnızca ad soyad, e-posta adresi, profil fotoğrafı, beyan ettiğiniz şehir/ilçe bilgisi ve haftalık kaydettiğiniz kolon planları; kişisel profilinizi sunmak, bölgesel istatistik oluşturmak ve canlı takip hizmeti sağlamak amacıyla Supabase altyapısında şifreli ve satır düzeyinde erişim korumasıyla (RLS) saklanır. Verileriniz üçüncü kişilerle paylaşılmaz veya satılmaz; kayıtlı planlarınızı dilediğiniz an silebilirsiniz.']
+    ['8. Gizlilik, Çerezler, Google AdSense ve KVKK Aydınlatma Metni', 'Google dahil üçüncü taraf tedarikçiler, kullanıcının bu siteye veya diğer sitelere yaptığı önceki ziyaretlere dayalı reklam sunmak için çerez kullanabilir; kişiselleştirilmiş reklamları Google Reklam Ayarları (myadcenter.google.com) veya aboutads.info üzerinden kapatabilirsiniz. Google (Gmail) ile üye olduğunuzda yalnızca ad soyad, e-posta, profil fotoğrafı, beyan ettiğiniz şehir/ilçe ve kayıtlı planlarınız Supabase RLS korumasıyla saklanır. Ayrıntılı metin /gizlilik-politikasi sayfasında yayımlanmıştır.']
   ];
 }
 
@@ -5561,6 +5610,7 @@ function renderAdminView(loading = false) {
                   <select class="plans-sel" onchange="inspectAdminUser('${rec.uid}', this.value)">
                     ${rec.uPlans.map(p => `<option value="${p.week_key}" ${p.week_key === iPlan.week_key ? 'selected' : ''}>${p.week_label} (${fmtInt(p.total_cols)} kolon)</option>`).join('')}
                   </select>` : ''}
+                <button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${rec.uid}', '${iPlan.week_key}')"><span class="ms">open_in_new</span> Kupon Penceresi</button>
                 <button class="btn btn-secondary btn-sm" onclick="inspectAdminUser(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
               </div>
             </div>
@@ -5671,6 +5721,7 @@ function renderAdminView(loading = false) {
                 <th>En İyi Blok</th>
                 <th>Canlı 12+</th>
                 <th>Son Güncelleme</th>
+                <th>Kupon</th>
                 <th>KVKK Onay</th>
               </tr>
             </thead>
@@ -5680,13 +5731,16 @@ function renderAdminView(loading = false) {
                 let p12Html = '<span class="rsec-sub">-</span>';
                 let planHtml = '<span class="rsec-sub">Henüz kaydetmedi</span>';
                 let updTxt = '-';
+                let popHtml = '<span class="rsec-sub">-</span>';
                 if (curPlan) {
                   const ev = evaluateSavedPlanLive(curPlan);
+                  const actCnt = ev.blocks.filter(b => b.cols > 0).length || ev.blocks.length;
                   const best = ev.blocks.slice().sort((a, b) => (b.currentHits - a.currentHits) || (b.dp.p12 - a.dp.p12))[0];
                   bestHtml = best ? `<span class="pb-badge ${best.statusKey}">${best.letter} · ${best.currentHits}/15</span>` : '-';
                   p12Html = `<strong>${fmtPct(ev.unionOdds.p12, 1)}</strong>`;
-                  planHtml = `<strong>${fmtInt(curPlan.total_cols)} kolon</strong> <span class="rsec-sub">· ${getModeLabel(curPlan.strategy_mode)}</span>`;
+                  planHtml = `<strong>${fmtInt(curPlan.total_cols)} kolon</strong> <span class="rsec-sub">· ${actCnt} blok · ${getModeLabel(curPlan.strategy_mode)}</span>`;
                   updTxt = _fmtDateTr(curPlan.created_at);
+                  popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${uid}', '${curPlan.week_key || ''}')" title="Küçük dinamik kupon penceresinde aç"><span class="ms">open_in_new</span> ${actCnt}'li Aç</button>`;
                 }
                 const selCls = ADMIN_INSPECT_UID === uid ? 'adm-row-sel' : '';
                 return `<tr class="${selCls}">
@@ -5699,14 +5753,187 @@ function renderAdminView(loading = false) {
                   <td>${bestHtml}</td>
                   <td>${p12Html}</td>
                   <td class="rsec-sub">${updTxt}</td>
+                  <td>${popHtml}</td>
                   <td class="rsec-sub">${_fmtDateTr(pr.terms_accepted_at || pr.created_at)}</td>
                 </tr>`;
-              }).join('') : `<tr><td colspan="7" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
+              }).join('') : `<tr><td colspan="8" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
             </tbody>
           </table>
         </div>`}
     </div>
   `;
+}
+
+let ADMIN_PLAN_FLOAT_WIN = null;
+
+function _mountAdminPlanPopup(win, prof, plan, ev, blocks) {
+  const doc = win.document;
+  doc.open();
+  doc.write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>ICTUS Kupon</title></head><body></body></html>');
+  doc.close();
+
+  const cBg = tok('--bg'), cSurf = tok('--surface'), cSub = tok('--surface-subtle');
+  const cInk = tok('--ink'), cInv = tok('--ink-inverse'), cMut = tok('--muted');
+  const cLine = tok('--line'), cGood = tok('--good'), cGoodT = tok('--good-tint');
+  const cBad = tok('--bad'), cBadT = tok('--bad-tint');
+  const nCols = blocks.length;
+
+  const st = doc.createElement('style');
+  st.textContent = `
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Archivo',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+    body{background:${cBg};color:${cInk};height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+    .hd{background:${cSurf};border-bottom:1px solid ${cLine};padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+    .hd-l{min-width:0}
+    .title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sub{font-size:11px;color:${cMut};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+    .hd-r{display:flex;align-items:center;gap:5px;flex-shrink:0}
+    .cbtn{border:1px solid ${cLine};background:${cSurf};color:${cInk};border-radius:4px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer}
+    .cbtn:hover{border-color:${cInk};background:${cSub}}
+    .cbtn.ok{background:${cGoodT};border-color:${cGood};color:${cGood}}
+    .col-hd{display:grid;grid-template-columns:22px minmax(110px,1fr) repeat(${nCols},74px);align-items:center;gap:5px;padding:6px 10px;background:${cSub};border-bottom:1px solid ${cLine};font-size:11px;font-weight:700;color:${cMut};flex-shrink:0}
+    .ch-b{text-align:center;line-height:1.2}
+    .ch-b strong{display:block;font-size:12px;color:${cInk}}
+    .ch-b small{font-size:10px;font-weight:600;color:${cMut}}
+    .list{flex:1;overflow-y:auto;background:${cSurf}}
+    .row{display:grid;grid-template-columns:22px minmax(110px,1fr) repeat(${nCols},74px);align-items:center;gap:5px;padding:5px 10px;border-bottom:1px solid ${cLine};cursor:pointer;transition:background .12s}
+    .row:last-child{border-bottom:none}
+    .row:hover{background:${cSub}}
+    .row.done{background:${cGoodT};opacity:0.7}
+    .rno{font-size:11px;font-weight:700;color:${cMut};text-align:right}
+    .row.done .rno{color:${cGood}}
+    .rname{font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .row.done .rname{text-decoration:line-through;color:${cMut}}
+    .sc-tag{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;color:${cGood}}
+    .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+    .pk{height:22px;border-radius:3px;border:1px solid ${cLine};background:${cSurf};color:${cMut};font-size:11px;font-weight:700;display:grid;place-items:center}
+    .pk.on{background:${cInk};color:${cInv};border-color:${cInk}}
+    .pk.hit{background:${cGood};color:${cInv};border-color:${cGood}}
+    .pk.miss{background:${cBadT};color:${cBad};border-color:${cBad}}
+    .ft{background:${cSurf};border-top:1px solid ${cLine};padding:7px 10px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:${cMut};flex-shrink:0}
+    .ft b{color:${cInk}}
+  `;
+  doc.head.appendChild(st);
+
+  const memberName = prof.full_name || prof.email || 'Üye';
+  const cityBit = prof.city ? ` · ${prof.city}` : '';
+  doc.title = `${memberName} · ${nCols} Blok Kupon`;
+
+  const doneSet = new Set();
+
+  function renderBody() {
+    const rowsHtml = ev.mStates.map((ms, j) => {
+      const dn = doneSet.has(ms.no);
+      const lbl = `${_shortTeamFloat(ms.home)} - ${_shortTeamFloat(ms.away)}`;
+      const scBit = (ms.state === 'in' || ms.state === 'post') ? `<span class="sc-tag">${ms.score_h}-${ms.score_a}</span>` : '';
+      const colsHtml = blocks.map(b => {
+        const m = Number(b.picks[j] || 0);
+        const mkBox = (bit, ch) => {
+          const isOn = (m & bit) !== 0;
+          let cls = isOn ? 'on' : '';
+          if (isOn && ms.state === 'post') cls = (ms.curBit === bit) ? 'hit' : 'miss';
+          else if (isOn && ms.state === 'in' && ms.curBit === bit) cls = 'hit';
+          return `<span class="pk ${cls}">${ch}</span>`;
+        };
+        return `<div class="picks">${mkBox(1, '1')}${mkBox(2, 'X')}${mkBox(4, '2')}</div>`;
+      }).join('');
+      return `<div class="row ${dn ? 'done' : ''}" data-no="${ms.no}" title="${ms.home} - ${ms.away}">
+        <span class="rno">${dn ? '✓' : ms.no}</span>
+        <span class="rname">${lbl}${scBit}</span>
+        ${colsHtml}
+      </div>`;
+    }).join('');
+
+    doc.body.innerHTML = `
+      <div class="hd">
+        <div class="hd-l">
+          <div class="title">${memberName}${cityBit}</div>
+          <div class="sub">${plan.week_label || plan.week_key || ''} · ${nCols} Blok · ${fmtInt(plan.total_cols)} Kolon</div>
+        </div>
+        <div class="hd-r">
+          <button id="ap-copy" class="cbtn">Kopyala</button>
+        </div>
+      </div>
+      <div class="col-hd">
+        <span>#</span>
+        <span>Karşılaşma</span>
+        ${blocks.map(b => `<div class="ch-b"><strong>${b.letter}</strong><small>${fmtInt(b.cols)}k${b.currentHits > 0 ? ` · ${b.currentHits}/15` : ''}</small></div>`).join('')}
+      </div>
+      <div id="ap-list" class="list">${rowsHtml}</div>
+      <div class="ft">
+        <span><b>${nCols} Blok</b> · <b>${fmtInt(plan.total_cols)}</b> kolon · Tik: ${doneSet.size}/15</span>
+        <button id="ap-rst" class="cbtn">Tikleri Temizle</button>
+      </div>
+    `;
+
+    doc.querySelectorAll('.row').forEach(el => {
+      el.onclick = () => {
+        const no = Number(el.dataset.no);
+        if (doneSet.has(no)) doneSet.delete(no); else doneSet.add(no);
+        renderBody();
+      };
+    });
+    const cpBtn = doc.getElementById('ap-copy');
+    if (cpBtn) {
+      cpBtn.onclick = () => {
+        const lines = [`${memberName} (${plan.week_label || ''}) · ${nCols} Blok / ${fmtInt(plan.total_cols)} Kolon`];
+        ev.mStates.forEach((ms, j) => {
+          const pStr = blocks.map(b => `${b.letter}:${maskToPickStr(Number(b.picks[j] || 0))}`).join(' | ');
+          lines.push(`${String(ms.no).padStart(2, '0')}. ${ms.home} - ${ms.away} -> ${pStr}`);
+        });
+        const cp = (win.navigator && win.navigator.clipboard) || navigator.clipboard;
+        if (cp && cp.writeText) {
+          cp.writeText(lines.join('\n')).then(() => {
+            cpBtn.classList.add('ok');
+            cpBtn.textContent = 'Kopyalandı ✓';
+            setTimeout(() => { cpBtn.classList.remove('ok'); cpBtn.textContent = 'Kopyala'; }, 1500);
+          }).catch(() => {});
+        }
+      };
+    }
+    const rstBtn = doc.getElementById('ap-rst');
+    if (rstBtn) rstBtn.onclick = () => { doneSet.clear(); renderBody(); };
+  }
+
+  renderBody();
+}
+
+async function openAdminPlanPopup(uid, weekKey = '') {
+  if (!isAdminUser()) return;
+  const prof = ADMIN_PROFILES.find(p => p.user_id === uid) || { user_id: uid, full_name: 'Üye', email: uid.slice(0, 8), city: '', district: '' };
+  const uPlans = ADMIN_PLANS.filter(p => p.user_id === uid);
+  const plan = (weekKey ? uPlans.find(p => p.week_key === weekKey) : null) || uPlans[0];
+  if (!plan) {
+    showSimpleToast('Bu üyenin kayıtlı kuponu bulunamadı');
+    return;
+  }
+  const ev = evaluateSavedPlanLive(plan);
+  const activeBlocks = ev.blocks.filter(b => b.cols > 0);
+  const blocks = activeBlocks.length ? activeBlocks : ev.blocks;
+  const nCols = Math.max(1, blocks.length);
+  // Dynamic tight width: 4 blocks -> ~494px, 5 blocks -> ~573px, 1 block -> ~310px!
+  const popW = Math.min(720, Math.max(310, 198 + nCols * 79));
+  const popH = 650;
+
+  if ('documentPictureInPicture' in window) {
+    try {
+      if (window.documentPictureInPicture.window) window.documentPictureInPicture.window.close();
+      const pipWin = await window.documentPictureInPicture.requestWindow({ width: popW, height: popH });
+      _mountAdminPlanPopup(pipWin, prof, plan, ev, blocks);
+      ADMIN_PLAN_FLOAT_WIN = pipWin;
+      return;
+    } catch (_) {}
+  }
+
+  const left = Math.max(20, (window.screenX || 0) + window.outerWidth - popW - 24);
+  const top = Math.max(24, (window.screenY || 0) + 40);
+  const win = window.open('', `ictus_adm_plan_${nCols}`, `popup=yes,width=${popW},height=${popH},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+  if (!win) {
+    showSimpleToast('Açılır pencere tarayıcı tarafından engellendi');
+    return;
+  }
+  _mountAdminPlanPopup(win, prof, plan, ev, blocks);
+  win.focus();
+  ADMIN_PLAN_FLOAT_WIN = win;
 }
 
 function updateSavePlanButtons() {
@@ -10278,7 +10505,7 @@ function renderLivePage() {
     <div class="lmkt-box ${ng.away===maxNg?'hi':''}"><span>${L('Dep Atar', 'Away')}</span><b>${fmtPct(ng.away, 1)}</b></div>
   `;
 
-  const tops = fc.top_scores || [];
+  const tops = (fc.top_scores || []).slice(0, 5);
   const maxScP = Math.max(1, ...tops.map(s => s.prob));
   document.getElementById('live-scores-list').innerHTML = tops.map(s => `
     <div class="lscore-row">

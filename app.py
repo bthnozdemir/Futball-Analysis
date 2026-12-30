@@ -24,6 +24,8 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
+from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
+
 BASE_DIR = Path(__file__).resolve().parent
 COLUMN_PRICE_TL = 10
 TRT_TZ = timezone(timedelta(hours=3))
@@ -246,7 +248,7 @@ def compute_live_markov_forecast(
         if pr < 0.4 and len(top_scores) >= 1:
             break
         top_scores.append({"score": f"{r}-{c}", "prob": pr})
-        if len(top_scores) >= 6:
+        if len(top_scores) >= 5:
             break
     if not top_scores:
         top_scores = [{"score": f"{sh0}-{sa0}", "prob": 100.0}]
@@ -2135,9 +2137,31 @@ class Handler(BaseHTTPRequestHandler):
         gz = gzip.compress(data, compresslevel=5) if len(data) > 1024 and self._accepts_gzip() else None
         self._send_bytes(data, gz, "application/json; charset=utf-8", status=status)
 
+    def _base_url(self) -> str:
+        proto = (self.headers.get("X-Forwarded-Proto") or "https").split(",")[0].strip()
+        host = (self.headers.get("Host") or "ictusfootball.onrender.com").strip()
+        return f"{proto}://{host}"
+
     def do_GET(self):
         path = urlparse(self.path).path
         norm_path = path.rstrip("/") or "/"
+        legal_html = render_legal_page(norm_path, self._base_url())
+        if legal_html is not None:
+            gz = gzip.compress(legal_html, compresslevel=5) if self._accepts_gzip() else None
+            self._send_bytes(legal_html, gz, "text/html; charset=utf-8", cache_ctrl="public, max-age=3600")
+            return
+        if norm_path == "/robots.txt":
+            raw = build_robots_txt(self._base_url())
+            self._send_bytes(raw, None, "text/plain; charset=utf-8", cache_ctrl="public, max-age=3600")
+            return
+        if norm_path == "/sitemap.xml":
+            raw = build_sitemap_xml(self._base_url())
+            self._send_bytes(raw, None, "application/xml; charset=utf-8", cache_ctrl="public, max-age=3600")
+            return
+        if norm_path == "/ads.txt":
+            raw = build_ads_txt(os.environ.get("ADSENSE_PUB_ID", ""))
+            self._send_bytes(raw, None, "text/plain; charset=utf-8", cache_ctrl="public, max-age=3600")
+            return
         is_spa_route = norm_path in (
             "/", "/index.html",
             "/haftanin-maclari", "/mac-analizi", "/kolon-planlayici", "/canli-mac", "/planlarim", "/admin",
