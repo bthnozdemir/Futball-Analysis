@@ -1415,7 +1415,182 @@
   .kr-tag.cov { color: var(--warn); background: var(--warn-tint); }
   .kr-sub { font-size: var(--t-12); color: var(--muted); }
 
-  /* ===== 8. VIEW 2: SPOR TOTO COUPON STUDIO (DESKTOP) ===== */
+  /* ===== 8. VIEW 2: SPOR TOTO COUPON STUDIO (WIZARD -> SMOOTH MORPH -> STUDIO + SPOTLIGHT TOUR) ===== */
+  #view-sportoto.mode-wizard .toto-panel { display: none; }
+  #view-sportoto.mode-wizard #planner-ad-slot { display: none; }
+  #view-sportoto.mode-studio .toto-wizard { display: none; }
+
+  .toto-wizard {
+    max-width: 700px; margin: 12px auto 24px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 28px 28px 24px;
+    display: flex; flex-direction: column; gap: 22px;
+    box-shadow: 0 8px 28px rgba(20, 32, 27, 0.05);
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toto-wizard.morph-out { opacity: 0; transform: translateY(-20px) scale(0.97); pointer-events: none; }
+  .wiz-head { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+  .wiz-badge {
+    align-self: center; display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 99px;
+    background: var(--home-tint); color: var(--home); border: 1px solid rgba(29, 78, 216, 0.22);
+    font-size: 11px; font-weight: 700;
+  }
+  .wiz-title { font-size: 24px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; line-height: 1.2; }
+  .wiz-sub { font-size: 13.5px; color: var(--muted); }
+
+  .wiz-block { display: flex; flex-direction: column; gap: 10px; }
+  .wiz-lbl {
+    font-size: 14px; font-weight: 700; color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .wiz-num {
+    width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
+    background: var(--ink); color: var(--ink-inverse);
+    font-size: 12px; font-weight: 700; display: inline-grid; place-items: center;
+  }
+
+  .wiz-stepper {
+    display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; gap: 10px; align-items: center;
+  }
+  .wiz-step-btn {
+    height: 54px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface-subtle); color: var(--ink);
+    font-size: 24px; font-weight: 700; cursor: pointer;
+    display: grid; place-items: center;
+    transition: background-color .14s var(--ease), border-color .14s var(--ease), transform .1s var(--ease);
+  }
+  .wiz-step-btn:hover { background: var(--surface-active); border-color: var(--ink); }
+  .wiz-step-btn:active { transform: scale(0.95); }
+  .wiz-num-box {
+    height: 54px; border-radius: 8px; border: 2px solid var(--line-strong);
+    background: var(--surface); padding: 0 14px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: border-color .15s var(--ease);
+  }
+  .wiz-num-box:focus-within { border-color: var(--ink); }
+  .wiz-num-box input {
+    width: 100%; min-width: 0; border: none; background: transparent; outline: none;
+    font-size: 24px; font-weight: 700; color: var(--ink); text-align: center;
+  }
+  .wiz-num-box span { font-size: 13px; font-weight: 700; color: var(--muted); flex-shrink: 0; }
+  .wiz-presets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .wiz-pbtn {
+    height: 38px; padding: 0 14px; border-radius: 6px;
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all .14s var(--ease);
+  }
+  .wiz-pbtn:hover { border-color: var(--ink); background: var(--surface-subtle); }
+  .wiz-pbtn.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
+
+  .wiz-opt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wiz-opt {
+    padding: 14px 16px; border-radius: 8px; text-align: left; cursor: pointer;
+    border: 2px solid var(--line); background: var(--surface-subtle);
+    display: flex; flex-direction: column; gap: 5px;
+    transition: border-color .16s var(--ease), background-color .16s var(--ease), transform .12s var(--ease);
+  }
+  .wiz-opt:hover { border-color: var(--line-strong); background: var(--surface); }
+  .wiz-opt.active { border-color: var(--ink); background: var(--surface); box-shadow: 0 2px 10px rgba(20, 32, 27, 0.08); }
+  .wiz-opt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .wiz-opt-top b { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .wiz-opt-rec {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+    background: var(--good-tint); color: var(--good);
+  }
+  .wiz-opt p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+  .wiz-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 4px; }
+  .wiz-go-btn {
+    width: 100%; height: 50px; border-radius: 8px; border: none; cursor: pointer;
+    background: var(--ink); color: var(--ink-inverse);
+    font-size: 15.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background-color .15s var(--ease), transform .12s var(--ease);
+  }
+  .wiz-go-btn:hover { background: #22352D; }
+  .wiz-go-btn:active { transform: scale(0.99); }
+  .wiz-skip-lnk {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: underline;
+  }
+  .wiz-skip-lnk:hover { color: var(--ink); }
+
+  /* Smooth staggered entrance when Wizard morphs into Studio! */
+  @keyframes studioPanelMorph {
+    from { opacity: 0; transform: translateY(22px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes barControlMorph {
+    from { opacity: 0; transform: translateY(-14px) scale(0.94); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .toto-panel.morph-in { animation: studioPanelMorph 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .toto-panel.morph-in .toto-bar > * { animation: barControlMorph 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .toto-panel.morph-in .toto-bar > *:nth-child(2) { animation-delay: 60ms; }
+  .toto-panel.morph-in .toto-bar > *:nth-child(3) { animation-delay: 120ms; }
+
+  /* INTERACTIVE SPOTLIGHT TUTORIAL (4-PANE CLICKABLE CUTOUT + BOTTOM-RIGHT SKIP) */
+  .tour-layer { display: none; position: fixed; inset: 0; z-index: 980; pointer-events: none; }
+  .tour-layer.show { display: block; }
+  .tour-scrim {
+    position: fixed; background: rgba(12, 20, 16, 0.74); pointer-events: auto;
+    transition: all 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tour-ring {
+    position: fixed; border-radius: 8px; pointer-events: none; z-index: 985;
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.45), 0 8px 28px rgba(0, 0, 0, 0.35);
+    transition: all 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tour-card {
+    position: fixed; z-index: 990; width: 348px; max-width: calc(100vw - 24px);
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    padding: 16px 18px; pointer-events: auto;
+    box-shadow: 0 18px 44px rgba(10, 18, 14, 0.34);
+    display: flex; flex-direction: column; gap: 10px;
+    transition: top 260ms cubic-bezier(0.22, 1, 0.36, 1), left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tour-step-pill {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    background: var(--home-tint); color: var(--home);
+  }
+  .tour-title { font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+  .tour-body { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .tour-status {
+    display: none; align-items: center; gap: 6px;
+    padding: 7px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+    background: var(--warn-tint); color: var(--warn); border: 1px solid rgba(161, 98, 7, 0.28);
+  }
+  .tour-status.show { display: flex; }
+  .tour-status.ok { background: var(--good-tint); color: var(--good); border-color: rgba(21, 128, 61, 0.28); }
+  .tour-btns { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+  .tour-skip-btn {
+    position: fixed; right: 20px; bottom: 20px; z-index: 995; pointer-events: auto;
+    height: 40px; padding: 0 16px; border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(20, 32, 27, 0.92); color: #FFFFFF;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    transition: background-color .15s var(--ease);
+  }
+  .tour-skip-btn:hover { background: #2A3F36; }
+
+  @media (max-width: 960px) {
+    .toto-wizard { margin: 4px auto 16px; padding: 18px 14px 16px; gap: 16px; }
+    .wiz-title { font-size: 19px; }
+    .wiz-opt-grid { grid-template-columns: 1fr; }
+    .wiz-stepper { grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; }
+    .wiz-step-btn, .wiz-num-box { height: 48px; }
+    .wiz-num-box input { font-size: 21px; }
+    .tour-skip-btn { right: 12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); height: 36px; padding: 0 12px; font-size: 12px; }
+    body:not(.mob-anchor-closed) .tour-skip-btn { bottom: calc(126px + env(safe-area-inset-bottom, 0px)); }
+  }
+
   .toto-panel { min-height: calc(100vh - 88px); }
 
   .toto-bar {
@@ -2661,15 +2836,80 @@
     </div>
   </section>
 
-  <!-- ==================== VIEW 2: SPOR TOTO COUPON STUDIO ==================== -->
-  <section id="view-sportoto" class="view">
-    <div class="panel toto-panel">
+  <!-- ==================== VIEW 2: SPOR TOTO COUPON STUDIO (WIZARD -> MORPH -> PLANNER) ==================== -->
+  <section id="view-sportoto" class="view mode-wizard">
+
+    <!-- GUIDED SETUP WIZARD (BIG STACKED CHOICES -> SMOOTH MORPH INTO WORKSPACE) -->
+    <div id="toto-wizard" class="toto-wizard">
+      <div class="wiz-head">
+        <span class="wiz-badge"><span class="ms" style="font-size:14px">tune</span><span id="wiz-badge-txt">Adım Adım Kolon Planlayıcı</span></span>
+        <h2 id="wiz-title" class="wiz-title">Planını 3 Basit Seçimle Hazırla</h2>
+        <p id="wiz-sub" class="wiz-sub">Tercihlerini seç, ICTUS 15 maçlık listeyi en yüksek 12+ kapsaması için 5 tekrarsız bloğa dağıtsın.</p>
+      </div>
+
+      <div class="wiz-block">
+        <label class="wiz-lbl" for="wiz-cols-input"><span class="wiz-num">1</span><span id="wiz-q1">Maksimum kaç kolon planlamak istersiniz?</span></label>
+        <div class="wiz-stepper">
+          <button type="button" class="wiz-step-btn" onclick="stepWizardCols(-1)" aria-label="Kolon azalt">−</button>
+          <div class="wiz-num-box">
+            <input id="wiz-cols-input" type="text" inputmode="numeric" pattern="[0-9]*" value="48" autocomplete="off" oninput="onWizardColsInput(this)" onkeydown="if(event.key==='Enter') completeTotoWizard()" />
+            <span id="wiz-unit-lbl">Kolon</span>
+          </div>
+          <button type="button" class="wiz-step-btn" onclick="stepWizardCols(1)" aria-label="Kolon artır">+</button>
+        </div>
+        <div class="wiz-presets">
+          <button type="button" class="wiz-pbtn" data-wcols="24" onclick="setWizardCols(24)">24</button>
+          <button type="button" class="wiz-pbtn active" data-wcols="48" onclick="setWizardCols(48)">48</button>
+          <button type="button" class="wiz-pbtn" data-wcols="100" onclick="setWizardCols(100)">100</button>
+          <button type="button" class="wiz-pbtn" data-wcols="250" onclick="setWizardCols(250)">250</button>
+          <button type="button" class="wiz-pbtn" data-wcols="500" onclick="setWizardCols(500)">500</button>
+          <button type="button" class="wiz-pbtn" data-wcols="1000" onclick="setWizardCols(1000)">1.000</button>
+        </div>
+      </div>
+
+      <div class="wiz-block">
+        <div class="wiz-lbl"><span class="wiz-num">2</span><span id="wiz-q2">Kolon kapasitesi nasıl kullanılsın?</span></div>
+        <div class="wiz-opt-grid">
+          <button type="button" id="wiz-cap-fp" class="wiz-opt active" onclick="setWizardCap('fp')">
+            <div class="wiz-opt-top"><b id="wiz-cap-fp-t">En Verimli Noktayı Hesapla</b><span class="wiz-opt-rec" id="wiz-rec-1">Önerilen</span></div>
+            <p id="wiz-cap-fp-d">Tavan altında kolon başına en yüksek 12+ verimini veren optimum sayıyı otomatik seçer.</p>
+          </button>
+          <button type="button" id="wiz-cap-exact" class="wiz-opt" onclick="setWizardCap('exact')">
+            <div class="wiz-opt-top"><b id="wiz-cap-ex-t">Tam Kapasite Kullan</b></div>
+            <p id="wiz-cap-ex-d">Belirlediğin kolon sayısının tamamını A-E blokları arasında en yüksek kapsama için dağıtır.</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="wiz-block">
+        <div class="wiz-lbl"><span class="wiz-num">3</span><span id="wiz-q3">Dağılım stratejiniz hangisi olsun?</span></div>
+        <div class="wiz-opt-grid">
+          <button type="button" id="wiz-risk-bal" class="wiz-opt active" onclick="setWizardRisk('balanced')">
+            <div class="wiz-opt-top"><b id="wiz-risk-bal-t">Dengeli</b><span class="wiz-opt-rec" id="wiz-rec-2">Önerilen</span></div>
+            <p id="wiz-risk-bal-d">En yüksek 12+ ve 13+ tutturma ihtimalini hedefleyen dengeli dağılım kurar.</p>
+          </button>
+          <button type="button" id="wiz-risk-ev" class="wiz-opt" onclick="setWizardRisk('contrarian')">
+            <div class="wiz-opt-top"><b id="wiz-risk-ev-t">Sürprizlere Açık</b></div>
+            <p id="wiz-risk-ev-d">Toplumun aşırı yığıldığı favorilerde ayrışarak sürpriz senaryoları daha fazla kapsar.</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="wiz-actions">
+        <button type="button" id="wiz-go-btn" class="wiz-go-btn" onclick="completeTotoWizard()">
+          <span id="wiz-go-txt">Planlayıcıyı Hazırla</span><span class="ms">arrow_forward</span>
+        </button>
+        <button type="button" id="wiz-skip-lnk" class="wiz-skip-lnk" onclick="completeTotoWizard(true)">Doğrudan tabloya geç</button>
+      </div>
+    </div>
+
+    <div id="toto-studio-panel" class="panel toto-panel">
 
       <!-- DESKTOP SINGLE-ROW WHITE TOP BAR (COLUMN PLANNER: PURE COMBINATION UNITS!) -->
       <div class="toto-bar">
         <div class="toto-bar-group">
           <div class="budget-field">
-            <input id="or-budget-input" type="number" min="1" max="14348907" step="1" value="48" aria-label="Kolon Sayısı" onkeydown="if(event.key==='Enter') runORFromInput()" />
+            <input id="or-budget-input" type="text" inputmode="numeric" pattern="[0-9]*" value="48" aria-label="Kolon Sayısı" oninput="this.value=this.value.replace(/\D+/g,'')" onkeydown="if(event.key==='Enter') runORFromInput()" />
             <span id="lbl-col-unit">Kolon</span>
           </div>
           <button class="btn btn-primary" onclick="runORFromInput()">Dağılım Hesapla</button>
@@ -2692,9 +2932,13 @@
           <button class="preset-btn max-pct" data-cols="14348907" onclick="applyBudgetDirectly(143489070, true)" title="15 maçın tamamı 1-X-2 kapalı (%100 kapsama · 14.348.907 kolon)">%100</button>
         </div>
 
-        <div class="seg">
-          <button id="or-m-bal" class="seg-btn active" onclick="setORMode('balanced', this)" title="En yüksek 12+–15 olasılık dengesini 5 blokla optimize eder">Dengeli</button>
-          <button id="or-m-ev" class="seg-btn" onclick="setORMode('contrarian', this)" title="Toplum dağılımından ayrışan olasılık senaryolarına ağırlık verir">Ayrışmalı</button>
+        <div class="toto-bar-group">
+          <div class="seg">
+            <button id="or-m-bal" class="seg-btn active" onclick="setORMode('balanced', this)" title="En yüksek 12+–15 olasılık dengesini 5 blokla optimize eder">Dengeli</button>
+            <button id="or-m-ev" class="seg-btn" onclick="setORMode('contrarian', this)" title="Toplum dağılımından ayrışan sürpriz senaryolara ağırlık verir">Sürprizlere Açık</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="openTotoWizard()" title="Kurulum sihirbazını tekrar aç"><span class="ms" style="font-size:15px">tune</span></button>
+          <button class="btn btn-secondary btn-sm" onclick="startTotoTour(true)" title="Adım adım kullanım rehberini başlat"><span class="ms" style="font-size:15px">help</span> <span id="btn-tour-lbl">Rehber</span></button>
         </div>
       </div>
 
@@ -2704,7 +2948,10 @@
           <span id="mob-sum-main" class="mts-txt">48 Kolon, Dengeli</span>
           <span id="mob-sum-sub" class="mts-sub">· 5 blok</span>
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="openMobBudgetSheet()">Değiştir</button>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn btn-secondary btn-sm" onclick="startTotoTour(true)" aria-label="Rehber"><span class="ms" style="font-size:16px">help</span></button>
+          <button class="btn btn-secondary btn-sm" onclick="openMobBudgetSheet()">Değiştir</button>
+        </div>
       </div>
       <div id="toto-fp-strip" class="toto-fp-strip"></div>
       <div id="mob-col-tabs" class="mob-col-tabs"></div>
@@ -2902,7 +3149,7 @@
     </div>
     <div style="display:flex;gap:8px;align-items:center">
       <div class="budget-field" style="flex:1;height:44px">
-        <input id="mob-budget-input" type="number" min="1" max="14348907" step="1" value="48" style="width:100%" />
+        <input id="mob-budget-input" type="text" inputmode="numeric" pattern="[0-9]*" value="48" oninput="this.value=this.value.replace(/\D+/g,'')" style="width:100%" />
         <span id="mob-col-unit">Kolon</span>
       </div>
       <button class="btn btn-primary" onclick="applyMobBudgetSheet()">Uygula</button>
@@ -2930,6 +3177,30 @@
 
 <!-- MOBILE DISMISSIBLE 320x50 ANCHOR BANNER (GOOGLE ANCHOR COMPLIANT, REPLACES STARTUP POP-UP) -->
 <div id="mob-ad-anchor" class="mob-ad-anchor" role="region" aria-label="Sponsor"></div>
+
+<!-- INTERACTIVE SPOTLIGHT TUTORIAL OVERLAY (FULL SCREEN DIMMED EXCEPT TARGET + BOTTOM-RIGHT SKIP) -->
+<div id="tour-layer" class="tour-layer" role="dialog" aria-modal="true" aria-label="Kolon Planlayıcı Rehberi">
+  <div id="tour-scrim-t" class="tour-scrim"></div>
+  <div id="tour-scrim-b" class="tour-scrim"></div>
+  <div id="tour-scrim-l" class="tour-scrim"></div>
+  <div id="tour-scrim-r" class="tour-scrim"></div>
+  <div id="tour-ring" class="tour-ring"></div>
+  <div id="tour-card" class="tour-card">
+    <div class="tour-top">
+      <span id="tour-step-pill" class="tour-step-pill">Adım 1 / 6</span>
+    </div>
+    <div id="tour-title" class="tour-title"></div>
+    <div id="tour-body" class="tour-body"></div>
+    <div id="tour-status" class="tour-status"></div>
+    <div class="tour-btns">
+      <button type="button" id="tour-prev-btn" class="btn btn-secondary btn-sm" onclick="prevTourStep()">Geri</button>
+      <button type="button" id="tour-next-btn" class="btn btn-primary btn-sm" onclick="nextTourStep()">İleri →</button>
+    </div>
+  </div>
+  <button type="button" id="tour-skip-btn" class="tour-skip-btn" onclick="endTotoTour()">
+    <span id="tour-skip-txt">Rehberi Atla</span> <span class="ms" style="font-size:16px">skip_next</span>
+  </button>
+</div>
 
 <!-- GLOBAL TOOLTIP POPOVER & UNDO TOAST -->
 <div id="tip-popover" class="tip-popover" role="tooltip"></div>
@@ -3115,8 +3386,29 @@ function applyStaticI18n() {
   setTxt('#btn-export-xlsx-txt', L('Excel (.xlsx)', 'Excel (.xlsx)'));
   setTxt('#btn-reset-rec', L('Öneriye Dön', 'Reset Suggested'));
   setTxt('#or-m-bal', L('Dengeli', 'Balanced'));
-  setTxt('#or-m-ev', L('Ayrışmalı', 'Contrarian'));
-  const chgMob = document.querySelector('.mob-toto-summary .btn');
+  setTxt('#or-m-ev', L('Sürprizlere Açık', 'Open to Upsets'));
+  setTxt('#btn-tour-lbl', L('Rehber', 'Guide'));
+  setTxt('#wiz-badge-txt', L('Adım Adım Kolon Planlayıcı', 'Guided Column Planner'));
+  setTxt('#wiz-title', L('Planını 3 Basit Seçimle Hazırla', 'Set Up Your Plan in 3 Steps'));
+  setTxt('#wiz-sub', L('Tercihlerini seç, ICTUS 15 maçlık listeyi en yüksek 12+ kapsaması için 5 tekrarsız bloğa dağıtsın.', 'Pick your settings and ICTUS distributes the 15 matches across 5 unique blocks for top 12+ coverage.'));
+  setTxt('#wiz-q1', L('Maksimum kaç kolon planlamak istersiniz?', 'Maximum columns you want to plan?'));
+  setTxt('#wiz-unit-lbl', L('Kolon', 'Cols'));
+  setTxt('#wiz-q2', L('Kolon kapasitesi nasıl kullanılsın?', 'How should column capacity be used?'));
+  setTxt('#wiz-cap-fp-t', L('En Verimli Noktayı Hesapla', 'Calculate Best Efficiency'));
+  setTxt('#wiz-rec-1', L('Önerilen', 'Recommended'));
+  setTxt('#wiz-cap-fp-d', L('Tavan altında kolon başına en yüksek 12+ verimini veren optimum sayıyı otomatik seçer.', 'Automatically picks the highest 12+ efficiency point at or under your column cap.'));
+  setTxt('#wiz-cap-ex-t', L('Tam Kapasite Kullan', 'Use Full Capacity'));
+  setTxt('#wiz-cap-ex-d', L('Belirlediğin kolon sayısının tamamını A-E blokları arasında en yüksek kapsama için dağıtır.', 'Uses your full column count across Blocks A-E for maximum coverage.'));
+  setTxt('#wiz-q3', L('Dağılım stratejiniz hangisi olsun?', 'Choose your distribution strategy'));
+  setTxt('#wiz-risk-bal-t', L('Dengeli', 'Balanced'));
+  setTxt('#wiz-rec-2', L('Önerilen', 'Recommended'));
+  setTxt('#wiz-risk-bal-d', L('En yüksek 12+ ve 13+ tutturma ihtimalini hedefleyen dengeli dağılım kurar.', 'Focuses on maximizing 12+ and 13+ hit probabilities.'));
+  setTxt('#wiz-risk-ev-t', L('Sürprizlere Açık', 'Open to Upsets'));
+  setTxt('#wiz-risk-ev-d', L('Toplumun aşırı yığıldığı favorilerde ayrışarak sürpriz senaryoları daha fazla kapsar.', 'Differentiates from overcrowded public favorites to capture upset scenarios.'));
+  setTxt('#wiz-go-txt', L('Planlayıcıyı Hazırla', 'Build Planner'));
+  setTxt('#wiz-skip-lnk', L('Doğrudan tabloya geç', 'Skip straight to table'));
+  setTxt('#tour-skip-txt', L('Rehberi Atla', 'Skip Tutorial'));
+  const chgMob = document.querySelector('.mob-toto-summary .btn[onclick*="openMobBudgetSheet"]');
   if (chgMob) chgMob.textContent = L('Değiştir', 'Edit');
   setTxt('#mob-sheet .panel-title', L('Kolon Sayısı ve Strateji', 'Columns & Strategy'));
   const appMob = document.querySelector('#mob-sheet .btn-primary');
@@ -3124,7 +3416,7 @@ function applyStaticI18n() {
   setTxt('#mob-bm-exact', L('Tam Kapasite', 'Full Capacity'));
   setTxt('#mob-bm-fp', L('Verimli Nokta (≤ Tavan)', 'Best Efficiency (≤ Cap)'));
   setTxt('#mob-m-bal', L('Dengeli', 'Balanced'));
-  setTxt('#mob-m-ev', L('Ayrışmalı', 'Contrarian'));
+  setTxt('#mob-m-ev', L('Sürprizlere Açık', 'Open to Upsets'));
   setTxt('#mob-btn-reset', L('Öneriye Dön', 'Reset Suggested'));
   setTxt('#toast-undo', L('Geri Al', 'Undo'));
 
@@ -3685,6 +3977,7 @@ function switchView(name, opts = {}) {
   }
   updateViewTitle(valid);
 
+  if (valid !== 'sportoto' && typeof TOUR_ACTIVE !== 'undefined' && TOUR_ACTIVE) endTotoTour(false);
   if (valid === 'live') enterLiveView();
   else stopLivePolling();
   if (doScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6304,8 +6597,8 @@ function findSmallStepUpgrade(baseTL, baseStats, mode) {
 }
 
 /* ===== COLUMN PLANNER UI INTERACTION (PURE COLUMN COUNTS, ZERO CURRENCY!) ===== */
-function getModeLabel(m) { return m === 'contrarian' ? L('Ayrışmalı', 'Contrarian') : L('Dengeli', 'Balanced'); }
-const MODE_LABELS = { get balanced() { return L('Dengeli', 'Balanced'); }, get contrarian() { return L('Ayrışmalı', 'Contrarian'); } };
+function getModeLabel(m) { return m === 'contrarian' ? L('Sürprizlere Açık', 'Open to Upsets') : L('Dengeli', 'Balanced'); }
+const MODE_LABELS = { get balanced() { return L('Dengeli', 'Balanced'); }, get contrarian() { return L('Sürprizlere Açık', 'Open to Upsets'); } };
 function colsFromTL(tl) { return Math.round(Number(tl) / 10); }
 function fmtCols(cols, cap = false) {
   return cap
@@ -6439,6 +6732,7 @@ function toggleBlockLock(colIdx) {
     showToast(BLOCK_USE_LOCKS[colIdx]
       ? L(`${colLetters[colIdx]} Bloğu kilitleri alacak şekilde açıldı`, `Block ${colLetters[colIdx]} set to include locked picks`)
       : L(`${colLetters[colIdx]} Bloğu serbest bırakıldı`, `Block ${colLetters[colIdx]} set to free mode`));
+    if (typeof onTourBlockLockToggled === 'function') onTourBlockLockToggled(colIdx);
     return;
   }
   const activeNames = colLetters.filter((_, i) => BLOCK_USE_LOCKS[i]).join(', ');
@@ -6448,7 +6742,10 @@ function toggleBlockLock(colIdx) {
   const sub = activeNames
     ? L(`${activeNames} bloklarında kilitlerin korunuyor; kalan bloklar serbestçe optimize ediliyor`, `Keeping your locks in ${activeNames}; remaining blocks optimize freely`)
     : L('5 blok tamamen serbest optimize ediliyor', 'Optimizing all 5 blocks freely');
-  runWithCalcOverlay(title, sub, () => generateRecommendedCoupon());
+  runWithCalcOverlay(title, sub, () => {
+    generateRecommendedCoupon();
+    if (typeof onTourBlockLockToggled === 'function') onTourBlockLockToggled(colIdx);
+  });
 }
 
 function toggleUserLock(matchIdx, bit) {
@@ -6630,8 +6927,8 @@ function renderCouponStudio() {
   document.getElementById('mob-col-bar').innerHTML = `
     <strong>${L(`${actLtr} Bloğu`, `Block ${actLtr}`)} · ${actCostStr}</strong>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button class="btn btn-secondary btn-sm ${actLocked ? 'btn-lock-clear' : ''}" onclick="toggleBlockLock(${MOB_ACTIVE_COL})" title="${L('Bu bloğa kilitli tahminlerini uygula veya serbest bırak', 'Toggle your locked picks on this block')}"><span class="ms" style="font-size:15px">${actLocked ? 'lock' : 'lock_open'}</span> ${actLocked ? L('Kilit Dahil', 'Locked') : L('Serbest', 'Free')}</button>
-      ${actPk ? `<button class="btn btn-secondary btn-sm" onclick="copyBlockText(${MOB_ACTIVE_COL})"><span class="ms" style="font-size:15px">content_copy</span> ${L('Kopyala', 'Copy')}</button>` : ''}
+      <button id="mob-block-lock-btn" class="btn btn-secondary btn-sm ${actLocked ? 'btn-lock-clear' : ''}" onclick="toggleBlockLock(${MOB_ACTIVE_COL})" title="${L('Bu bloğa kilitli tahminlerini uygula veya serbest bırak', 'Toggle your locked picks on this block')}"><span class="ms" style="font-size:15px">${actLocked ? 'lock' : 'lock_open'}</span> ${actLocked ? L('Kilit Dahil', 'Locked') : L('Serbest', 'Free')}</button>
+      ${actPk ? `<button id="mob-block-copy-btn" class="btn btn-secondary btn-sm" onclick="copyBlockText(${MOB_ACTIVE_COL})"><span class="ms" style="font-size:15px">content_copy</span> ${L('Kopyala', 'Copy')}</button>` : ''}
       <button class="btn btn-secondary btn-sm" onclick="exportColumnPlanXLSX()"><span class="ms" style="font-size:15px">download</span> Excel</button>
       ${lockStats.lockedCount > 0 ? `<button class="btn btn-secondary btn-sm btn-lock-clear" onclick="clearAllLocks()">${L(`Kilitleri Aç (${lockStats.lockedCount})`, `Clear Locks (${lockStats.lockedCount})`)}</button>` : ''}
       ${MOB_ACTIVE_COL > 0 ? `<button class="btn btn-secondary btn-sm" onclick="copyFromPrevCol(${MOB_ACTIVE_COL})">${L(`${colLetters[MOB_ACTIVE_COL-1]}'den Taşı`, `Copy ${colLetters[MOB_ACTIVE_COL-1]}`)}</button>` : ''}
@@ -6655,16 +6952,14 @@ function renderCouponStudio() {
     };
     const mkMobLock = (bit, lbl) => {
       const on = (lck & bit) !== 0;
-      return `<button class="lock-btn ${on ? 'on' : ''}" onclick="event.stopPropagation();toggleUserLock(${j},${bit})" title="${L('Bu maçı tüm kolonlarda kilitle', 'Lock pick across all columns')}">${lbl}</button>`;
+      return `<button class="lock-btn ${on ? 'on' : ''}" onclick="event.stopPropagation();toggleUserLock(${j},${bit})" title="${L('Bu maçı kilitli bloklarda koru', 'Lock pick on locked blocks')}">${lbl}</button>`;
     };
-    const isFinRow = Boolean(MATCH_RESULTS[stId] && MATCH_RESULTS[stId].state === 'post');
-    const showRowRisk = Boolean(r.upset_risk && !isFinRow);
     return `<div class="mt-row ${isErr ? 'err' : ''} ${lck > 0 ? 'row-locked' : ''}">
       <div class="mt-no">${r.no}</div>
       <div class="mt-teams" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
         <span class="mt-t">${r.home}</span>
         <span class="mt-t">${r.away}</span>
-        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}${showRowRisk ? ` · <span class="risk-pill">${L('Sürpriz Riski', 'Upset Risk')}</span>` : ''}</span>
+        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}</span>
         <div class="mob-lock-row ${lck > 0 ? 'has-lock' : ''}" onclick="event.stopPropagation()">
           <span class="mob-lock-lbl"><span class="ms">${lck > 0 ? 'lock' : 'lock_open'}</span>${lck > 0 ? L('Kilitli', 'Locked') : L('Kilitle', 'Lock')}</span>
           ${mkMobLock(1,'1')}${mkMobLock(2,'X')}${mkMobLock(4,'2')}
@@ -6676,30 +6971,30 @@ function renderCouponStudio() {
     </div>`;
   }).join('');
 
-  // Desktop Table Header (Kilitle/Lock LEFT of Model 1 X 2, Toplum/Public 1 X 2, A..E Blocks)
+  // Desktop Table Header (Model 1 X 2, Toplum/Public 1 X 2, Kilitle/Lock RIGHT of Toplum, A..E Blocks)
   document.getElementById('or-thead').innerHTML = `
     <tr>
       <th class="th-left" style="width:32px">#</th>
       <th class="th-left">${L('Karşılaşma', 'Match')}</th>
-      <th class="col-div" style="width:98px" title="${L('Kilitlediğin tercihler A Bloğunda mutlaka yer alır (bütçene göre A genişletilebilir); kalan kolonlarla B, C, D ve E blokları en yüksek 12+ kapsama için otomatik tamamlanır', 'Your locked picks are guaranteed in Block A (which may expand if optimal); remaining columns build 4 complementary Blocks B-E to maximize 12+ coverage')}">
+      <th id="th-model" class="col-div" style="width:96px"><div>${L('Model', 'Model')}</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
+      <th id="th-public" class="col-div" style="width:96px"><div>${L('Toplum', 'Public')}</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
+      <th id="th-lock" class="col-div" style="width:98px" title="${L('Kilitlediğin tercihler kilitli bloklarda mutlaka yer alır; kalan kolonlarla diğer bloklar en yüksek 12+ kapsama için otomatik tamamlanır', 'Your locked picks are guaranteed in locked blocks; remaining columns build complementary blocks to maximize 12+ coverage')}">
         <div><span class="ms" style="font-size:13px;vertical-align:-2px;margin-right:2px">lock</span>${L('Kilitle', 'Lock')}</div>
         <div class="tri-nums" style="grid-template-columns:repeat(3,26px)"><span>1</span><span>X</span><span>2</span></div>
       </th>
-      <th class="col-div" style="width:96px"><div>${L('Model', 'Model')}</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
-      <th class="col-div" style="width:96px"><div>${L('Toplum', 'Public')}</div><div class="tri-nums"><span>1</span><span>X</span><span>2</span></div></th>
       ${colLetters.map((ltr, c) => {
         const pk = USER_TICKETS[c], cols = ticketCostCols(pk);
         const costTxt = !pk ? L('Kapalı', 'Off') : (cols < 0 ? L('Eksik', 'Empty') : fmtCols(cols));
         const bLck = BLOCK_USE_LOCKS[c];
-        return `<th class="col-div">
+        return `<th id="th-block-${c}" class="col-div">
           <div class="th-col-top">
             <span class="th-col-name">${L(`${ltr} Bloğu`, `Block ${ltr}`)}</span>
             <span class="th-col-cost">${costTxt}</span>
             <div class="th-col-acts">
-              <button class="col-pop-btn" ${!pk ? 'disabled' : ''} onclick="openBlockFloatWindow(${c})" aria-label="${L(`${ltr} Bloğunu yan pencerede aç`, `Pop out Block ${ltr} window`)}" title="${L('Yan pencerede aç (kolon boyutunda · kolay işaretleme)', 'Open compact floating window (side-by-side marking)')}">
+              <button id="col-pop-${c}" class="col-pop-btn" ${!pk ? 'disabled' : ''} onclick="openBlockFloatWindow(${c})" aria-label="${L(`${ltr} Bloğunu yan pencerede aç`, `Pop out Block ${ltr} window`)}" title="${L('Yan pencerede aç (kolon boyutunda · kolay işaretleme)', 'Open compact floating window (side-by-side marking)')}">
                 <span class="ms">content_copy</span>
               </button>
-              <button class="col-lock-btn ${bLck ? 'on' : ''}" onclick="toggleBlockLock(${c})" aria-label="${bLck ? L(`${ltr} Bloğundan kilitleri kaldır`, `Disable locks on Block ${ltr}`) : L(`${ltr} Bloğuna kilitlerini uygula`, `Apply locks to Block ${ltr}`)}" title="${bLck ? L('Kilitli tahminlerin bu blokta dahil (kaldırmak için tıkla)', 'Your locked picks are included in this block (click to unlock)') : L('Kilitli tahminlerini bu bloğa da dahil et', 'Include your locked picks in this block')}">
+              <button id="col-lock-${c}" class="col-lock-btn ${bLck ? 'on' : ''}" onclick="toggleBlockLock(${c})" aria-label="${bLck ? L(`${ltr} Bloğundan kilitleri kaldır`, `Disable locks on Block ${ltr}`) : L(`${ltr} Bloğuna kilitlerini uygula`, `Apply locks to Block ${ltr}`)}" title="${bLck ? L('Kilitli tahminlerin bu blokta dahil (kaldırmak için tıkla)', 'Your locked picks are included in this block (click to unlock)') : L('Kilitli tahminlerini bu bloğa da dahil et', 'Include your locked picks in this block')}">
                 <span class="ms">${bLck ? 'lock' : 'lock_open'}</span>
               </button>
               <button class="col-x-btn" onclick="toggleColumnActive(${c})" aria-label="${pk ? L(`${ltr} Bloğunu kapat`, `Close Block ${ltr}`) : L(`${ltr} Bloğunu aç`, `Enable Block ${ltr}`)}" title="${pk ? L('Bloğu kapat', 'Close block') : L('Bloğu aç', 'Enable block')}">
@@ -6711,7 +7006,7 @@ function renderCouponStudio() {
       }).join('')}
     </tr>`;
 
-  // Desktop 15 Rows (Kilitle LEFT of Model, 1 / X / 2 ALWAYS VISIBLE inside every box!)
+  // Desktop 15 Rows (Model, Toplum, Kilitle RIGHT of Toplum, A..E Blocks; zero Sürpriz Riski badge!)
   document.getElementById('or-tbody').innerHTML = TOTO_ROWS.map((r, j) => {
     const stId = `st_${String(r.no).padStart(2, '0')}`;
     const hMax = Math.max(Math.round(r.hyb[0]), Math.round(r.hyb[1]), Math.round(r.hyb[2]));
@@ -6719,7 +7014,7 @@ function renderCouponStudio() {
     const lck = USER_LOCKS[j];
     const mkLock = (bit, lbl) => {
       const on = (lck & bit) !== 0;
-      return `<button class="lock-btn ${on ? 'on' : ''}" onclick="toggleUserLock(${j},${bit})" title="${on ? 'Kilidi kaldır' : `${lbl} tahminini tüm kolonlarda kilitle`}">${lbl}</button>`;
+      return `<button class="lock-btn ${on ? 'on' : ''}" onclick="toggleUserLock(${j},${bit})" title="${on ? L('Kilidi kaldır', 'Remove lock') : L(`${lbl} tahminini kilitle`, `Lock ${lbl} pick`)}">${lbl}</button>`;
     };
     const cells = [0, 1, 2, 3, 4].map(c => {
       const pk = USER_TICKETS[c], recPk = REC_TICKETS[c];
@@ -6734,17 +7029,14 @@ function renderCouponStudio() {
       return `<td class="col-div"><div class="pick-grp ${!pk ? 'off' : ''} ${isErr ? 'err' : ''}">${mkBtn(1,'1')}${mkBtn(2,'X')}${mkBtn(4,'2')}</div></td>`;
     }).join('');
 
-    const isFinRow = Boolean(MATCH_RESULTS[stId] && MATCH_RESULTS[stId].state === 'post');
-    const showRowRisk = Boolean(r.upset_risk && !isFinRow);
     return `<tr class="${lck > 0 ? 'row-locked' : ''}">
       <td class="td-left rsec-sub">${r.no}</td>
       <td class="td-left">
         <button class="match-link" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
           <span>${r.home} – ${r.away}</span>
-          <span class="match-lg">${r.lg}${showRowRisk ? ` <span class="risk-pill">${L('Sürpriz Riski', 'Risk')}</span>` : ''}</span>
+          <span class="match-lg">${r.lg}</span>
         </button>
       </td>
-      <td class="col-div"><div class="lock-grp">${mkLock(1,'1')}${mkLock(2,'X')}${mkLock(4,'2')}</div></td>
       <td class="col-div"><div class="tri-nums">
         <span class="${Math.round(r.hyb[0])===hMax?'hi':''}">${Math.round(r.hyb[0])}</span>
         <span class="${Math.round(r.hyb[1])===hMax?'hi':''}">${Math.round(r.hyb[1])}</span>
@@ -6753,8 +7045,9 @@ function renderCouponStudio() {
       <td class="col-div"><div class="tri-nums">
         <span class="${r.q[0]===qMax?'hi':''}">${r.q[0]}</span>
         <span class="${r.q[1]===qMax?'hi':''}">${r.q[1]}</span>
-        <span class=" ${r.q[2]===qMax?'hi':''}">${r.q[2]}</span>
+        <span class="${r.q[2]===qMax?'hi':''}">${r.q[2]}</span>
       </div></td>
+      <td class="col-div td-lock-cell"><div class="lock-grp">${mkLock(1,'1')}${mkLock(2,'X')}${mkLock(4,'2')}</div></td>
       ${cells}
     </tr>`;
   }).join('');
@@ -7156,6 +7449,7 @@ async function openBlockFloatWindow(colIdx) {
       _mountFloatWindow(pipWin, colIdx);
       BLOCK_FLOAT_WIN = pipWin;
       showSimpleToast(L('Kolon üstte kalan yan pencerede açıldı', 'Block opened in always-on-top mini window'));
+      if (typeof onTourFloatOpened === 'function') onTourFloatOpened(pipWin);
       return;
     } catch (_) {
       // Fall back cleanly to standard column-sized popup window
@@ -7169,12 +7463,413 @@ async function openBlockFloatWindow(colIdx) {
   if (!win) {
     copyBlockText(colIdx);
     showSimpleToast(L('Açılır pencere engellendi · blok metin olarak kopyalandı', 'Popup blocked · block copied as text'));
+    if (typeof onTourFloatOpened === 'function') onTourFloatOpened(null);
     return;
   }
   _mountFloatWindow(win, colIdx);
   win.focus();
   BLOCK_FLOAT_WIN = win;
+  if (typeof onTourFloatOpened === 'function') onTourFloatOpened(win);
 }
+
+/* ===== COLUMN PLANNER GUIDED WIZARD + INTERACTIVE SPOTLIGHT TUTORIAL ===== */
+let WIZ_COLS = 48;
+let WIZ_CAP = 'fp';
+let WIZ_RISK = 'balanced';
+let TOTO_WIZARD_DONE = false;
+const WIZ_STEPS_ARR = [12, 24, 36, 48, 72, 100, 150, 250, 500, 1000, 2500, 5000];
+
+function syncWizardUI() {
+  const inp = document.getElementById('wiz-cols-input');
+  if (inp && document.activeElement !== inp) inp.value = String(WIZ_COLS);
+  document.querySelectorAll('.wiz-pbtn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.wcols) === WIZ_COLS);
+  });
+  const fpEl = document.getElementById('wiz-cap-fp');
+  const exEl = document.getElementById('wiz-cap-exact');
+  if (fpEl) fpEl.classList.toggle('active', WIZ_CAP === 'fp');
+  if (exEl) exEl.classList.toggle('active', WIZ_CAP === 'exact');
+  const balEl = document.getElementById('wiz-risk-bal');
+  const evEl = document.getElementById('wiz-risk-ev');
+  if (balEl) balEl.classList.toggle('active', WIZ_RISK === 'balanced');
+  if (evEl) evEl.classList.toggle('active', WIZ_RISK === 'contrarian');
+}
+
+function setWizardCols(n) {
+  WIZ_COLS = Math.max(1, Math.min(MAX_TOTO_COLS, Math.round(Number(n) || 48)));
+  const inp = document.getElementById('wiz-cols-input');
+  if (inp) inp.value = String(WIZ_COLS);
+  syncWizardUI();
+}
+
+function onWizardColsInput(el) {
+  const cleaned = String(el.value || '').replace(/\D+/g, '');
+  el.value = cleaned;
+  if (cleaned) {
+    WIZ_COLS = Math.max(1, Math.min(MAX_TOTO_COLS, parseInt(cleaned, 10)));
+    document.querySelectorAll('.wiz-pbtn').forEach(b => b.classList.toggle('active', Number(b.dataset.wcols) === WIZ_COLS));
+  }
+}
+
+function stepWizardCols(dir) {
+  if (dir > 0) {
+    const next = WIZ_STEPS_ARR.find(v => v > WIZ_COLS);
+    setWizardCols(next || (WIZ_COLS + 500));
+  } else {
+    const prev = WIZ_STEPS_ARR.slice().reverse().find(v => v < WIZ_COLS);
+    setWizardCols(prev || Math.max(1, WIZ_COLS - 10));
+  }
+}
+
+function setWizardCap(c) { WIZ_CAP = c === 'exact' ? 'exact' : 'fp'; syncWizardUI(); }
+function setWizardRisk(r) { WIZ_RISK = r === 'contrarian' ? 'contrarian' : 'balanced'; syncWizardUI(); }
+
+function openTotoWizard() {
+  endTotoTour(false);
+  WIZ_COLS = Math.max(1, colsFromTL(OR_BUDGET_TL));
+  WIZ_CAP = OR_BUDGET_MODE;
+  WIZ_RISK = OR_MODE;
+  syncWizardUI();
+  const vs = document.getElementById('view-sportoto');
+  const wiz = document.getElementById('toto-wizard');
+  if (wiz) wiz.classList.remove('morph-out');
+  if (vs) { vs.classList.add('mode-wizard'); vs.classList.remove('mode-studio'); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function completeTotoWizard(skipCalc = false) {
+  const inp = document.getElementById('wiz-cols-input');
+  if (inp && inp.value) WIZ_COLS = Math.max(1, Math.min(MAX_TOTO_COLS, parseInt(inp.value.replace(/\D+/g, ''), 10) || 48));
+  OR_BUDGET_TL = WIZ_COLS * 10;
+  OR_BUDGET_MODE = WIZ_CAP;
+  OR_MODE = WIZ_RISK;
+  TOTO_WIZARD_DONE = true;
+
+  // Sync top bar controls BEFORE morphing in so buttons settle with exact user choices!
+  const bInp = document.getElementById('or-budget-input');
+  if (bInp) bInp.value = String(WIZ_COLS);
+  syncPresetButtons(OR_BUDGET_TL);
+  const bmFp = document.getElementById('or-bm-fp'), bmEx = document.getElementById('or-bm-exact');
+  if (bmFp) bmFp.classList.toggle('active', OR_BUDGET_MODE === 'fp');
+  if (bmEx) bmEx.classList.toggle('active', OR_BUDGET_MODE === 'exact');
+  const mBal = document.getElementById('or-m-bal'), mEv = document.getElementById('or-m-ev');
+  if (mBal) mBal.classList.toggle('active', OR_MODE === 'balanced');
+  if (mEv) mEv.classList.toggle('active', OR_MODE === 'contrarian');
+
+  const wiz = document.getElementById('toto-wizard');
+  const vs = document.getElementById('view-sportoto');
+  const panel = document.getElementById('toto-studio-panel');
+  if (wiz) wiz.classList.add('morph-out');
+
+  setTimeout(() => {
+    if (vs) { vs.classList.remove('mode-wizard'); vs.classList.add('mode-studio'); }
+    if (wiz) wiz.classList.remove('morph-out');
+    if (panel) {
+      panel.classList.remove('morph-in');
+      void panel.offsetWidth;
+      panel.classList.add('morph-in');
+    }
+    if (!skipCalc) generateRecommendedCoupon();
+    else renderCouponStudio();
+    window.scrollTo(0, 0);
+
+    // Launch interactive spotlight tutorial on first visit!
+    const tourDone = (() => { try { return localStorage.getItem('ictus_toto_tour_done') === '1'; } catch (_) { return false; } })();
+    if (!tourDone) {
+      setTimeout(() => startTotoTour(false), 480);
+    }
+  }, 240);
+}
+
+/* Interactive Spotlight Tutorial Engine */
+let TOUR_ACTIVE = false;
+let TOUR_IDX = 0;
+let TOUR_FLOAT_WATCH = null;
+let TOUR_FLOAT_OPENED = false;
+
+function getTourSteps() {
+  const mob = window.innerWidth <= 960;
+  if (mob) {
+    return [
+      {
+        id: 'bar',
+        getRect: () => _rectOf('.mob-toto-summary'),
+        title: L('Üst Kontrol Özeti', 'Top Controls'),
+        body: L('Seçtiğin kolon sayısı, Verimli Nokta ve strateji burada görünür. Değiştir tuşuyla istediğin an güncelleyebilirsin.', 'Your column cap, efficiency mode and strategy live here. Tap Edit anytime to change them.'),
+      },
+      {
+        id: 'model',
+        getRect: () => _rectOf('#mob-toto-list .mt-row:first-child .mt-teams'),
+        title: L('Model ve Maç Bilgisi', 'Model & Match Info'),
+        body: L('Her maç satırında ICTUS karma modelinin 1/X/2 olasılıklarını görürsün. Takım adına dokununca maç detay analizine gidersin.', 'Each row shows ICTUS hybrid 1/X/2 probabilities. Tap a fixture to jump to its full tactical analysis.'),
+      },
+      {
+        id: 'lock-row',
+        getRect: () => _rectOf('#mob-toto-list .mt-row:first-child .mob-lock-row'),
+        title: L('Kendi Tahminini Kilitle', 'Lock Your Own Pick'),
+        body: L('Banko gördüğün maçları buradan 1, X veya 2 olarak kilitle; sistem seçtiğin bloğu senin tercihlerin etrafında yeniden optimize eder.', 'Lock your must-have picks (1, X or 2) here; the engine optimizes around your selections.'),
+      },
+      {
+        id: 'block-lock',
+        interactive: 'lock',
+        getRect: () => _rectOf('#mob-block-lock-btn'),
+        title: L('Blok Bazlı Kilit Anahtarı', 'Per-Block Lock Toggle'),
+        body: L('Her blok (A-E) için kilitlerin geçerli olup olmayacağını bu buton belirler. Denemek için şimdi parlak Kilit butonuna dokun!', 'This button toggles whether your locked picks apply to the active block. Tap the glowing Lock button now to try it!'),
+        waitMsg: L('Denemek için parlak Kilit butonuna dokun (veya İleri ile devam et)', 'Tap the highlighted Lock button to test (or tap Next)'),
+      },
+      {
+        id: 'copy-mob',
+        getRect: () => _rectOf('#mob-block-copy-btn') || _rectOf('#mob-col-bar'),
+        title: L('Kopyala ve Excel Aktar', 'Copy & Excel Export'),
+        body: L('Aktif bloğu tek dokunuşla metin olarak kopyalayabilir veya tüm 5 bloğu Excel (.xlsx) dosyası olarak indirebilirsin.', 'Copy the active block as plain text in one tap or download all 5 blocks as Excel (.xlsx).'),
+      },
+      {
+        id: 'footer',
+        getRect: () => _rectOf('.toto-footer'),
+        title: L('Kapsama Olasılıkları', 'Coverage Odds'),
+        body: L('Toplam tekrarsız kolon sayını ve 12+, 13+, 14+, 15/15 yakalama olasılıklarını burada canlı izlersin. Artık hazırsın!', 'Track total unique columns and live 12+, 13+, 14+ and 15/15 coverage odds here. You are all set!'),
+      },
+    ];
+  }
+  return [
+    {
+      id: 'bar',
+      getRect: () => _rectOf('.toto-bar'),
+      title: L('Kontrol Çubuğu', 'Control Bar'),
+      body: L('Sihirbazda seçtiğin kolon sayısı, Verimli Nokta / Tam Kapasite ayarı ve Dengeli / Sürprizlere Açık tercihi bu çubuğa yerleşti. İstediğin an tek tıkla değiştirebilirsin.', 'Your column count, efficiency mode and risk strategy now sit here. Update any of them with one click.'),
+    },
+    {
+      id: 'model-pub',
+      getRect: () => _unionRect('#th-model', '#th-public', 95),
+      title: L('Model ve Toplum Sütunları', 'Model & Public Columns'),
+      body: L('Model sütunu ICTUS istatistiksel olasılıklarını, Toplum sütunu ise genel dağılımı gösterir. İkisinin ayrıştığı maçlar yüksek değerli fırsatları işaret eder.', 'Model shows ICTUS probabilities while Public shows crowd distribution. Gaps highlight high-value spots.'),
+    },
+    {
+      id: 'lock-col',
+      getRect: () => _unionRect('#th-lock', '#or-tbody tr:nth-child(3) .td-lock-cell', 0),
+      title: L('Kendi Tahminini Kilitle', 'Lock Your Own Picks'),
+      body: L('Model ve Toplumun hemen sağındaki bu sütundan banko gördüğün maçları 1, X veya 2 olarak kilitle; sistem kalan bütçeni en verimli şekilde dağıtır.', 'Lock any banker pick (1, X or 2) right beside Model & Public; the optimizer builds around your locks.'),
+    },
+    {
+      id: 'block-lock',
+      interactive: 'lock',
+      getRect: () => _rectOf('#col-lock-0'),
+      title: L('Blok Üstü Kilit Düğmesi', 'Block Lock Switch'),
+      body: L('Her bloğun (A-E) üstündeki kilit düğmesi, kilitli tahminlerinin o blokta aktif olup olmayacağını belirler. Şimdi parlak kilit ikonuna tıklayıp A Bloğu için canlı dene!', 'Each block (A-E) has its own lock toggle controlling whether your locked picks apply to it. Click the glowing lock icon on Block A now!'),
+      waitMsg: L('Denemek için A Bloğunun kilit ikonuna tıkla', 'Click Block A lock icon to try it'),
+    },
+    {
+      id: 'copy-pc',
+      interactive: 'float',
+      getRect: () => _rectOf('#col-pop-0'),
+      title: L('Kopyala & Yan Pencere (PC)', 'Side-by-Side Pop-Out Window'),
+      body: L('Kopyala düğmesine basınca tam kolon boyutunda, her zaman üstte kalan küçük bir yan pencere açılır. Şimdi parlak kopyala ikonuna tıkla ve açılan pencereyi gör!', 'Clicking Copy opens a compact always-on-top mini window sized to a single column. Click the glowing copy icon now to see it!'),
+      waitMsg: L('A Bloğunun kopyala ikonuna tıkla, açılan küçük pencereyi incele ve kapat', 'Click Block A copy icon, inspect the floating window, then close it'),
+    },
+    {
+      id: 'footer',
+      getRect: () => _rectOf('.toto-footer'),
+      title: L('Tekrarsız Kapsama Özeti', 'Unique Coverage Summary'),
+      body: L('Alt çubukta toplam tekrarsız kolon sayını ve 12+, 13+, 14+, 15/15 olasılıklarını canlı izlersin. Keyifli analizler!', 'Monitor unique combinations and live 12+, 13+, 14+ and 15/15 odds in the sticky footer. All set!'),
+    },
+  ];
+}
+
+function _rectOf(sel) {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height, el };
+}
+
+function _unionRect(selA, selB, extraBottom = 0) {
+  const a = _rectOf(selA), b = _rectOf(selB);
+  if (!a) return b;
+  if (!b) return a;
+  const left = Math.min(a.left, b.left);
+  const top = Math.min(a.top, b.top);
+  const right = Math.max(a.right, b.right);
+  const bottom = Math.max(a.bottom, b.bottom) + extraBottom;
+  return { left, top, right, bottom, width: right - left, height: bottom - top, el: a.el };
+}
+
+function startTotoTour(force = false) {
+  const vs = document.getElementById('view-sportoto');
+  if (vs && vs.classList.contains('mode-wizard')) {
+    completeTotoWizard(true);
+    setTimeout(() => startTotoTour(true), 420);
+    return;
+  }
+  TOUR_ACTIVE = true;
+  TOUR_IDX = 0;
+  TOUR_FLOAT_OPENED = false;
+  if (TOUR_FLOAT_WATCH) { clearInterval(TOUR_FLOAT_WATCH); TOUR_FLOAT_WATCH = null; }
+  document.getElementById('tour-layer').classList.add('show');
+  renderTourStep();
+}
+
+function endTotoTour(saveDone = true) {
+  TOUR_ACTIVE = false;
+  if (TOUR_FLOAT_WATCH) { clearInterval(TOUR_FLOAT_WATCH); TOUR_FLOAT_WATCH = null; }
+  const layer = document.getElementById('tour-layer');
+  if (layer) layer.classList.remove('show');
+  if (saveDone) {
+    try { localStorage.setItem('ictus_toto_tour_done', '1'); } catch (_) {}
+  }
+}
+
+function prevTourStep() {
+  if (!TOUR_ACTIVE) return;
+  TOUR_IDX = Math.max(0, TOUR_IDX - 1);
+  renderTourStep();
+}
+
+function nextTourStep() {
+  if (!TOUR_ACTIVE) return;
+  const steps = getTourSteps();
+  if (TOUR_IDX >= steps.length - 1) {
+    endTotoTour(true);
+    return;
+  }
+  TOUR_IDX++;
+  renderTourStep();
+}
+
+function _positionTourOverlay(rect) {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const pad = 6;
+  const x1 = Math.max(0, Math.round(rect.left - pad));
+  const y1 = Math.max(0, Math.round(rect.top - pad));
+  const x2 = Math.min(vw, Math.round(rect.right + pad));
+  const y2 = Math.min(vh, Math.round(rect.bottom + pad));
+
+  const setBox = (id, l, t, w, h) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.left = l + 'px'; el.style.top = t + 'px';
+    el.style.width = Math.max(0, w) + 'px'; el.style.height = Math.max(0, h) + 'px';
+  };
+  setBox('tour-scrim-t', 0, 0, vw, y1);
+  setBox('tour-scrim-b', 0, y2, vw, vh - y2);
+  setBox('tour-scrim-l', 0, y1, x1, y2 - y1);
+  setBox('tour-scrim-r', x2, y1, vw - x2, y2 - y1);
+  setBox('tour-ring', x1, y1, x2 - x1, y2 - y1);
+
+  const card = document.getElementById('tour-card');
+  if (!card) return;
+  const cw = Math.min(348, vw - 24);
+  const ch = card.offsetHeight || 210;
+  let cl = Math.round((x1 + x2) / 2 - cw / 2);
+  cl = Math.max(12, Math.min(vw - cw - 12, cl));
+  const safeBot = window.innerWidth <= 960 ? 120 : 72;
+  let ct = y2 + 14;
+  if (ct + ch > vh - safeBot) {
+    ct = y1 - ch - 14;
+  }
+  if (ct < 12) {
+    ct = Math.max(12, Math.min(vh - ch - safeBot, Math.round((vh - ch) / 2)));
+  }
+  card.style.left = cl + 'px';
+  card.style.top = ct + 'px';
+}
+
+function renderTourStep() {
+  if (!TOUR_ACTIVE) return;
+  const steps = getTourSteps();
+  const st = steps[TOUR_IDX];
+  if (!st) { endTotoTour(true); return; }
+
+  let rect = st.getRect();
+  if (rect && rect.el && (rect.top < 56 || rect.bottom > window.innerHeight - 60)) {
+    rect.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { if (TOUR_ACTIVE) _applyTourRender(steps, st); }, 320);
+  } else {
+    _applyTourRender(steps, st);
+  }
+}
+
+function _applyTourRender(steps, st) {
+  const rect = st.getRect() || { left: window.innerWidth / 2 - 120, top: 120, right: window.innerWidth / 2 + 120, bottom: 180 };
+  document.getElementById('tour-step-pill').textContent = `${L('Adım', 'Step')} ${TOUR_IDX + 1} / ${steps.length}`;
+  document.getElementById('tour-title').textContent = st.title;
+  document.getElementById('tour-body').textContent = st.body;
+
+  const stEl = document.getElementById('tour-status');
+  if (st.waitMsg) {
+    stEl.className = 'tour-status show';
+    stEl.innerHTML = `<span class="ms" style="font-size:16px">touch_app</span><span>${st.waitMsg}</span>`;
+  } else {
+    stEl.className = 'tour-status';
+    stEl.innerHTML = '';
+  }
+
+  const prevBtn = document.getElementById('tour-prev-btn');
+  const nextBtn = document.getElementById('tour-next-btn');
+  prevBtn.style.visibility = TOUR_IDX === 0 ? 'hidden' : 'visible';
+  prevBtn.textContent = L('Geri', 'Back');
+  nextBtn.textContent = TOUR_IDX === steps.length - 1 ? L('Başla ✓', 'Done ✓') : L('İleri →', 'Next →');
+
+  _positionTourOverlay(rect);
+}
+
+function onTourBlockLockToggled(colIdx) {
+  if (!TOUR_ACTIVE) return;
+  const steps = getTourSteps();
+  const st = steps[TOUR_IDX];
+  if (!st || st.interactive !== 'lock') return;
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+  const isOn = BLOCK_USE_LOCKS[colIdx];
+  const stEl = document.getElementById('tour-status');
+  if (stEl) {
+    stEl.className = 'tour-status show ok';
+    stEl.innerHTML = `<span class="ms" style="font-size:16px">check_circle</span><span>${isOn
+      ? L(`Harika! ${letters[colIdx]} Bloğu için kilit aktif edildi.`, `Great! Lock enabled for Block ${letters[colIdx]}.`)
+      : L(`Harika! ${letters[colIdx]} Bloğu serbest bırakıldı; tekrar basarak açabilirsin.`, `Great! Block ${letters[colIdx]} unlocked; click again to re-enable.`)}</span>`;
+  }
+  setTimeout(() => { if (TOUR_ACTIVE) { const r = st.getRect(); if (r) _positionTourOverlay(r); } }, 80);
+}
+
+function onTourFloatOpened(win) {
+  if (!TOUR_ACTIVE) return;
+  const steps = getTourSteps();
+  const st = steps[TOUR_IDX];
+  if (!st || st.interactive !== 'float') return;
+  TOUR_FLOAT_OPENED = true;
+  const stEl = document.getElementById('tour-status');
+  if (!win) {
+    if (stEl) {
+      stEl.className = 'tour-status show ok';
+      stEl.innerHTML = `<span class="ms" style="font-size:16px">check_circle</span><span>${L('Tarayıcı açılır pencereyi engelledi, blok panoya kopyalandı. İleri ile devam edebilirsin.', 'Popup blocked by browser; block copied to clipboard. Click Next to continue.')}</span>`;
+    }
+    return;
+  }
+  if (stEl) {
+    stEl.className = 'tour-status show';
+    stEl.innerHTML = `<span class="ms" style="font-size:16px">open_in_new</span><span>${L('Yan pencere açıldı! İnceledikten sonra açılan küçük pencereyi kapat (×), rehber otomatik devam edecek.', 'Mini window opened! Inspect it and close it (×) to continue automatically.')}</span>`;
+  }
+  if (TOUR_FLOAT_WATCH) clearInterval(TOUR_FLOAT_WATCH);
+  TOUR_FLOAT_WATCH = setInterval(() => {
+    if (!TOUR_ACTIVE) { clearInterval(TOUR_FLOAT_WATCH); TOUR_FLOAT_WATCH = null; return; }
+    if (!win || win.closed) {
+      clearInterval(TOUR_FLOAT_WATCH);
+      TOUR_FLOAT_WATCH = null;
+      if (stEl) {
+        stEl.className = 'tour-status show ok';
+        stEl.innerHTML = `<span class="ms" style="font-size:16px">check_circle</span><span>${L('Harika, yan pencereyi kapattın! Son adıma geçiliyor...', 'Nice, window closed! Moving to final step...')}</span>`;
+      }
+      setTimeout(() => { if (TOUR_ACTIVE && getTourSteps()[TOUR_IDX]?.interactive === 'float') nextTourStep(); }, 750);
+    }
+  }, 260);
+}
+
+window.addEventListener('resize', () => {
+  if (TOUR_ACTIVE) {
+    const steps = getTourSteps();
+    const st = steps[TOUR_IDX];
+    if (st) { const r = st.getRect(); if (r) _positionTourOverlay(r); }
+  }
+});
 
 /* ===== CANLI MAÇ COCKPIT (TODAY ONLY · 25s SMART POLLING · PAUSES WHEN HIDDEN · 5-MIN DELTAS + GOAL ALERTS) ===== */
 let LIVE_DATA = null;
