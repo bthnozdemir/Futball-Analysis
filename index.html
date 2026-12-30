@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   /* ===== 1. DESIGN TOKENS (ONLY PLACE WHERE HEX / SPACING / RADIUS ARE DEFINED) ===== */
   :root {
@@ -4692,16 +4693,22 @@ function renderLegalGate(declined = false) {
         ${pts.map(p => `<div class="gate-pt"><span class="ms">${p[0]}</span><span>${p[1]}</span></div>`).join('')}
       </div>
       ${errBox}
-      <div class="gate-actions" style="flex-direction:column;gap:8px">
-        ${authReady
-          ? `<button id="gate-google-btn" class="btn-google" onclick="signInWithGoogle()">
-              ${gIcon}<span>${L('Google (Gmail) ile Devam Et', 'Continue with Google (Gmail)')}</span>
-            </button>`
-          : `<button id="gate-google-btn" class="btn-google" onclick="signInLocalDemo()">
-              ${gIcon}<span>${L('Test Profili ile Giriş Yap (Yerel Geliştirme)', 'Sign in with Local Test Profile')}</span>
-            </button>`}
+      <div class="gate-actions" style="flex-direction:column;gap:8px;align-items:center">
+        ${(authReady && AUTH_CFG.google_client_id)
+          ? `<div id="gis-btn-wrap" style="width:100%;display:flex;justify-content:center;min-height:44px"></div>
+             <button id="gate-google-fallback" type="button" class="sf-link" style="font-size:11.5px;color:var(--muted)" onclick="signInWithGoogle()">${L('Alternatif Google yönlendirmesi ile giriş yap', 'Use alternative Google redirect')}</button>`
+          : (authReady
+            ? `<button id="gate-google-btn" class="btn-google" onclick="signInWithGoogle()">
+                ${gIcon}<span>${L('Google (Gmail) ile Devam Et', 'Continue with Google (Gmail)')}</span>
+              </button>`
+            : `<button id="gate-google-btn" class="btn-google" onclick="signInLocalDemo()">
+                ${gIcon}<span>${L('Test Profili ile Giriş Yap (Yerel Geliştirme)', 'Sign in with Local Test Profile')}</span>
+              </button>`)}
       </div>
     `;
+    if (authReady && AUTH_CFG.google_client_id) {
+      setTimeout(() => mountGoogleGISButton(), 40);
+    }
     return;
   }
 
@@ -4961,6 +4968,7 @@ async function initAuthSystem() {
           if (USER_PROFILE) {
             hideLegalGate();
             await loadSavedPlans();
+            if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
           } else {
             showLegalGate(false);
           }
@@ -4996,6 +5004,95 @@ async function initAuthSystem() {
   } else {
     renderProfileHeader();
     showLegalGate(false);
+  }
+}
+
+let GIS_RAW_NONCE = '';
+let GIS_RETRY_CNT = 0;
+
+async function _genNoncePair() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  const raw = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  const hashed = Array.from(new Uint8Array(hashBuf), b => b.toString(16).padStart(2, '0')).join('');
+  return { raw, hashed };
+}
+
+async function handleGoogleGISResponse(response) {
+  if (!response || !response.credential || !SB_CLIENT) return;
+  AUTH_ERR_MSG = '';
+  const wrap = document.getElementById('gis-btn-wrap');
+  if (wrap) wrap.innerHTML = `<div class="rsec-sub" style="padding:10px 0">${L('Giriş doğrulanıyor...', 'Verifying sign-in...')}</div>`;
+  try {
+    const { data, error } = await SB_CLIENT.auth.signInWithIdToken({
+      provider: 'google',
+      token: response.credential,
+      nonce: GIS_RAW_NONCE || undefined,
+    });
+    if (error) {
+      AUTH_ERR_MSG = error.message || L('Google doğrulaması başarısız oldu.', 'Google verification failed.');
+      renderLegalGate(false);
+      return;
+    }
+    if (data && data.user) {
+      const alreadySet = Boolean(CURRENT_USER && CURRENT_USER.id === data.user.id);
+      if (!alreadySet) {
+        CURRENT_USER = _userFromSession(data.user);
+        GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+        await loadUserProfile();
+        renderProfileHeader();
+        if (USER_PROFILE) {
+          hideLegalGate();
+          await loadSavedPlans();
+          if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
+        } else {
+          showLegalGate(false);
+        }
+      }
+    }
+  } catch (err) {
+    AUTH_ERR_MSG = (err && err.message) ? err.message : L('Giriş sırasında hata oluştu.', 'Sign-in error.');
+    renderLegalGate(false);
+  }
+}
+
+async function mountGoogleGISButton() {
+  const wrap = document.getElementById('gis-btn-wrap');
+  if (!wrap || !AUTH_CFG.google_client_id) return;
+  if (!(window.google && window.google.accounts && window.google.accounts.id)) {
+    if (GIS_RETRY_CNT < 20) {
+      GIS_RETRY_CNT++;
+      setTimeout(mountGoogleGISButton, 200);
+    } else {
+      wrap.innerHTML = `<button id="gate-google-btn" class="btn-google" onclick="signInWithGoogle()"><span>${L('Google (Gmail) ile Devam Et', 'Continue with Google (Gmail)')}</span></button>`;
+    }
+    return;
+  }
+  GIS_RETRY_CNT = 0;
+  try {
+    const pair = await _genNoncePair();
+    GIS_RAW_NONCE = pair.raw;
+    window.google.accounts.id.initialize({
+      client_id: AUTH_CFG.google_client_id,
+      callback: handleGoogleGISResponse,
+      nonce: pair.hashed,
+      ux_mode: 'popup',
+      auto_select: false,
+    });
+    wrap.innerHTML = '';
+    const w = Math.min(380, Math.max(260, wrap.offsetWidth || 340));
+    window.google.accounts.id.renderButton(wrap, {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'rectangular',
+      width: w,
+      locale: isEN() ? 'en' : 'tr',
+    });
+  } catch (e) {
+    console.warn('GIS mount error:', e);
   }
 }
 

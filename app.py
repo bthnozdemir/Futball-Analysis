@@ -1459,6 +1459,7 @@ class RenderApp:
             "configured": bool(sb_url and sb_key),
             "supabase_url": sb_url,
             "supabase_anon_key": sb_key,
+            "google_client_id": os.environ.get("GOOGLE_CLIENT_ID", "").strip(),
             "week_key": week_key,
             "week_label": wlbl,
             "first_kickoff_utc": first_ko_full,
