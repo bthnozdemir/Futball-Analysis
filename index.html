@@ -838,7 +838,7 @@
   .wk-ch-match { flex: 1 1 0; min-width: 0; }
   .wk-ch-xg { width: 96px; text-align: center; flex-shrink: 0; }
   .wk-ch-1x2 { width: 112px; text-align: center; flex-shrink: 0; }
-  .wk-ch-sc { width: 58px; text-align: center; flex-shrink: 0; }
+  .wk-ch-sc { width: 102px; text-align: center; flex-shrink: 0; white-space: nowrap; }
   .wk-ch-p1 { width: 132px; text-align: center; flex-shrink: 0; }
   .wk-ch-p2 { width: 124px; text-align: center; flex-shrink: 0; }
   .wk-ch-act { width: 84px; text-align: right; flex-shrink: 0; }
@@ -934,7 +934,7 @@
   /* Browse-only columns smoothly fold away when gliding into the left 348px rail! */
   .mrow-browse-extra {
     display: flex; align-items: center; gap: 18px; flex-shrink: 0; overflow: hidden;
-    max-width: 520px; opacity: 1;
+    max-width: 580px; opacity: 1;
     transition: max-width 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
   }
   #view-cockpit.mode-detail .mrow-browse-extra {
@@ -948,7 +948,7 @@
   #view-cockpit.mode-detail .wk-pbox { height: 28px; }
 
   .wk-score-plain {
-    width: 58px; text-align: center; flex-shrink: 0;
+    width: 102px; text-align: center; flex-shrink: 0;
     font-size: 15px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em;
   }
   .wk-pick-cell {
@@ -2980,7 +2980,7 @@
           <span class="wk-ch-match">Karşılaşma</span>
           <span class="wk-ch-xg">Beklenen xG</span>
           <span class="wk-ch-1x2">1 · X · 2</span>
-          <span class="wk-ch-sc">Skor</span>
+          <span class="wk-ch-sc">AI Skor Tahmini</span>
           <span class="wk-ch-p1">Ana Tahmin</span>
           <span class="wk-ch-p2">Alt / Üst</span>
           <span class="wk-ch-act"></span>
@@ -3648,6 +3648,12 @@ function applyStaticI18n() {
   }
 
   setTxt('#panel-matches .panel-title', L('Haftanın Maçları', 'Weekly Fixtures'));
+  setTxt('.wk-ch-time', L('Saat', 'Time'));
+  setTxt('.wk-ch-match', L('Karşılaşma', 'Match'));
+  setTxt('.wk-ch-xg', L('Beklenen xG', 'Expected xG'));
+  setTxt('.wk-ch-sc', L('AI Skor Tahmini', 'AI Score Pick'));
+  setTxt('.wk-ch-p1', L('Ana Tahmin', 'Top Pick'));
+  setTxt('.wk-ch-p2', L('Alt / Üst', 'Over / Under'));
   const fBtns = document.querySelectorAll('#panel-matches .rail-filter .seg-btn');
   if (fBtns.length >= 1) fBtns[0].textContent = L('Tümü', 'All');
   if (fBtns.length >= 5) fBtns[4].textContent = 'POR';
@@ -6268,7 +6274,7 @@ function renderMatchList() {
             </div>
           </div>
           <div class="wk-mob-bar">
-            <span class="wk-mob-left">${resSub} · <span class="wk-mob-score">${predSc}</span>${riskPill}</span>
+            <span class="wk-mob-left">${resSub} · <span class="wk-mob-score">AI: ${predSc}</span>${riskPill}</span>
             <span class="wk-mob-right">${p1Chip}${p2Chip}</span>
           </div>
         </button>`);
