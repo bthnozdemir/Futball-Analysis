@@ -3428,30 +3428,17 @@ function applyStaticI18n() {
   setTxt('#sf-legal-btn', L('Kullanım Koşulları ve Yasal Uyarı', 'Terms of Use & Legal Notice'));
 }
 
-/* ===== GOOGLE-COMPLIANT IAB SELF-PROMO HOUSE ADS (ALL 4 PAGES + DISMISSIBLE RAILS & MOBILE ANCHOR) ===== */
+/* ===== IAB SELF-PROMO HOUSE ADS (NON-DISMISSIBLE ACROSS ALL 4 PAGES & MOBILE) ===== */
 const AD_HEX_SVG = `<svg width="16" height="16" viewBox="0 0 32 32" fill="none"><path d="M5 10L16 4L27 10V22L16 28L5 22V10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 9V23" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M9.5 19.5L22.5 11.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="22.5" cy="11.5" r="2.8" fill="var(--away)"/></svg>`;
 
-function dismissAdRail(side) {
-  try { sessionStorage.setItem('ictus_rail_closed_' + side, '1'); } catch (_) {}
-  document.querySelectorAll(`.ad-rail-${side}`).forEach(el => el.classList.add('is-closed'));
-}
-
-function dismissMobAnchor() {
-  try { sessionStorage.setItem('ictus_mob_anchor_closed', '1'); } catch (_) {}
-  document.body.classList.add('mob-anchor-closed');
-}
-
 function renderHouseAds() {
-  const leftClosed = (() => { try { return sessionStorage.getItem('ictus_rail_closed_left') === '1'; } catch (_) { return false; } })();
-  const rightClosed = (() => { try { return sessionStorage.getItem('ictus_rail_closed_right') === '1'; } catch (_) { return false; } })();
-  const anchorClosed = (() => { try { return sessionStorage.getItem('ictus_mob_anchor_closed') === '1'; } catch (_) { return false; } })();
-  document.body.classList.toggle('mob-anchor-closed', anchorClosed);
+  document.body.classList.remove('mob-anchor-closed');
 
   const leftSkyHtml = `
     <div class="wk-ad-slot theme-dark">
       <div class="ad-head">
         <span class="ad-tag">SPONSOR</span>
-        <button class="ad-x" onclick="dismissAdRail('left')" title="${L('Kapat', 'Close')}" aria-label="${L('Sponsor alanını kapat', 'Close sponsor rail')}">×</button>
+        <span class="ad-tag">160×600</span>
       </div>
       <div class="ad-sky-body">
         <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
@@ -3478,7 +3465,7 @@ function renderHouseAds() {
     <div class="wk-ad-slot theme-light">
       <div class="ad-head">
         <span class="ad-tag">SPONSOR</span>
-        <button class="ad-x" onclick="dismissAdRail('right')" title="${L('Kapat', 'Close')}" aria-label="${L('Sponsor alanını kapat', 'Close sponsor rail')}">×</button>
+        <span class="ad-tag">160×600</span>
       </div>
       <div class="ad-sky-body">
         <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
@@ -3503,11 +3490,11 @@ function renderHouseAds() {
 
   document.querySelectorAll('.ad-rail-left').forEach(el => {
     el.innerHTML = leftSkyHtml;
-    el.classList.toggle('is-closed', leftClosed);
+    el.classList.remove('is-closed');
   });
   document.querySelectorAll('.ad-rail-right').forEach(el => {
     el.innerHTML = rightSkyHtml;
-    el.classList.toggle('is-closed', rightClosed);
+    el.classList.remove('is-closed');
   });
 
   const plannerSlot = document.getElementById('planner-ad-slot');
@@ -3559,7 +3546,6 @@ function renderHouseAds() {
           </div>
         </div>
         <button class="mob-ad-go" onclick="openWeeklyMatches()">${L('Aç', 'Open')}</button>
-        <button class="ad-x" onclick="dismissMobAnchor()" title="${L('Kapat', 'Close')}" aria-label="${L('Sponsor bandını kapat', 'Close sponsor banner')}">×</button>
       </div>`;
   }
 }
