@@ -402,9 +402,11 @@ class RenderApp:
                 "P": (float(m.get("P1") or 33.3), float(m.get("PX") or 33.3), float(m.get("P2") or 33.4)),
                 "xg": (float(m.get("H_xG") or 1.25), float(m.get("A_xG") or 1.15)),
                 "Hyb0": (float(m.get("Hyb1") or 33.3), float(m.get("HybX") or 33.3), float(m.get("Hyb2") or 33.4)),
+                "o25": float(m.get("Over25") or 52.0),
             }
             for m in self.bundle.get("matches", [])
         }
+        self._apply_u4b_to_upcoming_on_boot()
         self._static_assets: dict[str, tuple[str, bytes, bytes | None]] = {}
         self._load_static_assets()
         self._cache_lock = threading.Lock()
@@ -513,22 +515,147 @@ class RenderApp:
             return 100.0 / (num + 100.0)
         return abs(num) / (abs(num) + 100.0)
 
+    # Smooth zero-noise historical score prior P_AVG (calibrated on 2024-2025 train matches)
+    _U4B_P_AVG = np.array([
+        [0.0560, 0.0680, 0.0490, 0.0250, 0.0095, 0.0030],
+        [0.0840, 0.1180, 0.0750, 0.0360, 0.0140, 0.0045],
+        [0.0640, 0.0890, 0.0610, 0.0300, 0.0120, 0.0038],
+        [0.0360, 0.0470, 0.0330, 0.0165, 0.0068, 0.0022],
+        [0.0155, 0.0205, 0.0145, 0.0075, 0.0030, 0.0010],
+        [0.0055, 0.0075, 0.0052, 0.0027, 0.0011, 0.0004],
+    ], dtype=float)
+    _U4B_P_AVG = _U4B_P_AVG / _U4B_P_AVG.sum()
+
     @staticmethod
-    def _dc_recalc_match_outputs(lam_h: float, lam_a: float, p1_pct: float, px_pct: float, p2_pct: float) -> dict:
-        """Exact 8x8 Dixon-Coles matrix to keep AI Skor Tahmini, Ana Tahmin, Alt/Ust & score_stretch 100% synced."""
-        rho = -0.08
-        max_g = 8
-        ph = np.array([math.exp(-lam_h) * (lam_h ** k) / math.factorial(k) for k in range(max_g)], dtype=float)
-        pa = np.array([math.exp(-lam_a) * (lam_a ** k) / math.factorial(k) for k in range(max_g)], dtype=float)
+    def _dc_raw_matrix(lh: float, la: float, rho: float = -0.05, max_g: int = 8) -> np.ndarray:
+        lh = max(0.22, min(4.0, lh))
+        la = max(0.22, min(4.0, la))
+        ph = np.array([math.exp(-lh) * (lh ** k) / math.factorial(k) for k in range(max_g)], dtype=float)
+        pa = np.array([math.exp(-la) * (la ** k) / math.factorial(k) for k in range(max_g)], dtype=float)
         mat = np.outer(ph, pa)
-        # Dixon-Coles low-score correlation adjustment
-        mat[0, 0] *= max(0.05, 1.0 - lam_h * lam_a * rho)
-        mat[0, 1] *= max(0.05, 1.0 + lam_h * rho)
-        mat[1, 0] *= max(0.05, 1.0 + lam_a * rho)
+        mat[0, 0] *= max(0.05, 1.0 - lh * la * rho)
+        mat[0, 1] *= max(0.05, 1.0 + lh * rho)
+        mat[1, 0] *= max(0.05, 1.0 + la * rho)
         mat[1, 1] *= max(0.05, 1.0 - rho)
-        tot = float(mat.sum())
-        if tot > 0:
-            mat /= tot
+        s = float(mat.sum())
+        return mat / s if s > 0 else mat
+
+    @classmethod
+    def _solve_consistent_lambdas(cls, p1_pct: float, p2_pct: float, o25_pct: float, base_lh: float, base_la: float) -> tuple[float, float]:
+        """Un-shrink (H_xG, A_xG) to stay mathematically consistent with (Hyb1, Hyb2, Over25)."""
+        t1 = max(0.03, min(0.92, p1_pct / 100.0))
+        t2 = max(0.03, min(0.92, p2_pct / 100.0))
+        to = max(0.22, min(0.84, o25_pct / 100.0))
+        lo, hi = 1.0, 4.8
+        for _ in range(16):
+            mid = 0.5 * (lo + hi)
+            if 1.0 - math.exp(-mid) * (1.0 + mid + 0.5 * mid * mid) < to:
+                lo = mid
+            else:
+                hi = mid
+        tot = 0.5 * (lo + hi)
+        lh = max(0.32, tot * (0.5 + 0.35 * (t1 - t2)))
+        la = max(0.30, tot - lh)
+        step = 0.25
+
+        def _loss(x: float, y: float) -> float:
+            if x < 0.28 or y < 0.28 or x > 3.8 or y > 3.8:
+                return 1e9
+            mt = cls._dc_raw_matrix(x, y)
+            m1 = float(np.tril(mt, -1).sum())
+            m2 = float(np.triu(mt, 1).sum())
+            mo = float(sum(mt[i, j] for i in range(8) for j in range(8) if i + j >= 3))
+            return 2.5 * (m1 - t1) ** 2 + 2.5 * (m2 - t2) ** 2 + 1.8 * (mo - to) ** 2
+
+        cur = _loss(lh, la)
+        for _ in range(24):
+            imp = False
+            for dx, dy in ((step, 0), (-step, 0), (0, step), (0, -step), (step, -step), (-step, step), (step, step), (-step, -step)):
+                v = _loss(lh + dx, la + dy)
+                if v < cur:
+                    cur, lh, la, imp = v, lh + dx, la + dy, True
+            if not imp:
+                step *= 0.5
+                if step < 0.008:
+                    break
+        return round(0.82 * lh + 0.18 * base_lh, 2), round(0.82 * la + 0.18 * base_la, 2)
+
+    @staticmethod
+    def _hybrid_dc_markov(lh: float, la: float, lead_boost: float = 0.24, trail_boost: float = 0.14, deadlock_damp: float = 0.10, rho: float = -0.04, max_g: int = 8) -> np.ndarray:
+        """Empirical 6-phase Game-State Markov Cascade (counter-attack lead_boost > trail_boost + 0-0 lock-in) + DC rho."""
+        state = np.zeros((max_g, max_g), dtype=float)
+        state[0, 0] = 1.0
+        phase_w = (0.135, 0.155, 0.175, 0.165, 0.175, 0.195)
+        scale = 1.0 / (1.0 + 0.16 * (lead_boost + trail_boost))
+        lh_s, la_s = max(0.20, lh * scale), max(0.20, la * scale)
+        for ph_idx, w in enumerate(phase_w):
+            nxt = np.zeros((max_g, max_g), dtype=float)
+            for i in range(max_g):
+                for j in range(max_g):
+                    p_ij = state[i, j]
+                    if p_ij < 1e-10:
+                        continue
+                    mh = ma = 1.0
+                    if ph_idx >= 3:
+                        if i > j:
+                            mh, ma = 1.0 + lead_boost, 1.0 + trail_boost
+                        elif j > i:
+                            ma, mh = 1.0 + lead_boost, 1.0 + trail_boost
+                        elif i == 0 and j == 0 and ph_idx >= 4:
+                            mh = ma = 1.0 - deadlock_damp
+                    bh = max(0.01, lh_s * w * mh)
+                    ba = max(0.01, la_s * w * ma)
+                    eh = (math.exp(-bh), math.exp(-bh) * bh, max(0.0, 1.0 - math.exp(-bh) * (1.0 + bh)))
+                    ea = (math.exp(-ba), math.exp(-ba) * ba, max(0.0, 1.0 - math.exp(-ba) * (1.0 + ba)))
+                    for dh in range(3):
+                        ni = min(max_g - 1, i + dh)
+                        for da in range(3):
+                            nj = min(max_g - 1, j + da)
+                            nxt[ni, nj] += p_ij * eh[dh] * ea[da]
+            state = nxt
+        state[0, 0] *= max(0.05, 1.0 - lh * la * rho)
+        state[0, 1] *= max(0.05, 1.0 + lh * rho)
+        state[1, 0] *= max(0.05, 1.0 + la * rho)
+        state[1, 1] *= max(0.05, 1.0 - rho)
+        tot = float(state.sum())
+        return state / tot if tot > 0 else state
+
+    @staticmethod
+    def _ipf_rake_matrix(mat: np.ndarray, p1: float, px: float, p2: float, o25: float | None = None, iters: int = 6) -> np.ndarray:
+        """Exact Iterative Proportional Fitting (Raking) locking score matrix to calibrated (P1, PX, P2) & Over25."""
+        m = mat.copy()
+        gi, gj = np.indices(m.shape)
+        mh, md, ma = gi > gj, gi == gj, gj > gi
+        mo = (gi + gj) >= 3
+        mu = ~mo
+        for _ in range(iters):
+            for mk, tgt in ((mh, p1), (md, px), (ma, p2)):
+                s = float(m[mk].sum())
+                if s > 1e-8:
+                    m[mk] *= (tgt / s)
+            if o25 is not None and 0.10 < o25 < 0.92:
+                so, su = float(m[mo].sum()), float(m[mu].sum())
+                if so > 1e-8:
+                    m[mo] *= (o25 / so)
+                if su > 1e-8:
+                    m[mu] *= ((1.0 - o25) / su)
+        s_all = float(m.sum())
+        return m / s_all if s_all > 0 else m
+
+    @classmethod
+    def _dc_recalc_match_outputs(cls, lam_h: float, lam_a: float, p1_pct: float, px_pct: float, p2_pct: float, target_o25_pct: float | None = None, d_tot: float = 0.0) -> dict:
+        """U4b Champion Engine: Match-Specific DC-Markov Cascade + Exact IPF Raking + Hierarchical Bayes-Lift (a=0.40) + 0-0 Deadlock."""
+        tot_b = lam_h + lam_a
+        gd_b = lam_h - lam_a
+        lb = max(0.12, min(0.34, 0.20 + 0.08 * abs(gd_b) + 0.10 * max(0.0, tot_b - 2.6) + 0.15 * max(0.0, d_tot)))
+        tb = max(0.08, min(0.24, 0.12 + 0.06 * max(0.0, tot_b - 2.5)))
+        dd = max(0.04, min(0.20, 0.08 + 0.08 * max(0.0, 2.55 - tot_b) + 0.15 * max(0.0, -d_tot)))
+        mat = cls._hybrid_dc_markov(lam_h, lam_a, lead_boost=lb, trail_boost=tb, deadlock_damp=dd, rho=-0.04, max_g=8)
+
+        s12 = max(1e-6, p1_pct + px_pct + p2_pct)
+        o25_tgt = (target_o25_pct / 100.0) if (target_o25_pct is not None and 12.0 <= target_o25_pct <= 90.0) else None
+        mat = cls._ipf_rake_matrix(mat, p1_pct / s12, px_pct / s12, p2_pct / s12, o25=o25_tgt, iters=6)
+        max_g = 8
 
         p_o15 = float(1.0 - (mat[0, 0] + mat[1, 0] + mat[0, 1])) * 100.0
         p_o25 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if i + j >= 3)) * 100.0
@@ -536,18 +663,31 @@ class RenderApp:
         p_u35 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if i + j <= 3)) * 100.0
         p_btts = float(sum(mat[i, j] for i in range(1, max_g) for j in range(1, max_g))) * 100.0
 
-        # Anti-1-1-collapse modal score: consistent with clear favorite when win prob >= 45%
-        scores = sorted(((float(mat[i, j]), i, j) for i in range(6) for j in range(6)), reverse=True)
-        top_p, bi, bj = scores[0]
-        if bi == 1 and bj == 1:
-            if p1_pct >= 45.0:
-                cand = next((s for s in scores if s[1] > s[2]), None)
-                if cand and cand[0] >= 0.72 * top_p:
-                    top_p, bi, bj = cand
-            elif p2_pct >= 45.0:
-                cand = next((s for s in scores if s[2] > s[1]), None)
-                if cand and cand[0] >= 0.72 * top_p:
-                    top_p, bi, bj = cand
+        # Hierarchical Side + O/U Coherent Bayes-Lift (alpha=0.40) + Dedicated 0-0 Deadlock Detector
+        m6 = mat[:6, :6]
+        gi, gj = np.indices((6, 6))
+        if float(m6[0, 0]) >= 0.095 and abs(p1_pct - p2_pct) <= 22.0 and p_o25 <= 45.0:
+            bi, bj = 0, 0
+            top_p = float(m6[0, 0])
+        else:
+            sc = np.where(m6 >= 0.032, m6 / (np.maximum(cls._U4B_P_AVG, 1e-4) ** 0.40), 0.0)
+            if p1_pct >= p2_pct + 6.0 and p1_pct >= 40.0:
+                mask = gi > gj
+            elif p2_pct >= p1_pct + 6.0 and p2_pct >= 40.0:
+                mask = gj > gi
+            else:
+                mask = np.ones((6, 6), dtype=bool)
+            if p_o25 >= 58.0:
+                mask = mask & ((gi + gj) >= 3)
+            elif p_o25 <= 44.0:
+                mask = mask & ((gi + gj) <= 2)
+            cand = np.where(mask, sc, 0.0)
+            if cand.max() <= 0:
+                cand = sc if sc.max() > 0 else m6
+            bi, bj = divmod(int(np.argmax(cand)), 6)
+            top_p = float(m6[bi, bj])
+
+        scores = sorted(((float(m6[i, j]), i, j) for i in range(6) for j in range(6)), reverse=True)
         pred_score = f"{bi}-{bj}"
         pred_score_prob = round(top_p * 100.0, 1)
 
@@ -606,6 +746,47 @@ class RenderApp:
             "score_stretch": score_stretch,
             "top_scores_str": " · ".join(f"{s[1]}-{s[2]} (%{s[0]*100:.0f})" for s in scores[:3]),
         }
+
+    def _apply_u4b_to_upcoming_on_boot(self):
+        """Upgrade all not-yet-started matches on boot with U4b Champion Engine (never alters finished matches)."""
+        now_trt = datetime.now(TRT_TZ)
+        st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
+        for m in self.bundle.get("matches", []):
+            dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
+            if dt_m is not None and dt_m <= now_trt:
+                continue  # Keep already-started / finished matches frozen!
+            lh, la = self._solve_consistent_lambdas(
+                float(m.get("Hyb1") or 33.3), float(m.get("Hyb2") or 33.4),
+                float(m.get("Over25") or 52.0), float(m.get("H_xG") or 1.25), float(m.get("A_xG") or 1.15),
+            )
+            dc_out = self._dc_recalc_match_outputs(
+                lh, la, float(m.get("Hyb1") or 33.3), float(m.get("HybX") or 33.3), float(m.get("Hyb2") or 33.4),
+                target_o25_pct=float(m.get("Over25") or 52.0), d_tot=0.0,
+            )
+            m["H_xG"], m["A_xG"] = lh, la
+            m["Over25"] = dc_out["Over25"]
+            m["btts_pct"] = dc_out["btts_pct"]
+            m["predicted_score"] = dc_out["predicted_score"]
+            m["primary_pick"] = dc_out["primary_pick"]
+            m["secondary_pick"] = dc_out["secondary_pick"]
+            m["rec_chips"] = dc_out["rec_chips"]
+            m["top_scores_str"] = dc_out["top_scores_str"]
+            if m.get("is_sportoto") and m.get("sportoto_no"):
+                sm = st_by_no.get(int(m["sportoto_no"]))
+                if sm:
+                    sm["H_xG"], sm["A_xG"], sm["Over25"] = lh, la, dc_out["Over25"]
+            det = self.bundle["match_details"].get(m["id"])
+            if det:
+                det["predicted_score"] = dc_out["predicted_score"]
+                det["predicted_score_prob"] = dc_out["predicted_score_prob"]
+                det["primary_pick"] = dc_out["primary_pick"]
+                det["secondary_pick"] = dc_out["secondary_pick"]
+                det["rec_chips"] = dc_out["rec_chips"]
+                det["score_stretch"] = dc_out["score_stretch"]
+                if det.get("match"):
+                    det["match"]["H_xG"], det["match"]["A_xG"] = lh, la
+                    det["match"]["Over25"] = dc_out["Over25"]
+                    det["match"]["top_scores_str"] = dc_out["top_scores_str"]
 
     def trigger_auto_odds_refresh(self, force: bool = False) -> dict:
         """Rate-limited (14-min cooldown) unlimited zero-cost Model-First + Market-Drift refresh."""
@@ -707,22 +888,24 @@ class RenderApp:
                 else:
                     p_open = list(p_curr)
 
-                # Optional Over/Under 2.5 drift
+                # Optional Over/Under 2.5 live prob & drift
                 d_o25 = 0.0
+                po_curr_val = None
                 tot_obj = od.get("total") or {}
                 ov_o = self._american_to_prob(((tot_obj.get("over") or {}).get("open") or {}).get("odds"))
                 un_o = self._american_to_prob(((tot_obj.get("under") or {}).get("open") or {}).get("odds"))
                 ov_c = self._american_to_prob(((tot_obj.get("over") or {}).get("close") or {}).get("odds"))
                 un_c = self._american_to_prob(((tot_obj.get("under") or {}).get("close") or {}).get("odds"))
                 line_s = str(((tot_obj.get("over") or {}).get("close") or {}).get("line") or "")
-                if ov_o and un_o and ov_c and un_c and "2.5" in line_s:
-                    po_open = ov_o / (ov_o + un_o)
-                    po_curr = ov_c / (ov_c + un_c)
-                    d_o25 = po_curr - po_open
+                if ov_c and un_c and "2.5" in line_s:
+                    po_curr_val = ov_c / (ov_c + un_c)
+                    if ov_o and un_o:
+                        po_open = ov_o / (ov_o + un_o)
+                        d_o25 = po_curr_val - po_open
 
                 rows.append({
                     "ev_id": ev_id, "league": lg, "home": h_name, "away": a_name,
-                    "p_open": p_open, "p_curr": p_curr, "d_o25": d_o25,
+                    "p_open": p_open, "p_curr": p_curr, "d_o25": d_o25, "po_curr": po_curr_val,
                 })
             return rows
 
@@ -767,11 +950,10 @@ class RenderApp:
                 p_open = np.clip(np.array(ev["p_open"], dtype=float), 1e-4, 1.0)
                 p_open /= p_open.sum()
 
-                # Pure open -> current log-odds drift signal + Model-First (60% v6) backbone!
-                delta_log = np.log(p_curr) - np.log(p_open)
+                # U4b Overshoot-Free Adaptive Trust w(drift): 45% market when calm, rises to 75% on sharp steam!
                 max_shift_pp = float(np.max(np.abs(p_curr - p_open))) * 100.0
-                beta_drift = min(0.95, 0.55 + 0.08 * max_shift_pp)
-                logits = 0.60 * np.log(pv) + 0.40 * np.log(p_open) + beta_drift * delta_log
+                w_mkt = min(0.75, 0.45 + 0.06 * max_shift_pp)
+                logits = (1.0 - w_mkt) * np.log(pv) + w_mkt * np.log(p_curr)
                 flb = 0.045 * float((p_curr[0] - p_curr[2]) ** 3)
                 logits[0] += flb
                 logits[2] -= flb
@@ -795,16 +977,20 @@ class RenderApp:
                 dp_total = round(new_mkt[fav_i] - open_pct[fav_i], 1)
                 step_dp = round(new_mkt[fav_i] - old_mkt[fav_i], 1)
 
-                # Smoothly sync H_xG / A_xG from immutable v6 baseline using drift + O2.5 shift
+                # U4b Un-Shrunk Consistent xG + Live O2.5 blend (no overshoot!)
                 orig_hx, orig_ax = base["xg"]
-                hyb0 = base["Hyb0"]
-                bal_shift = ((new_h1 - new_h2) - (hyb0[0] - hyb0[2])) / 100.0
-                tot_shift = max(-0.22, min(0.22, float(ev.get("d_o25") or 0.0) * 1.4))
-                side_shift = max(-0.28, min(0.28, bal_shift * 0.65))
-                new_h_xg = round(max(0.45, min(3.25, orig_hx + side_shift + 0.5 * tot_shift)), 2)
-                new_a_xg = round(max(0.45, min(3.25, orig_ax - side_shift + 0.5 * tot_shift)), 2)
+                orig_o25 = float(base.get("o25") or 52.0)
+                if ev.get("po_curr") is not None:
+                    tgt_o25 = (1.0 - w_mkt) * orig_o25 + w_mkt * (float(ev["po_curr"]) * 100.0)
+                else:
+                    tgt_o25 = orig_o25 + float(ev.get("d_o25") or 0.0) * 100.0
+                tgt_o25 = max(22.0, min(84.0, tgt_o25))
+                new_h_xg, new_a_xg = self._solve_consistent_lambdas(new_h1, new_h2, tgt_o25, orig_hx, orig_ax)
 
-                dc_out = self._dc_recalc_match_outputs(new_h_xg, new_a_xg, new_h1, new_hx, new_h2)
+                dc_out = self._dc_recalc_match_outputs(
+                    new_h_xg, new_a_xg, new_h1, new_hx, new_h2,
+                    target_o25_pct=tgt_o25, d_tot=float(ev.get("d_o25") or 0.0) * 2.5,
+                )
 
                 m["Mkt1"], m["MktX"], m["Mkt2"] = new_m1, new_mx, new_m2
                 m["Hyb1"], m["HybX"], m["Hyb2"] = new_h1, new_hx, new_h2
