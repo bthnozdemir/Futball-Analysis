@@ -872,6 +872,11 @@
   .wk-ch-acc.good { background: var(--good-tint); color: var(--good); border-color: var(--good-line); }
   .wk-ch-acc.mid { background: rgba(29, 78, 216, 0.08); color: var(--home); border-color: rgba(29, 78, 216, 0.2); }
   .wk-ch-acc.low { background: rgba(194, 65, 12, 0.08); color: var(--bad); border-color: rgba(194, 65, 12, 0.22); }
+  .wk-ch-acc-sub {
+    display: none; font-size: 9px; font-weight: 700; color: var(--muted);
+    text-transform: none; letter-spacing: 0; white-space: nowrap; line-height: 1.1;
+  }
+  .wk-ch-acc-sub.show { display: block; }
   .wk-fin-acc-mob {
     display: none; gap: 6px; padding: 8px 10px;
     border-bottom: 1px solid var(--line); background: var(--surface-subtle);
@@ -3255,9 +3260,9 @@
           <span class="wk-ch-match">Karşılaşma</span>
           <span class="wk-ch-xg">Beklenen xG</span>
           <span class="wk-ch-1x2">1 · X · 2</span>
-          <span class="wk-ch-sc wk-ch-metric"><span id="wk-acc-sc" class="wk-ch-acc"></span><span id="wk-ch-sc-lbl">AI Skor Tahmini</span></span>
-          <span class="wk-ch-p1 wk-ch-metric"><span id="wk-acc-p1" class="wk-ch-acc"></span><span id="wk-ch-p1-lbl">Ana Tahmin</span></span>
-          <span class="wk-ch-p2 wk-ch-metric"><span id="wk-acc-p2" class="wk-ch-acc"></span><span id="wk-ch-p2-lbl">Alt / Üst</span></span>
+          <span class="wk-ch-sc wk-ch-metric"><span id="wk-acc-sc" class="wk-ch-acc"></span><span id="wk-acc-sc-sub" class="wk-ch-acc-sub"></span><span id="wk-ch-sc-lbl">AI Skor Tahmini</span></span>
+          <span class="wk-ch-p1 wk-ch-metric"><span id="wk-acc-p1" class="wk-ch-acc"></span><span id="wk-acc-p1-sub" class="wk-ch-acc-sub"></span><span id="wk-ch-p1-lbl">Ana Tahmin</span></span>
+          <span class="wk-ch-p2 wk-ch-metric"><span id="wk-acc-p2" class="wk-ch-acc"></span><span id="wk-acc-p2-sub" class="wk-ch-acc-sub"></span><span id="wk-ch-p2-lbl">Alt / Üst</span></span>
           <span class="wk-ch-act"></span>
         </div>
         <div id="wk-fin-acc-mob" class="wk-fin-acc-mob" aria-label="Model tutturma oranları"></div>
@@ -7192,8 +7197,33 @@ function setWeeklyStatus(st, btn) {
   renderMatchList();
 }
 
+function isConfidentPrimaryPick(m) {
+  const pp = m && m.primary_pick;
+  if (!pp) return false;
+  const pct = Number(pp.pct || 0);
+  if (pp.kind === 'ms') return pct >= 55.0;
+  if (pp.kind === 'dc') return pct >= 72.0;
+  return false;
+}
+
+function isConfidentOUPick(m) {
+  const sp = m && m.secondary_pick;
+  if (!sp) return false;
+  const code = String(sp.code || '').toLowerCase();
+  const pct = Number(sp.pct || 0);
+  if (code === 'o15' || code === 'u35') return pct >= 74.0;
+  return pct >= 60.0;
+}
+
+function fmtAccPct(pct) {
+  const v = Number(pct || 0);
+  return (Math.abs(v - 100) < 0.05 || Math.abs(v) < 0.05) ? fmtPct(v, 0) : fmtPct(v, 1);
+}
+
 function evalFinishedColumnAccuracy(rows) {
-  let n = 0, exactHits = 0, p1Hits = 0, ouHits = 0;
+  let n = 0, exactHits = 0;
+  let p1ConfN = 0, p1ConfHits = 0;
+  let ouConfN = 0, ouConfHits = 0;
   (rows || []).forEach(m => {
     const res = getMatchResultObj(m);
     if (!res || res.state !== 'post') return;
@@ -7206,32 +7236,31 @@ function evalFinishedColumnAccuracy(rows) {
     const predStr = String(m.predicted_score || '').trim().replace(/\s+/g, '');
     if (predStr && predStr === actualStr) exactHits++;
 
-    const pp = m.primary_pick;
-    if (pp && pp.kind === 'dc' && pp.code && String(pp.code).includes(actualCode)) p1Hits++;
-    else if (pp && pp.kind === 'ms' && pp.code === actualCode) p1Hits++;
-    else if (!pp) {
-      const probs = [Number(m.Hyb1 || 0), Number(m.HybX || 0), Number(m.Hyb2 || 0)];
-      const favCode = probs[0] >= probs[1] && probs[0] >= probs[2] ? '1' : (probs[1] >= probs[2] ? 'X' : '2');
-      if (actualCode === favCode) p1Hits++;
+    if (isConfidentPrimaryPick(m)) {
+      p1ConfN++;
+      const pp = m.primary_pick;
+      if (pp.kind === 'dc' && pp.code && String(pp.code).includes(actualCode)) p1ConfHits++;
+      else if (pp.kind === 'ms' && pp.code === actualCode) p1ConfHits++;
     }
 
-    const sp = m.secondary_pick;
-    const sc = sp && sp.code ? String(sp.code).toLowerCase() : '';
-    let ouOk = false;
-    if (sc === 'o15') ouOk = tot >= 2;
-    else if (sc === 'u15') ouOk = tot <= 1;
-    else if (sc === 'o25') ouOk = tot >= 3;
-    else if (sc === 'u25') ouOk = tot <= 2;
-    else if (sc === 'o35') ouOk = tot >= 4;
-    else if (sc === 'u35') ouOk = tot <= 3;
-    else ouOk = Number(m.Over25 || 50) >= 50 ? tot >= 3 : tot <= 2;
-    if (ouOk) ouHits++;
+    if (isConfidentOUPick(m)) {
+      ouConfN++;
+      const sp = m.secondary_pick;
+      const sc = sp && sp.code ? String(sp.code).toLowerCase() : '';
+      let ouOk = false;
+      if (sc === 'o15') ouOk = tot >= 2;
+      else if (sc === 'u15') ouOk = tot <= 1;
+      else if (sc === 'o25') ouOk = tot >= 3;
+      else if (sc === 'u25') ouOk = tot <= 2;
+      else if (sc === 'o35') ouOk = tot >= 4;
+      else if (sc === 'u35') ouOk = tot <= 3;
+      if (ouOk) ouConfHits++;
+    }
   });
   return {
-    n, exactHits, p1Hits, ouHits,
-    exactPct: n ? (exactHits / n) * 100 : 0,
-    p1Pct: n ? (p1Hits / n) * 100 : 0,
-    ouPct: n ? (ouHits / n) * 100 : 0,
+    n, exactHits, exactPct: n ? (exactHits / n) * 100 : 0,
+    p1ConfN, p1ConfHits, p1Pct: p1ConfN ? (p1ConfHits / p1ConfN) * 100 : null,
+    ouConfN, ouConfHits, ouPct: ouConfN ? (ouConfHits / ouConfN) * 100 : null,
   };
 }
 
@@ -7239,36 +7268,60 @@ function updateWeeklyHeaderAccuracy(rows) {
   const scEl = document.getElementById('wk-acc-sc');
   const p1El = document.getElementById('wk-acc-p1');
   const p2El = document.getElementById('wk-acc-p2');
+  const scSub = document.getElementById('wk-acc-sc-sub');
+  const p1Sub = document.getElementById('wk-acc-p1-sub');
+  const p2Sub = document.getElementById('wk-acc-p2-sub');
   const mobEl = document.getElementById('wk-fin-acc-mob');
   const acc = evalFinishedColumnAccuracy(rows);
   const show = WEEKLY_STATUS_FILTER === 'finished' && acc.n > 0;
   if (!show) {
     [scEl, p1El, p2El].forEach(el => { if (el) { el.className = 'wk-ch-acc'; el.textContent = ''; el.removeAttribute('title'); } });
+    [scSub, p1Sub, p2Sub].forEach(el => { if (el) { el.className = 'wk-ch-acc-sub'; el.textContent = ''; } });
     if (mobEl) { mobEl.classList.remove('show'); mobEl.innerHTML = ''; }
     return;
   }
   const tierOf = (pct, isScore) => {
+    if (pct === null) return 'mid';
     if (isScore) return pct >= 10 ? 'good' : (pct > 0 ? 'mid' : 'low');
     return pct >= 60 ? 'good' : (pct >= 45 ? 'mid' : 'low');
   };
-  const setBadge = (el, hits, pct, isScore, nameTr, nameEn) => {
-    if (!el) return;
-    const t = tierOf(pct, isScore);
-    el.className = `wk-ch-acc show ${t}`;
-    el.textContent = `${fmtPct(pct, 1)} (${hits}/${acc.n})`;
-    el.title = L(`${nameTr}: ${acc.n} biten maçta ${hits} isabet (${fmtPct(pct, 1)})`, `${nameEn}: ${hits} of ${acc.n} finished matches (${fmtPct(pct, 1)})`);
+  const setBadge = (el, subEl, hits, denom, pct, isScore, subTxt, tipTxt) => {
+    if (el) {
+      const t = tierOf(pct, isScore);
+      el.className = `wk-ch-acc show ${t}`;
+      el.textContent = pct === null ? L(`Pas (0/${acc.n})`, `Pass (0/${acc.n})`) : `${fmtAccPct(pct)} (${hits}/${denom})`;
+      el.title = tipTxt;
+    }
+    if (subEl) {
+      subEl.className = 'wk-ch-acc-sub show';
+      subEl.textContent = subTxt;
+    }
   };
-  setBadge(scEl, acc.exactHits, acc.exactPct, true, 'AI Skor Tahmini', 'AI Score Pick');
-  setBadge(p1El, acc.p1Hits, acc.p1Pct, false, 'Ana Tahmin', 'Top Pick');
-  setBadge(p2El, acc.ouHits, acc.ouPct, false, 'Alt / Üst', 'Over / Under');
+  setBadge(
+    scEl, scSub, acc.exactHits, acc.n, acc.exactPct, true,
+    L('Tüm maçlar', 'All matches'),
+    L(`AI Skor Tahmini: ${acc.n} biten maçın tamamında ${acc.exactHits} tam isabet (${fmtAccPct(acc.exactPct)})`, `AI Score Pick: ${acc.exactHits} exact of ${acc.n} finished matches (${fmtAccPct(acc.exactPct)})`)
+  );
+  setBadge(
+    p1El, p1Sub, acc.p1ConfHits, acc.p1ConfN, acc.p1Pct, false,
+    L('Güvendiği maçlarda', 'High-conf. picks'),
+    L(`Güvendiği maçlarda (MS ≥ %55 · ÇŞ ≥ %72): ${acc.p1ConfN}/${acc.n} maç eşiği geçti, ${acc.n - acc.p1ConfN} maç pas geçildi`, `High-confidence picks (MS ≥ 55% · DC ≥ 72%): ${acc.p1ConfN}/${acc.n} passed, ${acc.n - acc.p1ConfN} skipped`)
+  );
+  setBadge(
+    p2El, p2Sub, acc.ouConfHits, acc.ouConfN, acc.ouPct, false,
+    L('Güvendiği maçlarda', 'High-conf. picks'),
+    L(`Güvendiği maçlarda (2,5 A/Ü ≥ %60 · 1,5 Ü / 3,5 A ≥ %74): ${acc.ouConfN}/${acc.n} maç eşiği geçti, ${acc.n - acc.ouConfN} maç pas geçildi`, `High-confidence picks (2.5 O/U ≥ 60% · 1.5 O / 3.5 U ≥ 74%): ${acc.ouConfN}/${acc.n} passed, ${acc.n - acc.ouConfN} skipped`)
+  );
   if (mobEl) {
     const tSc = tierOf(acc.exactPct, true);
     const tP1 = tierOf(acc.p1Pct, false);
     const tP2 = tierOf(acc.ouPct, false);
+    const p1Val = acc.p1Pct === null ? L('Pas', 'Pass') : fmtAccPct(acc.p1Pct);
+    const p2Val = acc.ouPct === null ? L('Pas', 'Pass') : fmtAccPct(acc.ouPct);
     mobEl.innerHTML = `
-      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('AI Skor', 'AI Score')}</span><b class="wk-fam-val ${tSc}">${fmtPct(acc.exactPct, 1)}</b><span class="wk-fam-sub">${acc.exactHits}/${acc.n}</span></div>
-      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('Ana Tahmin', 'Top Pick')}</span><b class="wk-fam-val ${tP1}">${fmtPct(acc.p1Pct, 1)}</b><span class="wk-fam-sub">${acc.p1Hits}/${acc.n}</span></div>
-      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('Alt / Üst', 'O / U')}</span><b class="wk-fam-val ${tP2}">${fmtPct(acc.ouPct, 1)}</b><span class="wk-fam-sub">${acc.ouHits}/${acc.n}</span></div>`;
+      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('AI Skor', 'AI Score')}</span><b class="wk-fam-val ${tSc}">${fmtAccPct(acc.exactPct)}</b><span class="wk-fam-sub">${acc.exactHits}/${acc.n} · ${L('Tümü', 'All')}</span></div>
+      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('Ana Tahmin', 'Top Pick')}</span><b class="wk-fam-val ${tP1}">${p1Val}</b><span class="wk-fam-sub">${acc.p1ConfHits}/${acc.p1ConfN} · ${L('Güvendiği', 'Conf.')}</span></div>
+      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('Alt / Üst', 'O / U')}</span><b class="wk-fam-val ${tP2}">${p2Val}</b><span class="wk-fam-sub">${acc.ouConfHits}/${acc.ouConfN} · ${L('Güvendiği', 'Conf.')}</span></div>`;
     mobEl.classList.add('show');
   }
 }
