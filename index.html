@@ -843,7 +843,7 @@
 
   /* CLEAN TABLE COLUMN HEADERS (MATCHES KOLON PLANLAYICI STYLE, VISIBLE IN DESKTOP BROWSE ONLY) */
   .wk-col-hd {
-    display: flex; align-items: center; gap: 18px;
+    display: flex; align-items: flex-end; gap: 18px;
     padding: 9px 18px; border-bottom: 1px solid var(--line);
     background: var(--surface-subtle); font-size: 11px; font-weight: 700;
     color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase;
@@ -858,6 +858,37 @@
   .wk-ch-p1 { width: 132px; text-align: center; flex-shrink: 0; }
   .wk-ch-p2 { width: 124px; text-align: center; flex-shrink: 0; }
   .wk-ch-act { width: 84px; text-align: right; flex-shrink: 0; }
+  .wk-ch-metric {
+    display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
+    line-height: 1.15;
+  }
+  .wk-ch-acc {
+    display: none; align-items: center; justify-content: center; gap: 3px;
+    font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums;
+    text-transform: none; letter-spacing: 0; white-space: nowrap;
+    padding: 2px 7px; border-radius: 99px; border: 1px solid transparent;
+  }
+  .wk-ch-acc.show { display: inline-flex; }
+  .wk-ch-acc.good { background: var(--good-tint); color: var(--good); border-color: var(--good-line); }
+  .wk-ch-acc.mid { background: rgba(29, 78, 216, 0.08); color: var(--home); border-color: rgba(29, 78, 216, 0.2); }
+  .wk-ch-acc.low { background: rgba(194, 65, 12, 0.08); color: var(--bad); border-color: rgba(194, 65, 12, 0.22); }
+  .wk-fin-acc-mob {
+    display: none; gap: 6px; padding: 8px 10px;
+    border-bottom: 1px solid var(--line); background: var(--surface-subtle);
+    flex-shrink: 0;
+  }
+  .wk-fam-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 4px; border-radius: var(--r-cell);
+    background: var(--surface); border: 1px solid var(--line);
+    min-width: 0;
+  }
+  .wk-fam-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
+  .wk-fam-val { font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wk-fam-val.good { color: var(--good); }
+  .wk-fam-val.mid { color: var(--home); }
+  .wk-fam-val.low { color: var(--bad); }
+  .wk-fam-sub { font-size: 10.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   /* STICKY LEAGUE HEADER WITH ORIGINAL SVG EMBLEM & COUNTRY FLAG */
   .wk-lg-hdr {
@@ -1042,6 +1073,7 @@
   }
   @media (max-width: 960px) {
     .wk-col-hd, .wk-xg-col, .mrow-browse-extra { display: none !important; }
+    .wk-fin-acc-mob.show { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #view-cockpit .match-rows { flex: none; height: auto; overflow: visible; }
     #panel-matches .rail-filter { padding: 8px; }
     #panel-matches .rail-filter .seg-fill {
@@ -3223,11 +3255,12 @@
           <span class="wk-ch-match">Karşılaşma</span>
           <span class="wk-ch-xg">Beklenen xG</span>
           <span class="wk-ch-1x2">1 · X · 2</span>
-          <span class="wk-ch-sc">AI Skor Tahmini</span>
-          <span class="wk-ch-p1">Ana Tahmin</span>
-          <span class="wk-ch-p2">Alt / Üst</span>
+          <span class="wk-ch-sc wk-ch-metric"><span id="wk-acc-sc" class="wk-ch-acc"></span><span id="wk-ch-sc-lbl">AI Skor Tahmini</span></span>
+          <span class="wk-ch-p1 wk-ch-metric"><span id="wk-acc-p1" class="wk-ch-acc"></span><span id="wk-ch-p1-lbl">Ana Tahmin</span></span>
+          <span class="wk-ch-p2 wk-ch-metric"><span id="wk-acc-p2" class="wk-ch-acc"></span><span id="wk-ch-p2-lbl">Alt / Üst</span></span>
           <span class="wk-ch-act"></span>
         </div>
+        <div id="wk-fin-acc-mob" class="wk-fin-acc-mob" aria-label="Model tutturma oranları"></div>
         <div id="match-list" class="match-rows scroll-y"></div>
         <div class="rail-foot">
           <span>Precision in Every Play.</span>
@@ -3952,9 +3985,9 @@ function applyStaticI18n() {
   setTxt('.wk-ch-time', L('Saat', 'Time'));
   setTxt('.wk-ch-match', L('Karşılaşma', 'Match'));
   setTxt('.wk-ch-xg', L('Beklenen xG', 'Expected xG'));
-  setTxt('.wk-ch-sc', L('AI Skor Tahmini', 'AI Score Pick'));
-  setTxt('.wk-ch-p1', L('Ana Tahmin', 'Top Pick'));
-  setTxt('.wk-ch-p2', L('Alt / Üst', 'Over / Under'));
+  setTxt('#wk-ch-sc-lbl', L('AI Skor Tahmini', 'AI Score Pick'));
+  setTxt('#wk-ch-p1-lbl', L('Ana Tahmin', 'Top Pick'));
+  setTxt('#wk-ch-p2-lbl', L('Alt / Üst', 'Over / Under'));
   const fBtns = document.querySelectorAll('#panel-matches .rail-filter .seg-btn');
   if (fBtns.length >= 1) fBtns[0].textContent = L('Tümü', 'All');
 
@@ -7159,6 +7192,87 @@ function setWeeklyStatus(st, btn) {
   renderMatchList();
 }
 
+function evalFinishedColumnAccuracy(rows) {
+  let n = 0, exactHits = 0, p1Hits = 0, ouHits = 0;
+  (rows || []).forEach(m => {
+    const res = getMatchResultObj(m);
+    if (!res || res.state !== 'post') return;
+    const sh = Number(res.score_h || 0), sa = Number(res.score_a || 0);
+    const tot = sh + sa;
+    const actualStr = `${sh}-${sa}`;
+    const actualCode = sh > sa ? '1' : (sh === sa ? 'X' : '2');
+    n++;
+
+    const predStr = String(m.predicted_score || '').trim().replace(/\s+/g, '');
+    if (predStr && predStr === actualStr) exactHits++;
+
+    const pp = m.primary_pick;
+    if (pp && pp.kind === 'dc' && pp.code && String(pp.code).includes(actualCode)) p1Hits++;
+    else if (pp && pp.kind === 'ms' && pp.code === actualCode) p1Hits++;
+    else if (!pp) {
+      const probs = [Number(m.Hyb1 || 0), Number(m.HybX || 0), Number(m.Hyb2 || 0)];
+      const favCode = probs[0] >= probs[1] && probs[0] >= probs[2] ? '1' : (probs[1] >= probs[2] ? 'X' : '2');
+      if (actualCode === favCode) p1Hits++;
+    }
+
+    const sp = m.secondary_pick;
+    const sc = sp && sp.code ? String(sp.code).toLowerCase() : '';
+    let ouOk = false;
+    if (sc === 'o15') ouOk = tot >= 2;
+    else if (sc === 'u15') ouOk = tot <= 1;
+    else if (sc === 'o25') ouOk = tot >= 3;
+    else if (sc === 'u25') ouOk = tot <= 2;
+    else if (sc === 'o35') ouOk = tot >= 4;
+    else if (sc === 'u35') ouOk = tot <= 3;
+    else ouOk = Number(m.Over25 || 50) >= 50 ? tot >= 3 : tot <= 2;
+    if (ouOk) ouHits++;
+  });
+  return {
+    n, exactHits, p1Hits, ouHits,
+    exactPct: n ? (exactHits / n) * 100 : 0,
+    p1Pct: n ? (p1Hits / n) * 100 : 0,
+    ouPct: n ? (ouHits / n) * 100 : 0,
+  };
+}
+
+function updateWeeklyHeaderAccuracy(rows) {
+  const scEl = document.getElementById('wk-acc-sc');
+  const p1El = document.getElementById('wk-acc-p1');
+  const p2El = document.getElementById('wk-acc-p2');
+  const mobEl = document.getElementById('wk-fin-acc-mob');
+  const acc = evalFinishedColumnAccuracy(rows);
+  const show = WEEKLY_STATUS_FILTER === 'finished' && acc.n > 0;
+  if (!show) {
+    [scEl, p1El, p2El].forEach(el => { if (el) { el.className = 'wk-ch-acc'; el.textContent = ''; el.removeAttribute('title'); } });
+    if (mobEl) { mobEl.classList.remove('show'); mobEl.innerHTML = ''; }
+    return;
+  }
+  const tierOf = (pct, isScore) => {
+    if (isScore) return pct >= 10 ? 'good' : (pct > 0 ? 'mid' : 'low');
+    return pct >= 60 ? 'good' : (pct >= 45 ? 'mid' : 'low');
+  };
+  const setBadge = (el, hits, pct, isScore, nameTr, nameEn) => {
+    if (!el) return;
+    const t = tierOf(pct, isScore);
+    el.className = `wk-ch-acc show ${t}`;
+    el.textContent = `${fmtPct(pct, 1)} (${hits}/${acc.n})`;
+    el.title = L(`${nameTr}: ${acc.n} biten maçta ${hits} isabet (${fmtPct(pct, 1)})`, `${nameEn}: ${hits} of ${acc.n} finished matches (${fmtPct(pct, 1)})`);
+  };
+  setBadge(scEl, acc.exactHits, acc.exactPct, true, 'AI Skor Tahmini', 'AI Score Pick');
+  setBadge(p1El, acc.p1Hits, acc.p1Pct, false, 'Ana Tahmin', 'Top Pick');
+  setBadge(p2El, acc.ouHits, acc.ouPct, false, 'Alt / Üst', 'Over / Under');
+  if (mobEl) {
+    const tSc = tierOf(acc.exactPct, true);
+    const tP1 = tierOf(acc.p1Pct, false);
+    const tP2 = tierOf(acc.ouPct, false);
+    mobEl.innerHTML = `
+      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('AI Skor', 'AI Score')}</span><b class="wk-fam-val ${tSc}">${fmtPct(acc.exactPct, 1)}</b><span class="wk-fam-sub">${acc.exactHits}/${acc.n}</span></div>
+      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('Ana Tahmin', 'Top Pick')}</span><b class="wk-fam-val ${tP1}">${fmtPct(acc.p1Pct, 1)}</b><span class="wk-fam-sub">${acc.p1Hits}/${acc.n}</span></div>
+      <div class="wk-fam-item"><span class="wk-fam-lbl">${L('Alt / Üst', 'O / U')}</span><b class="wk-fam-val ${tP2}">${fmtPct(acc.ouPct, 1)}</b><span class="wk-fam-sub">${acc.ouHits}/${acc.n}</span></div>`;
+    mobEl.classList.add('show');
+  }
+}
+
 function evalMatchResultState(m) {
   const res = getMatchResultObj(m);
   if (!res || res.state !== 'post') return null;
@@ -7252,6 +7366,7 @@ function renderMatchList() {
     }
   }
   document.getElementById('match-cnt').textContent = `${list.length} ${L('maç', 'matches')}`;
+  updateWeeklyHeaderAccuracy(list);
   const activeId = CURRENT_DETAIL ? CURRENT_DETAIL.match.id : (list[0] ? list[0].id : null);
 
   if (!list.length && !qNorm && CURRENT_FILTER === 'sportoto' && upCnt === 0 && finCnt === 0) {

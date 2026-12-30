@@ -23,6 +23,7 @@ import numpy as np
 BASE_DIR = Path(__file__).resolve().parent
 BUNDLE_PATH = BASE_DIR / "deploy_bundle.json"
 TRT_TZ = timezone(timedelta(hours=3))
+MODEL_EPOCH_TRT = datetime(2026, 12, 30, 0, 0, tzinfo=TRT_TZ)
 
 ALL_LEAGUES = [
     ("tur.1", "Süper Lig", "Türkiye"),
@@ -1153,27 +1154,39 @@ def main():
     st_finished = _is_sportoto_week_finished(bundle, now_trt)
     print(f"  [SPORTOTO] Current week finished (+4h post-last-KO)? {st_finished} (now={now_trt.strftime('%Y-%m-%d %H:%M TRT')})", flush=True)
 
-    # Preserve active 15 Spor Toto matches AND recently finished matches (last 72h) so 'Bitti' tab stays populated!
+    # Preserve active 15 Spor Toto matches AND finished matches since MODEL_EPOCH_TRT (2026-12-30, max 60 / last 14 days)
     kept_matches: list[dict] = []
     kept_details: dict = {}
     preserved_keys: set[tuple[str, str, str]] = set()
-    cutoff_fin_dt = now_trt - timedelta(hours=72)
+    cutoff_fin_dt = max(MODEL_EPOCH_TRT, now_trt - timedelta(days=14))
+    fin_candidates: list[tuple[datetime, dict]] = []
     for m in bundle.get("matches", []):
         dt_m = _parse_trt_dt(str(m.get("kickoff_utc") or ""))
         is_recent_fin = bool(
             dt_m is not None
             and cutoff_fin_dt <= dt_m <= (now_trt - timedelta(hours=2))
-            and (isinstance(m.get("final_score"), dict) or m.get("is_sportoto"))
+            and isinstance(m.get("final_score"), dict)
+            and m["final_score"].get("state") == "post"
         )
         keep_st = bool(not st_finished and m.get("is_sportoto"))
-        if keep_st or is_recent_fin:
-            if st_finished and not keep_st:
-                m["is_sportoto"] = False
-                m["sportoto_no"] = None
+        if keep_st:
             kept_matches.append(m)
             if m["id"] in bundle.get("match_details", {}):
                 kept_details[m["id"]] = bundle["match_details"][m["id"]]
             preserved_keys.add((str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower()))
+        elif is_recent_fin:
+            fin_candidates.append((dt_m, m))
+    fin_candidates.sort(key=lambda x: x[0], reverse=True)
+    for _, m in fin_candidates[:60]:
+        key = (str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower())
+        if key in preserved_keys:
+            continue
+        m["is_sportoto"] = False
+        m["sportoto_no"] = None
+        kept_matches.append(m)
+        if m["id"] in bundle.get("match_details", {}):
+            kept_details[m["id"]] = bundle["match_details"][m["id"]]
+        preserved_keys.add(key)
     if kept_matches:
         _attach_z00_ctx_to_existing(kept_matches, kept_details, euro_map)
 
