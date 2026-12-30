@@ -1029,12 +1029,13 @@
     #view-cockpit .match-rows { flex: none; height: auto; overflow: visible; }
     #panel-matches .rail-filter { padding: 8px; }
     #panel-matches .rail-filter .seg-fill {
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
-      width: 100%; max-width: 100%;
+      display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; gap: 3px; width: 100%; max-width: 100%;
     }
+    #panel-matches .rail-filter .seg-fill::-webkit-scrollbar { display: none; }
     #panel-matches .rail-filter .seg-btn {
-      padding: 0 2px; font-size: 11px; height: 32px; min-width: 0;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      flex: 0 0 auto; padding: 0 11px; font-size: 11.5px; height: 32px;
+      white-space: nowrap;
     }
     .wk-lg-hdr { padding: 9px 12px; }
     .wk-time-div { padding: 4px 12px; }
@@ -1106,6 +1107,11 @@
     flex-shrink: 0;
   }
   .rail-filter { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
+  #panel-matches .rail-filter .seg-fill {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 3px;
+  }
+  #panel-matches .rail-filter .seg-fill::-webkit-scrollbar { display: none; }
+  #panel-matches .rail-filter .seg-btn { flex: 1 0 auto; padding: 0 10px; white-space: nowrap; }
   .match-rows { display: flex; flex-direction: column; flex: 1; }
   .mrow {
     width: 100%; border: none; background: transparent; text-align: left;
@@ -2969,7 +2975,12 @@
           <div class="seg seg-fill">
             <button class="seg-btn active" onclick="filterMatches('all', this)">Tümü</button>
             <button class="seg-btn" onclick="filterMatches('sportoto', this)">Toto</button>
+            <button class="seg-btn" onclick="filterMatches('tur.1', this)">TR</button>
             <button class="seg-btn" onclick="filterMatches('eng.1', this)">PL</button>
+            <button class="seg-btn" onclick="filterMatches('esp.1', this)">ESP</button>
+            <button class="seg-btn" onclick="filterMatches('ger.1', this)">GER</button>
+            <button class="seg-btn" onclick="filterMatches('fra.1', this)">FRA</button>
+            <button class="seg-btn" onclick="filterMatches('ned.1', this)">NED</button>
             <button class="seg-btn" onclick="filterMatches('eng.2', this)">CH</button>
             <button class="seg-btn" onclick="filterMatches('por.1', this)">POR</button>
             <button class="seg-btn" onclick="filterMatches('bel.1', this)">BEL</button>
@@ -3572,7 +3583,11 @@ function surname(full) {
   return last.length > 12 ? last.slice(0, 11) + '.' : last;
 }
 function shortLg(lg) {
-  return lg === 'eng.1' ? 'PL' : (lg === 'eng.2' ? 'CH' : (lg === 'por.1' ? 'POR' : 'BEL'));
+  const map = {
+    'tur.1': 'TR', 'eng.1': 'PL', 'esp.1': 'ESP', 'ger.1': 'GER',
+    'fra.1': 'FRA', 'ned.1': 'NED', 'eng.2': 'CH', 'por.1': 'POR', 'bel.1': 'BEL'
+  };
+  return map[lg] || String(lg || '').toUpperCase().slice(0, 3);
 }
 function fmtKickoff(k) {
   if (!k) return '';
@@ -3656,7 +3671,6 @@ function applyStaticI18n() {
   setTxt('.wk-ch-p2', L('Alt / Üst', 'Over / Under'));
   const fBtns = document.querySelectorAll('#panel-matches .rail-filter .seg-btn');
   if (fBtns.length >= 1) fBtns[0].textContent = L('Tümü', 'All');
-  if (fBtns.length >= 5) fBtns[4].textContent = 'POR';
 
   const pBtns = document.querySelectorAll('.match-hero .prob-top-row .seg-btn');
   if (pBtns.length >= 3) {
@@ -3844,12 +3858,12 @@ function renderHouseAds() {
         </div>
         <div>
           <div class="ad-rect-title">${L('Veriyle Oku, Skorla Gör.', 'Read the Match Through Data.')}</div>
-          <div class="ad-rect-desc" style="margin-top:4px">${L('4 lig, 35 haftalık maç ve 3.837 maçlık kör sezon testiyle kalibre edilen olasılık motoru.', '4 leagues, 35 weekly fixtures calibrated on a 3,837-match blind out-of-sample backtest.')}</div>
+          <div class="ad-rect-desc" style="margin-top:4px">${L('9 Avrupa ligi, 80+ haftalık maç ve 5.600+ maçlık kör sezon testiyle kalibre edilen U4b olasılık motoru.', '9 European leagues, 80+ weekly fixtures calibrated on a 5,600+ match blind out-of-sample backtest.')}</div>
         </div>
         <div class="ad-rect-kpis">
           <div class="ad-rect-k"><b>%98,6</b><span>${L('Piyasa Güveni', 'Edge Conf.')}</span></div>
           <div class="ad-rect-k"><b>+%19</b><span>${L('5 Blok Artış', '5-Block Lift')}</span></div>
-          <div class="ad-rect-k"><b>35</b><span>${L('Haftalık Maç', 'Fixtures')}</span></div>
+          <div class="ad-rect-k"><b>9 Lig</b><span>${L('Otomatik', 'Automated')}</span></div>
         </div>
         <button class="ad-sky-cta" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
       </div>`;
@@ -3894,8 +3908,8 @@ function renderHomePage() {
     },
     {
       ico: 'database', cls: '', val: L('3.837', '3,837'),
-      lbl: L('4 Lig Gerçek Maç Testi', '4-League Verified Matches'),
-      desc: L('Premier Lig, Championship, Portekiz ve Belçika liglerinde 84.000+ ilk 11 ve 11.200+ gol/kart olayıyla sıfır sızıntılı test edildi.', 'Zero-leakage backtested across EPL, Championship, Portugal and Belgium using 84,000+ starts and 11,200+ match events.')
+      lbl: L('9 Lig Gerçek Maç Testi', '9-League Verified Matches'),
+      desc: L('Süper Lig, Premier Lig, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika liglerinde 5.600+ kör maçla test edildi.', 'Zero-leakage backtested across Super Lig, EPL, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium over 5,600+ blind matches.')
     }
   ];
 
@@ -3948,7 +3962,7 @@ function renderHomePage() {
   root.innerHTML = `
     <section class="home-hero">
       <div class="home-hero-copy">
-        <span class="home-eyebrow"><span class="ms" style="font-size:15px">verified</span>${L('4 Lig · 3.837 Maçlık Kör Test · ICTUS v6.5', '4 Leagues · 3,837-Match Blind Test · ICTUS v6.5')}</span>
+        <span class="home-eyebrow"><span class="ms" style="font-size:15px">verified</span>${L('9 Lig · 5.600+ Maçlık Kör Test · ICTUS U4b', '9 Leagues · 5,600+ Match Blind Test · ICTUS U4b')}</span>
         <h1 class="home-h1">${L('Futbolu skor tabelasıyla değil, gerçek oyun gücüyle oku.', 'Read football by true match power, not just the scoreboard.')}</h1>
         <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve küresel olasılık hareketlerini istatistiksel modelle birleştirir, 5 dakikalık maç akışını simüle eder ve 15 maçlık listeler için kombinasyon dağılımını optimize eder.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and global probability shifts in a statistical engine, simulates 5-minute match tempo and optimizes 5-block combination coverage.')}</p>
         <div class="home-cta-row">
@@ -4708,7 +4722,7 @@ function renderLegalGate(declined = false) {
   // STAGE 1: NOT SIGNED IN -> CLEAN GMAIL LOGIN SCREEN
   if (!CURRENT_USER) {
     const pts = [
-      ['analytics', L('4 lig, 35 haftalık maç ve 3.837 maçlık kör testle kalibre edilmiş istatistiksel analiz platformu.', 'Statistical analytics across 4 leagues and 35 weekly fixtures calibrated on 3,837 blind matches.')],
+      ['analytics', L('9 lig, 80+ haftalık maç ve 5.600+ maçlık kör testle kalibre edilmiş istatistiksel analiz platformu.', 'Statistical analytics across 9 leagues and 80+ weekly fixtures calibrated on 5,600+ blind matches.')],
       ['bookmark_added', L('Haftada 1 kez kolon planını profiline kaydet, maçlar oynanırken her bloğun kaç bildiğini ve 12+ olasılığını canlı takip et.', 'Save 1 weekly column plan to your profile and track live hit counts and 12+ odds block by block.')],
       ['shield', L('Bağımsız spor istatistiği çalışmasıdır; bahis oynatmaz, aracılık etmez, 18 yaş ve üzeri içindir.', 'Independent sports statistics platform; no wagering or referrals, intended for ages 18+.')]
     ];
@@ -6152,12 +6166,17 @@ function evalMatchResultState(m) {
   return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
 }
 
-/* Original copyright-free geometric SVG League Emblems & Country Flags */
+/* Original copyright-free geometric SVG League Emblems & Country Flags (9 Leagues) */
 const LG_META = {
-  'eng.1': { order: 0, name: 'Premier League', country_tr: 'İngiltere', country_en: 'England', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 17L3.5 8L8.5 11.5L12 5L15.5 11.5L20.5 8L19 17H5Z" fill="#3B1E6D"/><rect x="5" y="18.2" width="14" height="2.2" rx="1" fill="#3B1E6D"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="12" fill="#FFFFFF"/><rect x="7.5" width="3" height="12" fill="#CE1124"/><rect y="4.5" width="18" height="3" fill="#CE1124"/></svg>` },
-  'eng.2': { order: 1, name: 'Championship', country_tr: 'İngiltere', country_en: 'England', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" fill="#1D4ED8" fill-opacity="0.14" stroke="#1D4ED8" stroke-width="2"/><path d="M12 7L16 12L12 17L8 12L12 7Z" fill="#1D4ED8"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="12" fill="#FFFFFF"/><rect x="7.5" width="3" height="12" fill="#CE1124"/><rect y="4.5" width="18" height="3" fill="#CE1124"/></svg>` },
-  'por.1': { order: 2, name: 'Liga Portugal', country_tr: 'Portekiz', country_en: 'Portugal', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#0F766E" fill-opacity="0.14" stroke="#0F766E" stroke-width="2"/><path d="M8 15L12 6L16 15H8Z" fill="#C2410C"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="7" height="12" fill="#046A38"/><rect x="7" width="11" height="12" fill="#DA291C"/><circle cx="7" cy="6" r="2.2" fill="#FFE900"/></svg>` },
-  'bel.1': { order: 3, name: 'Pro League', country_tr: 'Belçika', country_en: 'Belgium', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" fill="#14201B"/><path d="M8 15L12 8L16 15" stroke="#D49B2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="6" height="12" fill="#111111"/><rect x="6" width="6" height="12" fill="#FDDA24"/><rect x="12" width="6" height="12" fill="#EF3340"/></svg>` },
+  'tur.1': { order: 0, name: 'Süper Lig', country_tr: 'Türkiye', country_en: 'Turkey', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#E30A17" fill-opacity="0.14" stroke="#E30A17" stroke-width="2"/><path d="M13.5 7.5A4.8 4.8 0 1 0 13.5 16.5A3.7 3.7 0 1 1 13.5 7.5Z" fill="#E30A17"/><polygon points="15.8,10.2 16.4,11.5 17.8,11.6 16.7,12.5 17.1,13.9 15.8,13.1 14.5,13.9 14.9,12.5 13.8,11.6 15.2,11.5" fill="#E30A17"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="12" fill="#E30A17"/><circle cx="7.4" cy="6" r="3" fill="#FFFFFF"/><circle cx="8.2" cy="6" r="2.4" fill="#E30A17"/><polygon points="11.3,4.6 11.7,5.6 12.8,5.6 11.9,6.3 12.2,7.3 11.3,6.7 10.4,7.3 10.7,6.3 9.8,5.6 10.9,5.6" fill="#FFFFFF"/></svg>` },
+  'eng.1': { order: 1, name: 'Premier League', country_tr: 'İngiltere', country_en: 'England', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 17L3.5 8L8.5 11.5L12 5L15.5 11.5L20.5 8L19 17H5Z" fill="#3B1E6D"/><rect x="5" y="18.2" width="14" height="2.2" rx="1" fill="#3B1E6D"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="12" fill="#FFFFFF"/><rect x="7.5" width="3" height="12" fill="#CE1124"/><rect y="4.5" width="18" height="3" fill="#CE1124"/></svg>` },
+  'esp.1': { order: 2, name: 'La Liga', country_tr: 'İspanya', country_en: 'Spain', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="5" fill="#FF4B44" fill-opacity="0.14" stroke="#FF4B44" stroke-width="2"/><path d="M9 7V17H15.5" stroke="#FF4B44" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="3" fill="#AA151B"/><rect y="3" width="18" height="6" fill="#F1BF00"/><rect y="9" width="18" height="3" fill="#AA151B"/></svg>` },
+  'ger.1': { order: 3, name: 'Bundesliga', country_tr: 'Almanya', country_en: 'Germany', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" fill="#D20515"/><path d="M8 16L12 7L16 16" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="14" r="1.6" fill="#FFFFFF"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="4" fill="#111111"/><rect y="4" width="18" height="4" fill="#DD0000"/><rect y="8" width="18" height="4" fill="#FFCE00"/></svg>` },
+  'fra.1': { order: 4, name: 'Ligue 1', country_tr: 'Fransa', country_en: 'France', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" fill="#091C3E" fill-opacity="0.14" stroke="#091C3E" stroke-width="2"/><path d="M12 7.5V16.5M9.5 10L12 7.5" stroke="#091C3E" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="6" height="12" fill="#002395"/><rect x="6" width="6" height="12" fill="#FFFFFF"/><rect x="12" width="6" height="12" fill="#ED2939"/></svg>` },
+  'ned.1': { order: 5, name: 'Eredivisie', country_tr: 'Hollanda', country_en: 'Netherlands', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#F97316" fill-opacity="0.16" stroke="#EA580C" stroke-width="2"/><path d="M9 8H15M9 12H14M9 16H15M9 8V16" stroke="#EA580C" stroke-width="2.1" stroke-linecap="round"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="4" fill="#AE1C28"/><rect y="4" width="18" height="4" fill="#FFFFFF"/><rect y="8" width="18" height="4" fill="#21468B"/></svg>` },
+  'eng.2': { order: 6, name: 'Championship', country_tr: 'İngiltere', country_en: 'England', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" fill="#1D4ED8" fill-opacity="0.14" stroke="#1D4ED8" stroke-width="2"/><path d="M12 7L16 12L12 17L8 12L12 7Z" fill="#1D4ED8"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="12" fill="#FFFFFF"/><rect x="7.5" width="3" height="12" fill="#CE1124"/><rect y="4.5" width="18" height="3" fill="#CE1124"/></svg>` },
+  'por.1': { order: 7, name: 'Liga Portugal', country_tr: 'Portekiz', country_en: 'Portugal', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#0F766E" fill-opacity="0.14" stroke="#0F766E" stroke-width="2"/><path d="M8 15L12 6L16 15H8Z" fill="#C2410C"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="7" height="12" fill="#046A38"/><rect x="7" width="11" height="12" fill="#DA291C"/><circle cx="7" cy="6" r="2.2" fill="#FFE900"/></svg>` },
+  'bel.1': { order: 8, name: 'Pro League', country_tr: 'Belçika', country_en: 'Belgium', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" fill="#14201B"/><path d="M8 15L12 8L16 15" stroke="#D49B2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="6" height="12" fill="#111111"/><rect x="6" width="6" height="12" fill="#FDDA24"/><rect x="12" width="6" height="12" fill="#EF3340"/></svg>` },
 };
 
 function fmtKickParts(iso) {

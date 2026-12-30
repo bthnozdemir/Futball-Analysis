@@ -27,10 +27,15 @@ import numpy as np
 BASE_DIR = Path(__file__).resolve().parent
 COLUMN_PRICE_TL = 10
 TRT_TZ = timezone(timedelta(hours=3))
-LIVE_LEAGUES = ("eng.1", "eng.2", "por.1", "bel.1")
+LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1")
 LEAGUE_LABELS = {
     "eng.1": "Premier League",
     "eng.2": "Championship",
+    "tur.1": "Süper Lig",
+    "esp.1": "La Liga",
+    "ger.1": "Bundesliga",
+    "fra.1": "Ligue 1",
+    "ned.1": "Eredivisie",
     "por.1": "Liga Portugal",
     "bel.1": "Pro League",
 }
@@ -866,6 +871,8 @@ class RenderApp:
                 h_name = str((h_tm.get("team") or {}).get("displayName") or "")
                 a_name = str((a_tm.get("team") or {}).get("displayName") or "")
                 od = odds_list[0]
+                if not isinstance(od, dict):
+                    continue
                 ml = od.get("moneyline") or {}
                 c_h = self._american_to_prob(((ml.get("home") or {}).get("close") or {}).get("odds"))
                 c_d = self._american_to_prob(((ml.get("draw") or {}).get("close") or {}).get("odds"))
@@ -909,7 +916,7 @@ class RenderApp:
                 })
             return rows
 
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=9) as pool:
             for chunk in pool.map(_one, req_specs):
                 for item in chunk:
                     eid = item.get("ev_id") or f"{item['home']}_{item['away']}"

@@ -1,0 +1,40 @@
+name: ICTUS Football Weekly 9-League Auto Update
+
+on:
+  schedule:
+    # Twice weekly: Monday & Thursday at 01:00 UTC (04:00 TRT)
+    - cron: '0 1 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-9-leagues:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install numpy
+        run: pip install --no-cache-dir numpy
+
+      - name: Run 9-league U4b Champion auto-updater
+        run: python auto_update_leagues.py
+
+      - name: Commit & push updated deploy_bundle.json
+        run: |
+          git config user.name "ICTUS Auto Bot"
+          git config user.email "bot@ictusfootball.local"
+          if ! git diff --quiet deploy_bundle.json; then
+            git add deploy_bundle.json
+            git commit -m "Auto-update 9-league U4b fixtures and ratings"
+            git push
+          else
+            echo "No fixture changes detected."
+          fi
