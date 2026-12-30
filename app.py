@@ -1223,13 +1223,12 @@ class RenderApp:
 
                 if abs(dp_total) >= 1.2:
                     fav_team = m["home"] if fav_i == 0 else (m["away"] if fav_i == 2 else "Beraberlik")
-                    prefix = f"#{int(m['sportoto_no']):02d} " if m.get("is_sportoto") and m.get("sportoto_no") else ""
                     movers.append((abs(dp_total), {
                         "type": "steam" if dp_total > 0 else "drift",
                         "match_id": m["id"],
-                        "title": f"{prefix}{m['home']} - {m['away']}",
+                        "title": f"{m['home']} - {m['away']}",
                         "badge": f"Akış {'▲ +' if dp_total > 0 else '▼ '}{dp_total:.1f}p · AI {dc_out['predicted_score']}",
-                        "desc": f"{fav_team} yönünde açılıştan bu yana {dp_total:+.1f}p piyasa akışı gözlendi; v6 model + değişim sinyaliyle yeni AI tahmini {dc_out['primary_pick']['tr']} ({dc_out['predicted_score']}).",
+                        "desc": f"{fav_team} yönünde açılıştan bu yana {dp_total:+.1f}p olasılık hareketi gözlendi; U4b modeliyle yeni öngörü {dc_out['primary_pick']['tr']} ({dc_out['predicted_score']}).",
                     }))
                 updated_cnt += 1
 

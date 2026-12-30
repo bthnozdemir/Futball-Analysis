@@ -348,12 +348,12 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
 
   <article class="card">
     <h2>4. Bağımsızlık Beyanı ve Fikri Mülkiyet</h2>
-    <p>ICTUS Football'un TFF, Spor Toto Teşkilat Başkanlığı, UEFA, FIFA, Premier League, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League veya herhangi bir spor kulübü ile resmi ortaklığı, temsilciliği ya da sponsorluk ilişkisi bulunmamaktadır. Takım ve lig isimleri yalnızca kamuya açık spor istatistiklerinin tanımlanması amacıyla kullanılır. Site arayüzü, özgün ikonlar, veri görselleştirmeleri ve yazılım kodu ICTUS Football'a aittir.</p>
+    <p>ICTUS Football'un TFF, Spor Toto Teşkilat Başkanlığı, UEFA, FIFA, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League veya herhangi bir spor kulübü ile resmi ortaklığı, temsilciliği ya da sponsorluk ilişkisi bulunmamaktadır. Takım ve lig isimleri yalnızca kamuya açık spor istatistiklerinin tanımlanması amacıyla kullanılır. Site arayüzü, özgün ikonlar, veri görselleştirmeleri ve yazılım kodu ICTUS Football'a aittir.</p>
   </article>
 
   <article class="card">
     <h2>5. Genel İzleyici Kapsamı ve Üyelik Koşulları</h2>
-    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme ve analiz amaçlı erişimine açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve haftalık kişisel plan kaydetmek için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları'nın onaylanması yeterlidir.</p>
+    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme ve analiz amaçlı erişimine açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve kişisel profil oluşturmak için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları'nın onaylanması yeterlidir.</p>
   </article>
 """
         return _page_shell(

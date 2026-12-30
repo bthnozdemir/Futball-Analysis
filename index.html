@@ -4,10 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>ICTUS Football · Futbol Veri Bilimi ve Eğlence Amaçlı Maç Simülasyonu</title>
-<meta name="description" content="ICTUS Football: 9 Avrupa ligi için beklenen gol (xG), 2D taktik saha görselleştirmesi, canlı maç nabzı ve eğlence amaçlı yapay zeka skor simülasyonu. Bahis hizmeti sunmaz." />
+<meta name="description" content="ICTUS Football: 10 Avrupa ligi için beklenen gol (xG), 2D taktik saha görselleştirmesi, canlı maç nabzı ve eğlence amaçlı yapay zeka skor simülasyonu. Bahis hizmeti sunmaz." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="ICTUS Football · Futbol Veri Bilimi ve Eğlence Amaçlı Simülasyon" />
-<meta property="og:description" content="9 Avrupa liginde istatistiksel futbol analizi, 2D stadyum simülasyonu ve eğlence amaçlı AI skor modelleri. Bağımsız spor veri platformu." />
+<meta property="og:description" content="10 Avrupa liginde istatistiksel futbol analizi, 2D stadyum simülasyonu ve eğlence amaçlı AI skor modelleri. Bağımsız spor veri platformu." />
 <meta property="og:image" content="https://ictusfootball.onrender.com/apple-touch-icon.png" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -20,7 +20,7 @@
   "@type": "WebSite",
   "name": "ICTUS Football",
   "url": "https://ictusfootball.onrender.com/",
-  "description": "9 Avrupa ligi icin bagimsiz futbol veri bilimi, beklenen gol (xG) analizi ve eglence amacli istatistiksel mac simulasyonu platformu.",
+  "description": "10 Avrupa ligi icin bagimsiz futbol veri bilimi, beklenen gol (xG) analizi ve eglence amacli istatistiksel mac simulasyonu platformu.",
   "inLanguage": ["tr", "en"]
 }
 </script>
@@ -477,7 +477,7 @@
   .home-h2 { font-size: var(--t-28); font-weight: 700; color: var(--ink); line-height: 1.2; }
   .home-sub { font-size: var(--t-14); color: var(--muted); }
 
-  .home-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s3); }
+  .home-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
   .hstep-card {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
     padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2);
@@ -3132,7 +3132,7 @@
   <div class="state-card">
     <div class="spinner"></div>
     <div id="calc-title" class="state-title">Dağılım hesaplanıyor</div>
-    <div id="calc-sub" class="state-sub">En yüksek 12+ ve 13+ kombinasyonları taranıyor</div>
+    <div id="calc-sub" class="state-sub">İstatistiksel simülasyon hesaplanıyor</div>
   </div>
 </div>
 
@@ -3226,7 +3226,7 @@
             </button>
             <span id="cockpit-rail-title" class="panel-title">Haftanın Maçları</span>
           </div>
-          <span id="match-cnt" class="rsec-sub">15 maç</span>
+          <span id="match-cnt" class="rsec-sub">Maçlar yükleniyor...</span>
         </div>
         <div class="wk-status-bar" role="tablist" aria-label="Maç durumu">
           <button id="wk-st-upcoming" type="button" class="wk-st-btn active" role="tab" aria-selected="true" onclick="setWeeklyStatus('upcoming', this)">
@@ -4107,7 +4107,6 @@ const AD_HEX_SVG = `<svg width="16" height="16" viewBox="0 0 32 32" fill="none">
 
 function renderHouseAds() {
   document.body.classList.remove('mob-anchor-closed');
-  const spOn = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
 
   const leftSkyHtml = `
     <div class="wk-ad-slot theme-dark">
@@ -4136,7 +4135,7 @@ function renderHouseAds() {
       <div class="ad-sky-foot"><span>IAB 160×600</span><span>28</span></div>
     </div>`;
 
-  const rightSkyHtml = spOn ? `
+  const rightSkyHtml = `
     <div class="wk-ad-slot theme-light">
       <div class="ad-head">
         <span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')}</span>
@@ -4145,36 +4144,11 @@ function renderHouseAds() {
       <div class="ad-sky-body">
         <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
         <div>
-          <div class="ad-sky-title">${L("15'li Planlayıcı", '15-Match Planner')}</div>
-          <div class="ad-sky-desc" style="margin-top:6px">${L('5 blok tekrarsız yöneylem dağılımı ve özel kilit motoru.', '5-block zero-duplicate OR optimization with pick locking.')}</div>
+          <div class="ad-sky-title">${L('10 Avrupa Ligi xG Analizi', '10-League xG Analytics')}</div>
+          <div class="ad-sky-desc" style="margin-top:6px">${L('Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga ve 5 lig daha tek ekranda.', 'Super Lig, EPL, La Liga, Serie A, Bundesliga and 5 more leagues in one view.')}</div>
         </div>
         <div class="ad-sky-art">
-          <div class="ad-sky-kpi"><span>${L('12+ Kapsama', '12+ Lift')}</span><span style="color:var(--good)">+%19</span></div>
-          <div class="ad-sky-bars">
-            <span style="height:44%;background:var(--line-strong)"></span>
-            <span style="height:58%;background:var(--line-strong)"></span>
-            <span style="height:74%;background:var(--home)"></span>
-            <span style="height:86%;background:var(--home)"></span>
-            <span style="height:100%;background:var(--good)"></span>
-          </div>
-        </div>
-        <button class="ad-sky-cta" onclick="switchView('sportoto')">${L('Planlayıcıyı Aç', 'Open Planner')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
-      </div>
-      <div class="ad-sky-foot"><span>IAB 160×600</span><span>1903</span></div>
-    </div>` : `
-    <div class="wk-ad-slot theme-light">
-      <div class="ad-head">
-        <span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')}</span>
-        <span class="ad-tag">160×600</span>
-      </div>
-      <div class="ad-sky-body">
-        <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
-        <div>
-          <div class="ad-sky-title">${L('9 Avrupa Ligi xG Analizi', '9-League xG Analytics')}</div>
-          <div class="ad-sky-desc" style="margin-top:6px">${L('Süper Lig, Premier Lig, La Liga, Bundesliga ve 5 lig daha tek ekranda.', 'Super Lig, EPL, La Liga, Bundesliga and 5 more leagues in one view.')}</div>
-        </div>
-        <div class="ad-sky-art">
-          <div class="ad-sky-kpi"><span>${L('Haftalık', 'Weekly')}</span><span style="color:var(--home)">90+</span></div>
+          <div class="ad-sky-kpi"><span>${L('Haftalık', 'Weekly')}</span><span style="color:var(--home)">100+</span></div>
           <div class="ad-sky-bars">
             <span style="height:48%;background:var(--line-strong)"></span>
             <span style="height:62%;background:var(--line-strong)"></span>
@@ -4215,24 +4189,13 @@ function renderHouseAds() {
 
   const liveCenterAd = document.getElementById('live-ad-center');
   if (liveCenterAd) {
-    liveCenterAd.innerHTML = spOn ? `
+    liveCenterAd.innerHTML = `
       <div class="ad-lb theme-dark">
         <div class="ad-lb-left">
           <span class="ad-hex" style="width:34px;height:34px">${AD_HEX_SVG}</span>
           <div class="ad-lb-copy">
             <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
-            <div class="ad-lb-title">${L("5 Blok Tekrarsız 15'li Planlayıcı & Canlı Takip", '5-Block Unique 15-Match Planner & Live Tracker')}</div>
-            <div class="ad-lb-sub">${L('Haftanın maçlarını kilitle, optimize et ve canlı skorlarla anlık takip et.', 'Lock weekly picks, optimize 5 blocks and follow live match progress.')}</div>
-          </div>
-        </div>
-        <button class="ad-lb-btn" onclick="switchView('sportoto')">${L('Planlayıcı', 'Planner')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
-      </div>` : `
-      <div class="ad-lb theme-dark">
-        <div class="ad-lb-left">
-          <span class="ad-hex" style="width:34px;height:34px">${AD_HEX_SVG}</span>
-          <div class="ad-lb-copy">
-            <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
-            <div class="ad-lb-title">${L('9 Avrupa Ligi · 2D Taktik Stadyum & Beklenen Gol (xG)', '9 European Leagues · 2D Tactical Stadium & xG')}</div>
+            <div class="ad-lb-title">${L('10 Avrupa Ligi · 2D Taktik Stadyum & Beklenen Gol (xG)', '10 European Leagues · 2D Tactical Stadium & xG')}</div>
             <div class="ad-lb-sub">${L('Her maçın 5 dakikalık gol temposunu, dizilişlerini ve 0-0 kilit sinyallerini ücretsiz incele.', 'Explore 5-minute goal tempo, formations and 0-0 context signals free of charge.')}</div>
           </div>
         </div>
@@ -4254,7 +4217,7 @@ function renderHouseAds() {
         </div>
         <div class="ad-rect-kpis">
           <div class="ad-rect-k"><b>10 Lig</b><span>${L('Avrupa & TR', 'EU & TR')}</span></div>
-          <div class="ad-rect-k"><b>90+</b><span>${L('Haftalık Maç', 'Weekly')}</span></div>
+          <div class="ad-rect-k"><b>100+</b><span>${L('Haftalık Maç', 'Weekly')}</span></div>
           <div class="ad-rect-k"><b>5.600+</b><span>${L('Kör Test', 'Backtest')}</span></div>
         </div>
         <button class="ad-sky-cta" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
@@ -4268,7 +4231,7 @@ function renderHouseAds() {
         <div class="mob-ad-info" onclick="openWeeklyMatches()">
           <span class="ad-hex" style="width:28px;height:28px;background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span>
           <div class="mob-ad-txt">
-            <b>${L('ICTUS · Haftanın 90+ Maçı', 'ICTUS · 90+ Weekly Fixtures')}</b>
+            <b>${L('ICTUS · Haftanın 100+ Maçı', 'ICTUS · 100+ Weekly Fixtures')}</b>
             <span>${L('ÖNE ÇIKAN · 10 Lig xG & 5 dk Simülasyon', 'FEATURED · 10-League xG & 5-Min Sim')}</span>
           </div>
         </div>
@@ -4282,7 +4245,6 @@ function renderHomePage() {
   renderHouseAds();
   const root = document.getElementById('home-root');
   if (!root) return;
-  const spOn = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
   const stats = [
     {
       ico: 'public', cls: 'good', val: L('10 Lig', '10 Leagues'),
@@ -4326,12 +4288,7 @@ function renderHomePage() {
       ico: 'groups',
       t: L('Kadro, Kaleci ve Akışı Birleştirir', 'Blends Lineups, GKs & Market Flow'),
       b: L('Sakat stoperi, cezalı as oyuncuyu, kalecinin kurtarış formunu ve dinamik piyasa olasılık hareketlerini tek modelde birleştirir.', 'Combines starting XI absences, goalkeeper shot-stopping form and dynamic market probability shifts into one model.')
-    },
-    ...(spOn ? [{
-      ico: 'lock',
-      t: L('5 Bloğa Dağıtır, Kilitlerine Uyar', 'Optimizes 5 Blocks Around Your Locks'),
-      b: L('Seçtiğin kombinasyon sayısını tekrarsız 5 bloğa bölerek birbirinin açığını kapatır. Kendi tercihlerini kilitle, kalan blokları sistem optimize etsin.', 'Allocates your combinations across 5 unique blocks with zero duplicates. Lock any picks and let ICTUS optimize the rest.')
-    }] : [])
+    }
   ];
 
   const cmpRows = [
@@ -4344,12 +4301,7 @@ function renderHomePage() {
       L('Skor Modellemesi', 'Scoreline Model'),
       L('Tek tip medyan skor eğilimi (1-1 / 1-0)', 'Uniform median scoreline bias (1-1 / 1-0)'),
       L('2+ fark açılma olasılığını ve 0-0 kilit riskini her maç için ayrı hesaplar', 'Separately models 2+ margin blowouts and 0-0 deadlock risk per fixture')
-    ],
-    ...(spOn ? [[
-      L("15'li Planlayıcı", '15-Match Planner'),
-      L('Tek blok liste; kapsama hesabı yok', 'Single flat list with no coverage math'),
-      L('5 blok tekrarsız dağılım, Verimli Nokta ve özel kilit motoru', '5-block unique coverage, Best Efficiency and custom Pick Locking')
-    ]] : [])
+    ]
   ];
 
   root.innerHTML = `
@@ -4372,8 +4324,8 @@ function renderHomePage() {
 
       <div class="home-visual" aria-label="${L('ICTUS Saha ve Dağılım Önizleme', 'ICTUS Pitch and Distribution Preview')}">
         <div class="hv-top">
-          <span>${spOn ? L('Taktik Saha & 5 Blok Kapsama Önizlemesi', 'Tactical Pitch & 5-Block Coverage Preview') : L('Taktik Saha & 5 dk Akış Önizlemesi', 'Tactical Pitch & 5-Min Flow Preview')}</span>
-          <span style="color:var(--good)">ICTUS v6.5</span>
+          <span>${L('Taktik Saha & 5 dk Akış Önizlemesi', 'Tactical Pitch & 5-Min Flow Preview')}</span>
+          <span style="color:var(--good)">ICTUS U4b</span>
         </div>
         <div class="hv-pitch-box">
           <svg viewBox="0 0 520 260" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -4410,19 +4362,6 @@ function renderHomePage() {
           </svg>
         </div>
         <div class="hv-coupon-box">
-          ${spOn ? `
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
-            <span>${L('Aynı 100 Kolonla 12+ Kapsama İhtimali', '12+ Coverage Probability at Same 100 Columns')}</span>
-            <span style="color:var(--good)">${L('+%19 daha yüksek', '+19% higher')}</span>
-          </div>
-          <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('Tek Blok Klasik Dağılım', 'Classic Single-Block Matrix')}</span><b>${L('%17,3', '17.3%')}</b></div>
-            <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:72%"></div></div>
-          </div>
-          <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('ICTUS 5 Blok Tekrarsız Dağılım', 'ICTUS 5-Block Unique Coverage')}</span><b style="color:var(--good)">${L('%20,6 (+3,3 puan)', '20.6% (+3.3 pp)')}</b></div>
-            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:88%"></div></div>
-          </div>` : `
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
             <span>${L('10 Lig U4b Olasılık ve Skor Kalibrasyonu', '10-League U4b Score & Flow Calibration')}</span>
             <span style="color:var(--good)">${L('Kör Test Verisi', 'Backtest Data')}</span>
@@ -4434,7 +4373,7 @@ function renderHomePage() {
           <div class="hv-bar-row">
             <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('ICTUS U4b Hibrit Motor (İlk 3)', 'ICTUS U4b Hybrid Engine (Top-3)')}</span><b style="color:var(--good)">${L('%31,6 (+2,6 puan)', '31.6% (+2.6 pp)')}</b></div>
             <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:84%"></div></div>
-          </div>`}
+          </div>
         </div>
       </div>
     </section>
@@ -4452,7 +4391,7 @@ function renderHomePage() {
     <section class="home-sec">
       <div class="home-sec-hd">
         <h2 class="home-h2">${L('Arka Planda Neler Çalışıyor?', 'How Does It Work Under the Hood?')}</h2>
-        <p class="home-sub">${L('Karmaşık formülleri kenara bıraktık. ICTUS her hafta maç öncesi bu 5 istatistiksel adımı otomatik uygular.', 'No academic jargon. Before every matchweek, ICTUS runs these 5 statistical steps automatically.')}</p>
+        <p class="home-sub">${L('Karmaşık formülleri kenara bıraktık. ICTUS her hafta maç öncesi bu 4 istatistiksel adımı otomatik uygular.', 'No academic jargon. Before every matchweek, ICTUS runs these 4 statistical steps automatically.')}</p>
       </div>
       <div class="home-steps">
         ${steps.map((st, idx) => `
@@ -4473,8 +4412,8 @@ function renderHomePage() {
           <span class="ad-hex" style="width:36px;height:36px">${AD_HEX_SVG}</span>
           <div class="ad-lb-copy">
             <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
-            <div class="ad-lb-title">${L('Haftanın 90+ Maçı Tek Ekranda: AI Skor, Çifte Şans ve Alt / Üst', 'All 90+ Weekly Fixtures: AI Score, Double Chance & Over / Under')}</div>
-            <div class="ad-lb-sub">${L('Süper Lig, Premier Lig, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika.', 'Super Lig, EPL, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium.')}</div>
+            <div class="ad-lb-title">${L('Haftanın 100+ Maçı Tek Ekranda: AI Skor, Çifte Şans ve Alt / Üst', 'All 100+ Weekly Fixtures: AI Score, Double Chance & Over / Under')}</div>
+            <div class="ad-lb-sub">${L('Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika.', 'Super Lig, EPL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium.')}</div>
           </div>
         </div>
         <button class="ad-lb-btn" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
@@ -4523,20 +4462,20 @@ function renderHomePage() {
 function getLegalSections() {
   return isEN() ? [
     ['1. Nature of Service (Sports Analytics & Entertainment Only)', 'ICTUS Football is an independent sports data science, visualization and statistical modeling platform intended solely for entertainment, educational and informational purposes. It is NOT a bookmaker, betting exchange or gambling operator. No wagers are accepted, no payments are processed, and no links, referrals or promotions to any gambling operator are hosted.'],
-    ['2. AI Score Simulation & Statistical Model Disclaimer', 'All win probabilities, expected goals (xG), AI score simulations, 5-minute match animations and combination layouts are generated automatically by mathematical probability models (Elo, PageRank, Markov flow, Bayesian 0-0 network) based on historical data. They are strictly for entertainment and data analysis, not betting or financial advice. Football is inherently unpredictable; no output guarantees real match outcomes.'],
+    ['2. AI Score Simulation & Statistical Model Disclaimer', 'All win probabilities, expected goals (xG), AI score simulations, 5-minute match animations and 2D tactical pitch simulations are generated automatically by mathematical probability models (Elo, PageRank, Markov flow, Bayesian 0-0 network) based on historical data. They are strictly for entertainment and data analysis, not betting or financial advice. Football is inherently unpredictable; no output guarantees real match outcomes.'],
     ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is prohibited. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
     ['4. Consumer Protection & Model Transparency (Law No. 6502)', 'In accordance with consumer protection and model transparency principles, ICTUS Football makes zero misleading or guaranteed-result claims. Historical backtest figures reflect strictly past test performance and do not guarantee future match outcomes.'],
-    ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
-    ['6. General Audience & Optional Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail profile to save weekly column plans is subject to standard Google account terms and acceptance of our Privacy Policy.'],
+    ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
+    ['6. General Audience & Optional Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail profile is subject to standard Google account terms and acceptance of our Privacy Policy.'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
     ['8. Privacy, Cross-Border Cloud Infrastructure, Cookies & KVKK / GDPR', 'Public analytics require zero account and zero personal data. If you voluntarily sign in with Google (Gmail), authentication and storage use cloud providers located abroad: Supabase Inc. (AWS), Google LLC (OAuth) and Render Services Inc., protected by HTTPS/TLS and Row Level Security. City/district is completely optional. Administrators may view account records strictly for support, security and optional mode permissions. Google AdSense cookies may be opted out at myadcenter.google.com or aboutads.info. Full policy: /gizlilik-politikasi.']
   ] : [
     ['1. Hizmetin Niteliği (Yalnızca Eğlence ve Spor Veri Analizi)', 'ICTUS Football; yalnızca eğlence, bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir futbol veri bilimi platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
-    ['2. Yapay Zeka Skor Simülasyonu ve Olasılık Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), yapay zeka skor simülasyonları, 5 dakikalık maç akışları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modeller (Elo, PageRank, Markov akışı, Bayesian 0-0 ağı) tarafından yalnızca eğlence ve istatistiksel analiz amacıyla otomatik üretilir. Bahis veya finansal tavsiye değildir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
+    ['2. Yapay Zeka Skor Simülasyonu ve Olasılık Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), yapay zeka skor simülasyonları, 5 dakikalık maç akışları ve 2D taktik saha simülasyonları geçmiş verilere dayalı istatistiksel modeller (Elo, PageRank, Markov akışı, Bayesian 0-0 ağı) tarafından yalnızca eğlence ve istatistiksel analiz amacıyla otomatik üretilir. Bahis veya finansal tavsiye değildir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
     ['3. 7258 Sayılı Kanun ve 5651 Sayılı Kanun Uyumu', 'Türkiye Cumhuriyeti mevzuatına göre spor müsabakalarına dayalı bahisler yalnızca Spor Toto Teşkilat Başkanlığı tarafından yetkilendirilmiş resmi kurumlarca oynatılabilir. 7258 sayılı Kanun kapsamında yetkisiz bahis oynatmak, aracılık etmek veya reklamını/teşvikini yapmak yasaktır. ICTUS Football bu kapsama girecek hiçbir bağlantı, reklam veya yönlendirme barındırmaz.'],
     ['4. 6502 Sayılı Tüketici Kanunu ve Şeffaflık İlkeleri', 'Sitede gerçeğe aykırı, abartılı veya yanıltıcı kesin sonuç ya da kazanç vaadi yer almaz. Paylaşılan geriye dönük test (backtest) oranları yalnızca geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
-    ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
-    ['6. Genel İzleyici Kapsamı ve Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve haftalık plan kaydetmek için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları\'nın onaylanması yeterlidir.'],
+    ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
+    ['6. Genel İzleyici Kapsamı ve Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve kişisel profil oluşturmak için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları\'nın onaylanması yeterlidir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
     ['8. Gizlilik, Yurt Dışı Aktarım (KVKK m. 9), Çerezler ve AdSense', 'Genel maç analizleri üye olmadan tamamen anonim incelenebilir. İsteğe bağlı Google (Gmail) üyeliğinde ad soyad, e-posta ve profil fotoğrafınız yurt dışında yerleşik bulut sağlayıcılar (Supabase Inc., Google LLC, Render Services Inc.) üzerinde HTTPS/TLS ve RLS korumasıyla işlenir; şehir/ilçe alanı tamamen isteğe bağlıdır. Yönetici yalnızca teknik destek, güvenlik ve özel mod yetkilendirmesi için kayıtları görebilir. Google reklam çerezleri myadcenter.google.com veya aboutads.info üzerinden kapatılabilir. Tam metin: /gizlilik-politikasi.']
   ];
