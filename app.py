@@ -474,8 +474,32 @@ class RenderApp:
                 return True
         return False
 
+    def _get_adaptive_odds_schedule(self) -> tuple[int, str, str]:
+        """Europe (CET UTC+1: Germany..Western EU) to Turkey (TRT UTC+3) energy-saving schedule.
+        - Sleep (02:00-09:00 TRT / 00:00-07:00 CET): every 3 hours (10,800s)
+        - Work/Day (Weekdays 09:00-17:00 TRT, Weekends 09:00-13:00 TRT): every 1 hour (3,600s)
+        - Match Windows (Weekdays 17:00-02:00 TRT, Weekends 13:00-02:00 TRT, OR within 2h of any kickoff): every 15 min (900s)
+        """
+        now_trt = datetime.now(TRT_TZ)
+        # If any tracked match is within 2 hours of kickoff (or live -2h..+2h), always use 15-min match cadence!
+        for m in self.bundle.get("matches", []):
+            dt = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
+            if dt is None:
+                continue
+            hrs = (dt - now_trt).total_seconds() / 3600.0
+            if -2.0 <= hrs <= 2.0:
+                return 900, "match_window_15m", "Maç Penceresi (15 dk)"
+        hr = now_trt.hour
+        is_weekend = now_trt.weekday() in (5, 6)  # Sat, Sun
+        if 2 <= hr < 9:
+            return 10800, "sleep_3h", "Uyku / Gece Modu (3 saat)"
+        match_start_hr = 13 if is_weekend else 17
+        if hr >= match_start_hr or hr < 2:
+            return 900, "match_window_15m", "Maç Penceresi (15 dk)"
+        return 3600, "work_hours_1h", "İş / Gündüz Modu (1 saat)"
+
     def _start_auto_odds_thread(self):
-        """Zero-cost, zero-quota 15-min autonomous Model-First + Market-Drift updater (all 4 leagues)."""
+        """Europe-to-Turkey adaptive scheduler: 3h sleep / 1h work / 15m match window (0 TL, zero quota)."""
         def _loop():
             time.sleep(4)  # Let HTTP server bind /healthz immediately first
             while True:
@@ -483,16 +507,18 @@ class RenderApp:
                     self.trigger_auto_odds_refresh(force=False)
                 except Exception:
                     pass
-                time.sleep(900)  # 15 minutes
+                # Wake every 60s to re-evaluate time window boundaries cleanly (instant 1h -> 15m handoff!)
+                time.sleep(60)
 
         t = threading.Thread(target=_loop, daemon=True)
         t.start()
 
     def maybe_trigger_stale_refresh_async(self):
-        """Sleep-proof Render free-tier trigger: if >15 min elapsed since last refresh, refresh asynchronously."""
+        """Sleep-proof Render free-tier trigger respecting current adaptive interval (3h / 1h / 15m)."""
         if self._auto_odds_running:
             return
-        if self._auto_odds_last_ts > 0 and (time.time() - self._auto_odds_last_ts) < 900.0:
+        interval_sec, _, _ = self._get_adaptive_odds_schedule()
+        if self._auto_odds_last_ts > 0 and (time.time() - self._auto_odds_last_ts) < max(300.0, interval_sec - 45.0):
             return
         def _bg():
             try:
@@ -837,25 +863,35 @@ class RenderApp:
                     det["match"]["top_scores_str"] = dc_out["top_scores_str"]
 
     def trigger_auto_odds_refresh(self, force: bool = False) -> dict:
-        """Rate-limited (14-min cooldown) unlimited zero-cost Model-First + Market-Drift refresh."""
+        """Adaptive Europe-to-Turkey rate-limited (3h night / 1h work / 15m match) zero-cost U4b drift refresh."""
+        interval_sec, mode_key, mode_lbl = self._get_adaptive_odds_schedule()
+        interval_min = max(1, int(interval_sec // 60))
+        cooldown = max(300.0, float(interval_sec) - 45.0)
         now = time.time()
         elapsed = now - self._auto_odds_last_ts
-        if not force and self._auto_odds_last_ts > 0 and elapsed < 840.0:
+        if not force and self._auto_odds_last_ts > 0 and elapsed < cooldown:
             return {
-                "ok": True, "auto_odds_active": True, "interval_min": 15, "refreshed": False,
-                "reason": "cooldown", "next_allowed_in_sec": int(840.0 - elapsed),
+                "ok": True, "auto_odds_active": True,
+                "schedule_mode": mode_key, "schedule_label": mode_lbl, "interval_min": interval_min,
+                "refreshed": False, "reason": "cooldown",
+                "next_allowed_in_sec": int(cooldown - elapsed),
                 "updated_trt": self._auto_odds_last_trt,
             }
         if self._auto_odds_running:
-            return {"ok": True, "auto_odds_active": True, "interval_min": 15, "refreshed": False, "reason": "in_progress"}
+            return {
+                "ok": True, "auto_odds_active": True,
+                "schedule_mode": mode_key, "schedule_label": mode_lbl, "interval_min": interval_min,
+                "refreshed": False, "reason": "in_progress",
+            }
         self._auto_odds_running = True
         try:
             cnt = self._refresh_prematch_drift_unlimited()
             return {
-                "ok": True, "auto_odds_active": True, "interval_min": 15,
+                "ok": True, "auto_odds_active": True,
+                "schedule_mode": mode_key, "schedule_label": mode_lbl, "interval_min": interval_min,
                 "source": "unlimited_open_vs_current_drift",
-                "model_weight": 0.60, "refreshed": cnt > 0,
-                "updated_matches": cnt, "updated_trt": self._auto_odds_last_trt,
+                "refreshed": cnt > 0, "updated_matches": cnt,
+                "updated_trt": self._auto_odds_last_trt,
                 "status": self._auto_odds_last_status,
             }
         finally:
@@ -1298,17 +1334,33 @@ class RenderApp:
         with self._live_lock:
             return self._live_cache_raw, self._live_cache_gz
 
+    def _compute_live_cache_ttl(self, cache: dict | None, now: float, force: bool) -> float:
+        """Self-pausing live score TTL: 15s when live, sleeps until 90s before first kickoff when no live matches!"""
+        if force:
+            return 5.0
+        if not cache:
+            return 0.0
+        if int(cache.get("live_count") or 0) > 0:
+            return 15.0
+        nxt_ts = float(cache.get("next_kickoff_ts") or 0.0)
+        if nxt_ts > 0:
+            secs_to_ko = nxt_ts - now
+            if secs_to_ko <= 120.0:
+                return 20.0
+            return min(1800.0, max(60.0, secs_to_ko - 90.0))
+        return 1800.0  # Passive 30-min cache when zero live and zero upcoming matches today
+
     def get_live_matches(self, force: bool = False) -> dict:
         now = time.time()
-        ttl = 3.0 if force else 8.0
         with self._live_lock:
+            ttl = self._compute_live_cache_ttl(self._live_cache, now, force)
             if self._live_cache is not None and (now - self._live_cache_ts) < ttl:
                 return self._live_cache
 
         with self._live_fetch_lock:
-            # Single-flight recheck: if another thread just refreshed while we waited, reuse it!
             now = time.time()
             with self._live_lock:
+                ttl = self._compute_live_cache_ttl(self._live_cache, now, force)
                 if self._live_cache is not None and (now - self._live_cache_ts) < ttl:
                     return self._live_cache
             return self._fetch_and_cache_live_matches()
@@ -1714,15 +1766,51 @@ class RenderApp:
         order_map = {"in": 0, "pre": 1, "post": 2}
         cards.sort(key=lambda c: (order_map.get(c["state"], 3), 0 if c["is_tracked"] else 1, c["sportoto_no"] or 99, -c["kickoff_ts"] if c["state"] == "post" else c["kickoff_ts"]))
         live_cnt = sum(1 for c in cards if c["state"] == "in")
-        pre_times = [c["kickoff_hhmm"] for c in cards if c["state"] == "pre" and c["kickoff_hhmm"]]
-        next_ko = min(pre_times) if pre_times else None
+        pre_cards = [c for c in cards if c["state"] == "pre" and float(c.get("kickoff_ts") or 0) > (now - 300.0)]
+        pre_cards.sort(key=lambda c: float(c.get("kickoff_ts") or 0))
+        next_ko = pre_cards[0]["kickoff_hhmm"] if pre_cards else None
+        next_ko_ts = float(pre_cards[0]["kickoff_ts"]) if pre_cards else 0.0
+        next_ko_match = f"{pre_cards[0]['home']} - {pre_cards[0]['away']}" if pre_cards else ""
+        if next_ko_ts <= 0:
+            # Fallback: earliest upcoming match across all 9 leagues in bundle
+            fut_dts = []
+            for bm in self.bundle.get("matches", []):
+                bdt = self._to_trt_dt(str(bm.get("kickoff_utc") or ""))
+                if bdt and bdt.timestamp() > now:
+                    fut_dts.append((bdt.timestamp(), bdt, bm))
+            if fut_dts:
+                fut_dts.sort(key=lambda x: x[0])
+                next_ko_ts = fut_dts[0][0]
+                bdt0 = fut_dts[0][1]
+                mo_tr = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"][bdt0.month - 1]
+                next_ko = f"{bdt0.day} {mo_tr} {bdt0.strftime('%H:%M')}"
+                next_ko_match = f"{fut_dts[0][2]['home']} - {fut_dts[0][2]['away']}"
+
+        if live_cnt > 0:
+            live_mode = "active_live"
+            next_wakeup_sec = 25
+        elif next_ko_ts > now:
+            live_mode = "standby_until_kickoff"
+            next_wakeup_sec = max(25, int(next_ko_ts - now - 60.0))
+        else:
+            live_mode = "passive_no_matches"
+            next_wakeup_sec = 1800
+
+        sched_sec, sched_mode, sched_lbl = self._get_adaptive_odds_schedule()
         payload = {
             "date_trt": now_trt.strftime("%d.%m.%Y"),
             "updated_trt": now_trt.strftime("%H:%M:%S"),
             "source_ok": fetch_ok,
             "live_count": live_cnt,
+            "live_engine_mode": live_mode,
             "next_kickoff_hhmm": next_ko,
-            "auto_odds_active": bool(os.environ.get("THE_ODDS_API_KEY", "").strip()),
+            "next_kickoff_ts": next_ko_ts,
+            "next_kickoff_match": next_ko_match,
+            "next_wakeup_sec": next_wakeup_sec,
+            "auto_odds_active": True,
+            "odds_schedule_mode": sched_mode,
+            "odds_schedule_label": sched_lbl,
+            "odds_interval_min": int(sched_sec // 60),
             "auto_odds_last_trt": self._auto_odds_last_trt,
             "results_map": dict(self._tracked_results),
             "matches": cards,

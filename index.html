@@ -5751,17 +5751,14 @@ async function deleteSavedPlan(planId) {
 function enterPlansView() {
   renderPlansView();
   refreshPlansLive(false);
-  stopPlansPolling();
-  PLANS_POLL_TIMER = setInterval(() => {
-    if (CURRENT_VIEW === 'plans' && !document.hidden) refreshPlansLive(false);
-  }, 10000);
 }
 
 function stopPlansPolling() {
-  if (PLANS_POLL_TIMER) { clearInterval(PLANS_POLL_TIMER); PLANS_POLL_TIMER = null; }
+  if (PLANS_POLL_TIMER) { clearTimeout(PLANS_POLL_TIMER); PLANS_POLL_TIMER = null; }
 }
 
 async function refreshPlansLive(force = false) {
+  stopPlansPolling();
   try {
     const lr = await fetch('/api/live_matches' + (force ? '?force=1' : '')).then(r => r.json());
     if (lr && lr.results_map) {
@@ -5769,6 +5766,15 @@ async function refreshPlansLive(force = false) {
       PLANS_LAST_REFRESH = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       renderMatchList();
       if (CURRENT_VIEW === 'plans') renderPlansView();
+    }
+    // Self-pausing tracker timer: 15s ONLY when matches are live, passive sleep until kickoff otherwise!
+    if (CURRENT_VIEW === 'plans' && lr) {
+      const waitMs = (lr.live_count || 0) > 0
+        ? 15000
+        : Math.min(1800000, Math.max(30000, (Number(lr.next_wakeup_sec) || 900) * 1000));
+      PLANS_POLL_TIMER = setTimeout(() => {
+        if (CURRENT_VIEW === 'plans' && !document.hidden) refreshPlansLive(false);
+      }, waitMs);
     }
   } catch (_) {}
 }
@@ -9562,8 +9568,11 @@ function enterLiveView() {
   fetchLiveMatches(false);
 }
 
+let LIVE_WAKEUP_TIMER = null;
+
 function stopLivePolling() {
   if (LIVE_TICK_TIMER) { clearInterval(LIVE_TICK_TIMER); LIVE_TICK_TIMER = null; }
+  if (LIVE_WAKEUP_TIMER) { clearTimeout(LIVE_WAKEUP_TIMER); LIVE_WAKEUP_TIMER = null; }
 }
 
 function syncLivePollingPolicy() {
@@ -9582,6 +9591,14 @@ function syncLivePollingPolicy() {
       }
       updateLiveHeaderClock();
     }, 1000);
+  } else if (LIVE_DATA.next_kickoff_ts && Number(LIVE_DATA.next_kickoff_ts) > 0) {
+    // Self-pausing passive standby: stays completely OFF until 60s before first kickoff!
+    const msToKo = Math.max(0, (Number(LIVE_DATA.next_kickoff_ts) * 1000) - Date.now() - 60000);
+    // Cap each hop at 30 min so browser timers stay accurate across sleep/wake
+    const waitMs = Math.min(1800000, Math.max(25000, msToKo));
+    LIVE_WAKEUP_TIMER = setTimeout(() => {
+      if (CURRENT_VIEW === 'live' && !document.hidden) fetchLiveMatches(false);
+    }, waitMs);
   }
   updateLiveHeaderClock();
 }
@@ -9597,14 +9614,14 @@ function updateLiveHeaderClock() {
     if (lc > 0) {
       txtEl.innerHTML = `<span class="live-dot"></span>${L(`${lc} Canlı Maç · Otomatik ${LIVE_POLL_SECS} sn`, `${lc} Live Match(es) · Auto ${LIVE_POLL_SECS}s`)}`;
     } else if (LIVE_DATA.next_kickoff_hhmm) {
-      txtEl.textContent = L(`Şu an canlı maç yok · İlk başlama ${LIVE_DATA.next_kickoff_hhmm}`, `No live matches yet · First kickoff ${LIVE_DATA.next_kickoff_hhmm}`);
+      txtEl.textContent = L(`Canlı Motor Pasif · İlk maç ${LIVE_DATA.next_kickoff_hhmm} (otomatik açılır)`, `Live Engine Standby · First kickoff ${LIVE_DATA.next_kickoff_hhmm} (auto-wake)`);
     } else {
-      txtEl.textContent = L('Bugünkü maçlar tamamlandı', "Today's matches finished");
+      txtEl.textContent = L('Canlı Motor Pasif · Aktif maç yok', 'Live Engine Standby · No active matches');
     }
   }
   metaEl.textContent = lc > 0
     ? L(`Son veri: ${LIVE_DATA.updated_trt} · Yenileme: ${LIVE_COUNTDOWN} sn`, `Synced: ${LIVE_DATA.updated_trt} · Next: ${LIVE_COUNTDOWN}s`)
-    : L(`${LIVE_DATA.date_trt || ''} · Son kontrol: ${LIVE_DATA.updated_trt} (canlı başlayınca ${LIVE_POLL_SECS} sn aktif olur)`, `${LIVE_DATA.date_trt || ''} · Checked: ${LIVE_DATA.updated_trt} (${LIVE_POLL_SECS}s activates at kickoff)`);
+    : L(`${LIVE_DATA.date_trt || ''} · Pasif bekleme modu · Son kontrol: ${LIVE_DATA.updated_trt}`, `${LIVE_DATA.date_trt || ''} · Passive standby · Checked: ${LIVE_DATA.updated_trt}`);
 }
 
 function triggerGoalBanner(m) {
