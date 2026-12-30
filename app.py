@@ -1434,6 +1434,10 @@ class RenderApp:
 
     def get_auth_config(self) -> dict:
         sb_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+        # Auto-normalize if user pasted Supabase Dashboard URL instead of Project API URL
+        m_dash = re.search(r"supabase\.com/dashboard/project/([a-z0-9]+)", sb_url, flags=re.IGNORECASE)
+        if m_dash:
+            sb_url = f"https://{m_dash.group(1)}.supabase.co"
         sb_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
         wlbl = str(self.bundle.get("week_label") or "Hafta 25")
         st_matches = [m for m in self.bundle.get("matches", []) if m.get("is_sportoto")]
