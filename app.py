@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
-from auto_update_leagues import _build_next_sportoto_week, _is_sportoto_week_finished
+from auto_update_leagues import _is_sportoto_week_finished, _rollover_sportoto_with_gemini_or_pending
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -419,6 +419,7 @@ class RenderApp:
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
         self._auto_odds_last_status: str = "ready_15m_unlimited"
+        self._st_gemini_last_try_ts: float = 0.0
         self._orig_v6_baselines: dict[str, dict] = {
             m["id"]: {
                 "P": (float(m.get("P1") or 33.3), float(m.get("PX") or 33.3), float(m.get("P2") or 33.4)),
@@ -516,23 +517,32 @@ class RenderApp:
             return 900, "match_window_15m", "Maç Penceresi (15 dk)"
         return 3600, "work_hours_1h", "İş / Gündüz Modu (1 saat)"
 
-    def _maybe_rollover_sportoto_week(self, rebuild_cache: bool = True, now_override: datetime | None = None) -> bool:
-        """The exact moment all 15 matches of the current Spor Toto week finish (+2h20m), auto-roll to Week N+1!"""
+    def _maybe_rollover_sportoto_week(self, rebuild_cache: bool = True, now_override: datetime | None = None) -> str:
+        """Runs ONLY >= 1 hour after the last match of the current Spor Toto week finishes (last KO + 4h).
+        Queries Gemini API (Google Search Grounding) for the official 15-match bulletin; if not yet published,
+        enters clean 'pending_bulletin' ('Çok yakında yüklenecek') state and retries at most once every 2 hours.
+        """
         now_trt = now_override or datetime.now(TRT_TZ)
         if not _is_sportoto_week_finished(self.bundle, now_trt):
-            return False
+            return "still_active"
+        st_cur = (self.bundle.get("overview") or {}).get("sportoto") or {}
+        now_ts = time.time()
+        # Rate-limit Gemini re-checks while pending_bulletin to once every 2 hours (7,200s)
+        if st_cur.get("status") == "pending_bulletin" and self._st_gemini_last_try_ts > 0 and (now_ts - self._st_gemini_last_try_ts) < 7200.0:
+            return "pending_cooldown"
         with self._odds_lock:
             if not _is_sportoto_week_finished(self.bundle, now_trt):
-                return False
-            rolled = _build_next_sportoto_week(
+                return "still_active"
+            self._st_gemini_last_try_ts = time.time()
+            res = _rollover_sportoto_with_gemini_or_pending(
                 self.bundle,
                 self.bundle.get("matches", []),
                 self.bundle.get("match_details", {}),
                 now_trt,
             )
-            if rolled and rebuild_cache:
+            if res in ("loaded_official", "pending_bulletin") and rebuild_cache:
                 self._rebuild_http_caches()
-            return rolled
+            return res
 
     def _start_auto_odds_thread(self):
         """Europe-to-Turkey adaptive scheduler: 3h sleep / 1h work / 15m match window + instant Spor Toto rollover."""
@@ -2048,6 +2058,12 @@ class RenderApp:
         max_cols = int(body.get("max_cols", 243))
         mode = str(body.get("mode", "hybrid"))
         matches = self.bundle["overview"]["sportoto"].get("matches", [])
+        if not matches:
+            return {
+                "ok": False, "pending_bulletin": True,
+                "columns": 0, "cost_tl": 0, "n_tek": 0, "n_cifte": 0, "n_kapali": 0, "marks": [],
+                "message": str(self.bundle["overview"]["sportoto"].get("message_tr") or "Yeni haftanın resmi Spor Toto bülteni çok yakında yüklenecek."),
+            }
         p_v6 = np.array([[m["P1"], m["PX"], m["P2"]] for m in matches], dtype=float) / 100.0
         p_mkt = np.array([[m["Mkt1"], m["MktX"], m["Mkt2"]] for m in matches], dtype=float) / 100.0
         p_hyb = np.array([[m["Hyb1"], m["HybX"], m["Hyb2"]] for m in matches], dtype=float) / 100.0

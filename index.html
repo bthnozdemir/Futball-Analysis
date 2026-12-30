@@ -1499,6 +1499,23 @@
   #view-sportoto.mode-wizard .toto-panel { display: none; }
   #view-sportoto.mode-wizard #planner-ad-slot { display: none; }
   #view-sportoto.mode-studio .toto-wizard { display: none; }
+  #view-sportoto.mode-pending .toto-wizard,
+  #view-sportoto.mode-pending .toto-panel { display: none; }
+  #view-sportoto:not(.mode-pending) #toto-pending-box { display: none; }
+  .toto-pending-card {
+    max-width: 660px; margin: 36px auto; padding: 36px 28px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .toto-pending-ico {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: var(--home-tint); color: var(--home); border: 1px solid rgba(29,78,216,0.22);
+    display: grid; place-items: center;
+  }
+  .toto-pending-ico .ms { font-size: 28px; }
+  .toto-pending-card h2 { font-size: 22px; font-weight: 700; color: var(--ink); }
+  .toto-pending-card p { font-size: 14px; color: var(--muted); max-width: 480px; line-height: 1.55; }
+  .toto-pending-acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
 
   .toto-wizard {
     max-width: 700px; margin: 12px auto 24px;
@@ -3307,6 +3324,17 @@
 
   <!-- ==================== VIEW 2: SPOR TOTO COUPON STUDIO (WIZARD -> MORPH -> PLANNER) ==================== -->
   <section id="view-sportoto" class="view mode-wizard">
+
+    <!-- OFFICIAL BULLETIN PENDING CARD (ZERO FAKE MATCHES!) -->
+    <div id="toto-pending-box" class="toto-pending-card">
+      <div class="toto-pending-ico"><span class="ms">schedule</span></div>
+      <h2 id="toto-pending-title">Yeni Haftanın Resmi Bülteni Çok Yakında Yüklenecek</h2>
+      <p id="toto-pending-desc">Önceki haftanın tüm karşılaşmaları tamamlandı. Resmi 15 maçlık yeni hafta programı açıklandığında sistem otomatik olarak doğrulayıp 5 blok kolon planlayıcıyı devreye alacaktır.</p>
+      <div class="toto-pending-acts">
+        <button type="button" class="btn btn-primary" onclick="openWeeklyMatches()"><span class="ms">event_note</span> Haftanın Maçlarına Git</button>
+        <button type="button" class="btn btn-secondary" onclick="switchView('plans')"><span class="ms">bookmark</span> Kayıtlı Planlarım</button>
+      </div>
+    </div>
 
     <!-- GUIDED SETUP WIZARD (BIG STACKED CHOICES -> SMOOTH MORPH INTO WORKSPACE) -->
     <div id="toto-wizard" class="toto-wizard">
@@ -6750,6 +6778,18 @@ function renderMatchList() {
   document.getElementById('match-cnt').textContent = `${list.length} ${L('maç', 'matches')}`;
   const activeId = CURRENT_DETAIL ? CURRENT_DETAIL.match.id : (list[0] ? list[0].id : null);
 
+  if (!list.length && !qNorm && CURRENT_FILTER === 'sportoto') {
+    const stWk = (OV && OV.sportoto && OV.sportoto.week) ? OV.sportoto.week : '';
+    document.getElementById('match-list').innerHTML = `
+      <div class="live-rail-empty" style="padding:44px 18px;gap:12px">
+        <span class="ms" style="font-size:32px;color:var(--home)">schedule</span>
+        <strong style="font-size:15px;color:var(--ink)">${L(`Hafta ${stWk} Resmi Spor Toto Bülteni Çok Yakında Yüklenecek`, `Week ${stWk} Official 15-Match Bulletin Coming Very Soon`)}</strong>
+        <span style="max-width:420px;line-height:1.5">${L('Önceki hafta tamamlandı. Yeni resmi 15 maç açıklandığında burada otomatik olarak listelenecektir; bu sırada 9 ligin tüm maçlarını Tümü sekmesinden inceleyebilirsiniz.', 'Previous week completed. Official fixtures will appear here once published; meanwhile explore all 9 leagues in the All tab.')}</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="filterMatches('all', document.querySelector('#panel-matches .rail-filter .seg-btn'))">${L('Tüm 9 Ligi Göster', 'Show All 9 Leagues')}</button>
+      </div>`;
+    return;
+  }
+
   if (!list.length && qNorm) {
     document.getElementById('match-list').innerHTML = `
       <div class="live-rail-empty" style="padding:36px 16px">
@@ -9052,8 +9092,21 @@ function copyFromPrevCol(c) {
 }
 
 async function runTotoOpt() {
-  const raw = (OV.sportoto && OV.sportoto.matches) ? OV.sportoto.matches : [];
-  if (!raw.length) return;
+  const stObj = (OV && OV.sportoto) ? OV.sportoto : {};
+  const raw = stObj.matches || [];
+  const vs = document.getElementById('view-sportoto');
+  if (stObj.status === 'pending_bulletin' || !raw.length) {
+    TOTO_ROWS = [];
+    if (vs) {
+      vs.classList.add('mode-pending');
+      vs.classList.remove('mode-wizard', 'mode-studio');
+    }
+    const wk = stObj.week ? `Hafta ${stObj.week} ` : 'Yeni Haftanın ';
+    const pt = document.getElementById('toto-pending-title');
+    if (pt) pt.textContent = L(`${wk}Resmi Spor Toto Bülteni Çok Yakında Yüklenecek`, `Week ${stObj.week || ''} Official Bulletin Coming Very Soon`);
+    return;
+  }
+  if (vs) vs.classList.remove('mode-pending');
   TOTO_ROWS = raw.map(m => {
     const hyb = [m.Hyb1, m.HybX, m.Hyb2], mkt = [m.Mkt1, m.MktX, m.Mkt2], q = m.toto_q || [33, 33, 34];
     const ord = [0, 1, 2].sort((a, b) => hyb[b] - hyb[a]);
