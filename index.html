@@ -4743,7 +4743,12 @@ function switchView(name, opts = {}) {
   updateViewTitle(valid);
 
   if (valid !== 'sportoto' && typeof TOUR_ACTIVE !== 'undefined' && TOUR_ACTIVE) endTotoTour(false);
-  if (valid === 'sportoto' && typeof refreshAuthConfigState === 'function') refreshAuthConfigState();
+  if (valid === 'sportoto') {
+    if (typeof refreshAuthConfigState === 'function') refreshAuthConfigState();
+    if (HAS_SPECIAL_ACCESS && (!OV || !OV.sportoto || !Array.isArray(OV.sportoto.matches) || !OV.sportoto.matches.length) && typeof syncSpecialAccess === 'function') {
+      syncSpecialAccess();
+    }
+  }
   if (valid === 'live') enterLiveView();
   else stopLivePolling();
   if (valid === 'plans') enterPlansView();
@@ -5293,6 +5298,9 @@ let ADMIN_SPECIAL_EMAILS = new Set();
 let ADMIN_SPECIAL_ENV_SYNC = '';
 let ADMIN_PERM_BUSY_EMAIL = '';
 let HAS_SPECIAL_ACCESS = false;
+let SPECIAL_BUNDLE = null;
+let ADMIN_PURGE_BUSY = false;
+let ADMIN_PURGE_RLS_HINT = false;
 let ADMIN_TAB = 'plans';
 let ADMIN_SEARCH = '';
 let ADMIN_INSPECT_PLAN_ID = null;
@@ -5320,16 +5328,31 @@ function setSpecialAccessState(allowed) {
   renderProfileHeader();
 }
 
+function applySpecialBundleToState() {
+  if (!SPECIAL_BUNDLE || !SPECIAL_BUNDLE.ok) return false;
+  if (!OV) OV = {};
+  OV.sportoto = SPECIAL_BUNDLE.sportoto || { status: 'pending_bulletin', matches: [] };
+  const flags = SPECIAL_BUNDLE.flags || {};
+  if (Array.isArray(MATCHES) && MATCHES.length) {
+    MATCHES.forEach(m => {
+      const fl = flags[m.id];
+      if (fl) {
+        m.is_sportoto = true;
+        m.sportoto_no = fl.sportoto_no;
+        m.toto_q = fl.toto_q;
+        m.pq_fav = fl.pq_fav;
+      } else {
+        m.is_sportoto = false;
+        m.sportoto_no = null;
+      }
+    });
+  }
+  return true;
+}
+
 async function syncSpecialAccess() {
-  if (!CURRENT_USER) {
-    setSpecialAccessState(false);
-    return false;
-  }
-  if (isAdminUser()) {
-    setSpecialAccessState(true);
-    return true;
-  }
-  if (CURRENT_USER.isDemo || !SB_CLIENT) {
+  if (!CURRENT_USER || CURRENT_USER.isDemo || !SB_CLIENT) {
+    SPECIAL_BUNDLE = null;
     setSpecialAccessState(false);
     return false;
   }
@@ -5337,40 +5360,38 @@ async function syncSpecialAccess() {
     const { data } = await SB_CLIENT.auth.getSession();
     const tok = data && data.session ? (data.session.access_token || '') : '';
     if (!tok) {
+      SPECIAL_BUNDLE = null;
       setSpecialAccessState(false);
       return false;
     }
-    const resp = await fetch('/api/my_access', { headers: { 'Authorization': 'Bearer ' + tok } });
-    const res = await resp.json();
-    const ok = Boolean(res && res.allowed);
+    let ok = isAdminUser();
+    if (!ok) {
+      const resp = await fetch('/api/my_access', { headers: { 'Authorization': 'Bearer ' + tok } });
+      const res = await resp.json();
+      ok = Boolean(res && res.allowed);
+    }
     if (ok) {
       try {
         const spResp = await fetch('/api/special_bundle', { headers: { 'Authorization': 'Bearer ' + tok } });
         if (spResp.ok) {
           const spData = await spResp.json();
           if (spData && spData.ok) {
-            if (!OV) OV = {};
-            OV.sportoto = spData.sportoto || { status: 'pending_bulletin', matches: [] };
-            const flags = spData.flags || {};
-            MATCHES.forEach(m => {
-              const fl = flags[m.id];
-              if (fl) {
-                m.is_sportoto = true;
-                m.sportoto_no = fl.sportoto_no;
-                m.toto_q = fl.toto_q;
-                m.pq_fav = fl.pq_fav;
-              } else {
-                m.is_sportoto = false;
-                m.sportoto_no = null;
-              }
-            });
+            SPECIAL_BUNDLE = spData;
+            applySpecialBundleToState();
           }
         }
       } catch (_) {}
+      setSpecialAccessState(true);
+      if (OV && OV.sportoto && Array.isArray(OV.sportoto.matches) && OV.sportoto.matches.length) {
+        runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+      }
+      return true;
     }
-    setSpecialAccessState(ok);
-    return ok;
+    SPECIAL_BUNDLE = null;
+    setSpecialAccessState(false);
+    return false;
   } catch (_) {
+    SPECIAL_BUNDLE = null;
     setSpecialAccessState(false);
     return false;
   }
@@ -5726,6 +5747,7 @@ async function signOutUser() {
   ACTIVE_PLAN_ID = null;
   GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
   ONB_CITY = ''; ONB_DISTRICT = '';
+  SPECIAL_BUNDLE = null;
   setSpecialAccessState(false);
   hideLegalGate();
   updateSavePlanButtons();
@@ -5733,8 +5755,8 @@ async function signOutUser() {
 }
 
 function hasCurrentWeekPlan() {
-  const wk = AUTH_CFG.week_key || 'week_25';
-  return SAVED_PLANS.find(p => p.week_key === wk) || null;
+  const wk = (AUTH_CFG && AUTH_CFG.week_key) ? AUTH_CFG.week_key : '';
+  return wk ? (SAVED_PLANS.find(p => p.week_key === wk) || null) : null;
 }
 
 function renderProfileHeader() {
@@ -5804,7 +5826,8 @@ document.addEventListener('click', e => {
 });
 
 async function loadSavedPlans() {
-  if (!CURRENT_USER) { SAVED_PLANS = []; updateSavePlanButtons(); return; }
+  if (!CURRENT_USER) { SAVED_PLANS = []; ACTIVE_PLAN_ID = null; updateSavePlanButtons(); return; }
+  const curWk = String((AUTH_CFG && AUTH_CFG.week_key) || '').trim();
   if (SB_CLIENT && !CURRENT_USER.isDemo) {
     try {
       const { data, error } = await SB_CLIENT
@@ -5812,14 +5835,28 @@ async function loadSavedPlans() {
         .select('*')
         .eq('user_id', CURRENT_USER.id)
         .order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) SAVED_PLANS = data;
+      if (!error && Array.isArray(data)) {
+        const oldRows = curWk ? data.filter(p => p.week_key && p.week_key !== curWk) : [];
+        if (oldRows.length) {
+          try {
+            await SB_CLIENT.from('saved_plans').delete().eq('user_id', CURRENT_USER.id).neq('week_key', curWk);
+          } catch (_) {}
+        }
+        SAVED_PLANS = curWk ? data.filter(p => p.week_key === curWk) : data;
+      }
     } catch (_) {}
   } else {
     try {
-      SAVED_PLANS = JSON.parse(localStorage.getItem('ictus_demo_plans') || '[]');
+      const loc = JSON.parse(localStorage.getItem('ictus_demo_plans') || '[]');
+      SAVED_PLANS = curWk ? loc.filter(p => p.week_key === curWk) : loc;
+      if (curWk && loc.length !== SAVED_PLANS.length) {
+        try { localStorage.setItem('ictus_demo_plans', JSON.stringify(SAVED_PLANS)); } catch (_) {}
+      }
     } catch (_) { SAVED_PLANS = []; }
   }
-  if (!ACTIVE_PLAN_ID && SAVED_PLANS.length) ACTIVE_PLAN_ID = SAVED_PLANS[0].id;
+  if (!SAVED_PLANS.some(p => p.id === ACTIVE_PLAN_ID)) {
+    ACTIVE_PLAN_ID = SAVED_PLANS.length ? SAVED_PLANS[0].id : null;
+  }
   renderProfileHeader();
   updateSavePlanButtons();
   if (CURRENT_VIEW === 'plans') renderPlansView();
@@ -5857,7 +5894,20 @@ async function loadAdminData() {
         tok ? fetch('/api/admin/special_access', { headers: { 'Authorization': 'Bearer ' + tok } }).then(r => r.json()).catch(() => null) : Promise.resolve(null),
       ]);
       if (!pRes.error && Array.isArray(pRes.data)) ADMIN_PROFILES = pRes.data;
-      if (!plRes.error && Array.isArray(plRes.data)) ADMIN_PLANS = plRes.data;
+      if (!plRes.error && Array.isArray(plRes.data)) {
+        const curWk = String((AUTH_CFG && AUTH_CFG.week_key) || '').trim();
+        const ownOld = curWk ? plRes.data.filter(p => p.user_id === CURRENT_USER.id && p.week_key && p.week_key !== curWk) : [];
+        if (ownOld.length) {
+          try {
+            await SB_CLIENT.from('saved_plans').delete().eq('user_id', CURRENT_USER.id).neq('week_key', curWk);
+            ADMIN_PLANS = plRes.data.filter(p => !(p.user_id === CURRENT_USER.id && p.week_key && p.week_key !== curWk));
+          } catch (_) {
+            ADMIN_PLANS = plRes.data;
+          }
+        } else {
+          ADMIN_PLANS = plRes.data;
+        }
+      }
       if (spRes && spRes.ok && Array.isArray(spRes.emails)) {
         ADMIN_SPECIAL_EMAILS = new Set(spRes.emails.map(e => String(e).toLowerCase()));
         ADMIN_SPECIAL_ENV_SYNC = String(spRes.env_sync || '');
@@ -5909,6 +5959,48 @@ function copySpecialAccessEnv() {
     navigator.clipboard.writeText(txt).then(() => {
       showSimpleToast('Render env değeri kopyalandı ✓');
     }).catch(() => {});
+  }
+}
+
+function getAdminRlsPurgeSql(wkKey) {
+  const safeWk = String(wkKey || '').replace(/'/g, "''");
+  return `CREATE POLICY "admin_delete_all_plans" ON public.saved_plans FOR DELETE USING ((auth.jwt() ->> 'email') = '${ADMIN_EMAIL}');\nDELETE FROM public.saved_plans WHERE week_key <> '${safeWk}';`;
+}
+
+function copyAdminRlsSql() {
+  const txt = getAdminRlsPurgeSql((AUTH_CFG && AUTH_CFG.week_key) || '');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      showSimpleToast('SQL kodu kopyalandı ✓ Supabase SQL Editor içine yapıştırıp çalıştırabilirsin.');
+    }).catch(() => {});
+  }
+}
+
+async function purgeOldWeekPlans() {
+  if (!isAdminUser() || ADMIN_PURGE_BUSY) return;
+  const wkKey = String((AUTH_CFG && AUTH_CFG.week_key) || '').trim();
+  if (!wkKey) { showSimpleToast('Aktif hafta anahtarı bulunamadı'); return; }
+  if (!SB_CLIENT || CURRENT_USER.isDemo) { showSimpleToast('Supabase bağlantısı aktif değil'); return; }
+  if (!window.confirm(`Aktif hafta (${wkKey}) dışındaki tüm geçmiş hafta kullanıcı planları veritabanından kalıcı olarak silinecek. Onaylıyor musun?`)) return;
+  ADMIN_PURGE_BUSY = true;
+  renderAdminView(false);
+  try {
+    await SB_CLIENT.from('saved_plans').delete().neq('week_key', wkKey).select('id');
+    await loadAdminData();
+    const remain = ADMIN_PLANS.filter(p => p.week_key && p.week_key !== wkKey);
+    if (!remain.length) {
+      ADMIN_PURGE_RLS_HINT = false;
+      showSimpleToast('Geçmiş haftaların tüm planları veritabanından temizlendi ✓');
+    } else {
+      ADMIN_PURGE_RLS_HINT = true;
+      showSimpleToast(`Kendi eski kayıtların silindi; kalan ${remain.length} üye kaydı için aşağıdaki SQL iznini Supabase'te 1 kez çalıştır.`);
+    }
+  } catch (e) {
+    ADMIN_PURGE_RLS_HINT = true;
+    showSimpleToast('Silme sırasında RLS kısıtı oluştu; aşağıdaki SQL kodunu kullan.');
+  } finally {
+    ADMIN_PURGE_BUSY = false;
+    renderAdminView(false);
   }
 }
 
@@ -6011,11 +6103,12 @@ function renderAdminView(loading = false) {
   const roster = allUids.map(uid => {
     const pr = profByUid.get(uid) || { user_id: uid, full_name: 'Üye', email: uid.slice(0, 8), city: '', district: '' };
     const uPlans = plansByUid.get(uid) || [];
-    const curPlan = uPlans.find(p => p.week_key === wkKey) || uPlans[0] || null;
+    const curPlan = uPlans.find(p => !wkKey || p.week_key === wkKey) || null;
     return { uid, pr, uPlans, curPlan };
   });
 
-  const thisWeekPlans = ADMIN_PLANS.filter(p => p.week_key === wkKey);
+  const thisWeekPlans = wkKey ? ADMIN_PLANS.filter(p => p.week_key === wkKey) : ADMIN_PLANS.slice();
+  const oldWeekPlans = wkKey ? ADMIN_PLANS.filter(p => p.week_key && p.week_key !== wkKey) : [];
   const cityCounts = {};
   ADMIN_PROFILES.forEach(p => { if (p.city) cityCounts[p.city] = (cityCounts[p.city] || 0) + 1; });
   const topCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${escHtml(x[0])} (${x[1]})`).join(', ') || '-';
@@ -6149,7 +6242,7 @@ function renderAdminView(loading = false) {
     <div class="plans-kpis">
       <div class="pkpi home"><span>Toplam Üye</span><b>${roster.length}</b><small>KVKK &amp; Koşullar onaylı</small></div>
       <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>Durum: ${saveLockedNow ? 'Kilitli' : 'Kayıt Açık'}</small></div>
-      <div class="pkpi"><span>Toplam Kayıtlı Plan</span><b>${ADMIN_PLANS.length}</b><small>Kişi başı haftada 1 hak</small></div>
+      <div class="pkpi"><span>Aktif Hafta Planı</span><b>${thisWeekPlans.length}</b><small>${escHtml(wkKey || 'aktif hafta')} · Kişi başı 1 hak</small></div>
       <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
     </div>
 
@@ -6157,6 +6250,24 @@ function renderAdminView(loading = false) {
       <span><strong>Özel Mod (15'li Planlayıcı) İzinli Arkadaşlar:</strong> ${ADMIN_SPECIAL_EMAILS.size} kişi · Genel ziyaretçilere tamamen gizlidir, yalnızca Admin ve aşağıdan izin verdiğin üyeler görür.</span>
       ${ADMIN_SPECIAL_ENV_SYNC ? `<button type="button" class="btn btn-secondary btn-sm" onclick="copySpecialAccessEnv()"><span class="ms" style="font-size:15px">content_copy</span> Render Env Kopyala</button>` : ''}
     </div>
+
+    ${oldWeekPlans.length > 0 ? `
+    <div class="adm-env-sync" style="background:rgba(194,65,12,0.06);border-color:rgba(194,65,12,0.28);flex-direction:column;align-items:stretch;gap:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span style="color:var(--ink)"><strong>Eski Hafta Temizliği:</strong> Geçmiş haftalara ait <b>${oldWeekPlans.length}</b> eski plan kaydı veritabanında duruyor (aktif hafta: <code>${escHtml(wkKey)}</code>).</span>
+        <button type="button" class="btn btn-secondary btn-sm" style="border-color:var(--bad);color:var(--bad)" ${ADMIN_PURGE_BUSY ? 'disabled' : ''} onclick="purgeOldWeekPlans()">
+          <span class="ms" style="font-size:15px">delete_sweep</span> ${ADMIN_PURGE_BUSY ? 'Siliniyor...' : "Geçmiş Haftaları DB'den Sil"}
+        </button>
+      </div>
+      ${ADMIN_PURGE_RLS_HINT ? `
+        <div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px dashed rgba(194,65,12,0.3)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span class="rsec-sub" style="color:var(--ink)">Supabase RLS diğer üyelerin satırlarını silmek için 1 kez yönetici politikası istiyor. Aşağıdaki SQL'i kopyalayıp Supabase SQL Editor'de çalıştır:</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyAdminRlsSql()"><span class="ms" style="font-size:15px">content_copy</span> SQL Kopyala</button>
+          </div>
+          <pre style="margin:0;padding:8px 10px;border-radius:6px;background:var(--ink);color:#F8FAFC;font-size:11px;overflow-x:auto;white-space:pre-wrap;word-break:break-all">${escHtml(getAdminRlsPurgeSql(wkKey))}</pre>
+        </div>` : ''}
+    </div>` : ''}
 
     <div class="adm-bar">
       <div style="font-size:14px;font-weight:700;color:var(--ink)">Tüm Üyeler ve Kayıtlı Planları (${filteredRoster.length})</div>
@@ -6468,8 +6579,8 @@ async function saveCurrentWeeklyPlan() {
     return;
   }
   const usedCols = colsFromTL(stats.usedTL);
-  const wkKey = AUTH_CFG.week_key || 'week_25';
-  const wkLbl = AUTH_CFG.week_label || 'Hafta 25';
+  const wkKey = AUTH_CFG.week_key || 'week_26';
+  const wkLbl = AUTH_CFG.week_label || 'Hafta 26';
   const nowIso = new Date().toISOString();
   const rowPayload = {
     user_id: CURRENT_USER.id,
@@ -6483,7 +6594,7 @@ async function saveCurrentWeeklyPlan() {
       block_locks: BLOCK_USE_LOCKS.slice(),
     },
     matches_json: TOTO_ROWS.map(r => ({
-      id: `st_${String(r.no).padStart(2, '0')}`,
+      id: r.id || `st_${String(r.no).padStart(2, '0')}`,
       no: r.no,
       home: r.home,
       away: r.away,
@@ -6922,6 +7033,7 @@ async function init() {
     ]);
     MATCHES = mRes.matches || [];
     OV = ovRes;
+    applySpecialBundleToState();
     applyStaticI18n();
     const startId = (initRt.matchId && MATCHES.some(m => m.id === initRt.matchId))
       ? initRt.matchId
@@ -6941,6 +7053,8 @@ async function init() {
       }
     }
     Promise.allSettled([authPromise, liveWarmPromise]).then(() => {
+      applySpecialBundleToState();
+      if (MATCHES.length) renderMatchList();
       updateSavePlanButtons();
       if (HAS_SPECIAL_ACCESS) runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
     });
@@ -9495,6 +9609,7 @@ async function runTotoOpt() {
     const ord = [0, 1, 2].sort((a, b) => hyb[b] - hyb[a]);
     const dpTot = Number(m.dp_total || 0);
     return {
+      id: m.id || `st_${String(m.no).padStart(2, '0')}`,
       no: m.no, lg: shortLg(m.league), home: m.home, away: m.away, hyb, mkt, q,
       favIdx: ord[0], p1: hyb[ord[0]],
       dp_total: dpTot,
