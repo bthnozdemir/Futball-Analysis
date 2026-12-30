@@ -821,36 +821,51 @@ class RenderApp:
         pred_score = f"{bi}-{bj}"
         pred_score_prob = round(top_p * 100.0, 1)
 
-        # Primary pick: MS 1/2 if >= 53%, else coherent Double Chance (1X / X2 / 12)
-        # Never show ÇŞ 12 when predicted score is a draw or draw probability is high / lacks clear edge.
-        if p1_pct >= 53.0 and p1_pct >= p2_pct:
+        # Primary pick: anchored strictly to AI predicted_score side (bi, bj) so Ana Tahmin NEVER contradicts AI Skor!
+        sc_side = "1" if bi > bj else ("2" if bj > bi else "X")
+        sc_tot = bi + bj
+        if sc_side == "1" and p1_pct >= 53.0 and p1_pct >= p2_pct:
             p1_pick = {"kind": "ms", "code": "1", "tr": f"MS 1 · %{round(p1_pct)}", "en": f"Home · {round(p1_pct)}%", "pct": round(p1_pct, 1)}
-        elif p2_pct >= 53.0 and p2_pct > p1_pct:
+        elif sc_side == "2" and p2_pct >= 53.0 and p2_pct > p1_pct:
             p1_pick = {"kind": "ms", "code": "2", "tr": f"MS 2 · %{round(p2_pct)}", "en": f"Away · {round(p2_pct)}%", "pct": round(p2_pct, 1)}
         else:
             dc_1x = p1_pct + px_pct
             dc_x2 = px_pct + p2_pct
             dc_12 = p1_pct + p2_pct
-            side_p, side_c = (dc_1x, "1X") if dc_1x >= dc_x2 else (dc_x2, "X2")
-            if bi != bj and px_pct < 26.5 and dc_12 >= max(dc_1x, dc_x2) + 3.0:
-                best_dc_p, best_dc_c = dc_12, "12"
+            if sc_side == "X":
+                best_dc_p, best_dc_c = (dc_1x, "1X") if dc_1x >= dc_x2 else (dc_x2, "X2")
+            elif sc_side == "1":
+                best_dc_p, best_dc_c = (dc_12, "12") if (px_pct < 26.5 and dc_12 >= dc_1x + 3.0) else (dc_1x, "1X")
             else:
-                best_dc_p, best_dc_c = side_p, side_c
+                best_dc_p, best_dc_c = (dc_12, "12") if (px_pct < 26.5 and dc_12 >= dc_x2 + 3.0) else (dc_x2, "X2")
             p1_pick = {"kind": "dc", "code": best_dc_c, "tr": f"ÇŞ {best_dc_c} · %{round(best_dc_p)}", "en": f"DC {best_dc_c} · {round(best_dc_p)}%", "pct": round(best_dc_p, 1)}
 
-        # Secondary pick: cleanest high-confidence Over/Under market
-        if p_o25 >= 58.0:
+        # Secondary pick: cleanest high-confidence Over/Under market ALWAYS covering sc_tot = bi + bj
+        if p_o25 >= 58.0 and sc_tot >= 3:
             p2_pick = {"kind": "ou", "code": "o25", "tr": f"2,5 Üst · %{round(p_o25)}", "en": f"O2.5 · {round(p_o25)}%", "pct": round(p_o25, 1)}
-        elif p_u25 >= 58.0:
+        elif p_u25 >= 58.0 and sc_tot <= 2:
             p2_pick = {"kind": "ou", "code": "u25", "tr": f"2,5 Alt · %{round(p_u25)}", "en": f"U2.5 · {round(p_u25)}%", "pct": round(p_u25, 1)}
-        elif p_o15 >= 74.0:
+        elif p_o15 >= 74.0 and sc_tot >= 2:
             p2_pick = {"kind": "ou", "code": "o15", "tr": f"1,5 Üst · %{round(p_o15)}", "en": f"O1.5 · {round(p_o15)}%", "pct": round(p_o15, 1)}
-        elif p_u35 >= 72.0:
+        elif p_u35 >= 72.0 and sc_tot <= 3:
             p2_pick = {"kind": "ou", "code": "u35", "tr": f"3,5 Alt · %{round(p_u35)}", "en": f"U3.5 · {round(p_u35)}%", "pct": round(p_u35, 1)}
-        elif p_o25 >= p_u25:
-            p2_pick = {"kind": "ou", "code": "o25", "tr": f"2,5 Üst · %{round(p_o25)}", "en": f"O2.5 · {round(p_o25)}%", "pct": round(p_o25, 1)}
+        elif sc_tot >= 3:
+            if p_o25 >= 50.0:
+                p2_pick = {"kind": "ou", "code": "o25", "tr": f"2,5 Üst · %{round(p_o25)}", "en": f"O2.5 · {round(p_o25)}%", "pct": round(p_o25, 1)}
+            else:
+                p2_pick = {"kind": "ou", "code": "o15", "tr": f"1,5 Üst · %{round(p_o15)}", "en": f"O1.5 · {round(p_o15)}%", "pct": round(p_o15, 1)}
+        elif sc_tot == 2:
+            if p_u25 >= 52.0:
+                p2_pick = {"kind": "ou", "code": "u25", "tr": f"2,5 Alt · %{round(p_u25)}", "en": f"U2.5 · {round(p_u25)}%", "pct": round(p_u25, 1)}
+            elif p_o15 >= p_u35:
+                p2_pick = {"kind": "ou", "code": "o15", "tr": f"1,5 Üst · %{round(p_o15)}", "en": f"O1.5 · {round(p_o15)}%", "pct": round(p_o15, 1)}
+            else:
+                p2_pick = {"kind": "ou", "code": "u35", "tr": f"3,5 Alt · %{round(p_u35)}", "en": f"U3.5 · {round(p_u35)}%", "pct": round(p_u35, 1)}
         else:
-            p2_pick = {"kind": "ou", "code": "u25", "tr": f"2,5 Alt · %{round(p_u25)}", "en": f"U2.5 · {round(p_u25)}%", "pct": round(p_u25, 1)}
+            if p_u25 >= 54.0:
+                p2_pick = {"kind": "ou", "code": "u25", "tr": f"2,5 Alt · %{round(p_u25)}", "en": f"U2.5 · {round(p_u25)}%", "pct": round(p_u25, 1)}
+            else:
+                p2_pick = {"kind": "ou", "code": "u35", "tr": f"3,5 Alt · %{round(p_u35)}", "en": f"U3.5 · {round(p_u35)}%", "pct": round(p_u35, 1)}
 
         h_marg = mat.sum(axis=1)
         a_marg = mat.sum(axis=0)
