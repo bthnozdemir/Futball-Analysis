@@ -28,6 +28,7 @@ ALL_LEAGUES = [
     ("tur.1", "Süper Lig", "Türkiye"),
     ("eng.1", "Premier League", "İngiltere"),
     ("esp.1", "La Liga", "İspanya"),
+    ("ita.1", "Serie A", "İtalya"),
     ("ger.1", "Bundesliga", "Almanya"),
     ("fra.1", "Ligue 1", "Fransa"),
     ("ned.1", "Eredivisie", "Hollanda"),
@@ -36,8 +37,8 @@ ALL_LEAGUES = [
     ("bel.1", "Pro League", "Belçika"),
 ]
 SPORTOTO_LEAGUE_PRIORITY = {
-    "tur.1": 0, "eng.1": 1, "esp.1": 2, "ger.1": 3, "fra.1": 4,
-    "ned.1": 5, "por.1": 6, "bel.1": 7, "eng.2": 8,
+    "tur.1": 0, "eng.1": 1, "esp.1": 2, "ita.1": 3, "ger.1": 4,
+    "fra.1": 5, "ned.1": 6, "por.1": 7, "bel.1": 8, "eng.2": 9,
 }
 
 # Smooth zero-noise historical score prior P_AVG (calibrated on 2024-2025 train matches)
@@ -605,7 +606,14 @@ def _u4b_score_outputs(lh: float, la: float, p1_pct: float, px_pct: float, p2_pc
     elif p2_pct >= 53.0 and p2_pct > p1_pct:
         p1_pick = {"kind": "ms", "code": "2", "tr": f"MS 2 · %{round(p2_pct)}", "en": f"Away · {round(p2_pct)}%", "pct": round(p2_pct, 1)}
     else:
-        best_dc_p, best_dc_c = max([(p1_pct + px_pct, "1X"), (px_pct + p2_pct, "X2"), (p1_pct + p2_pct, "12")], key=lambda x: x[0])
+        dc_1x = p1_pct + px_pct
+        dc_x2 = px_pct + p2_pct
+        dc_12 = p1_pct + p2_pct
+        side_p, side_c = (dc_1x, "1X") if dc_1x >= dc_x2 else (dc_x2, "X2")
+        if bi != bj and px_pct < 26.5 and dc_12 >= max(dc_1x, dc_x2) + 3.0:
+            best_dc_p, best_dc_c = dc_12, "12"
+        else:
+            best_dc_p, best_dc_c = side_p, side_c
         p1_pick = {"kind": "dc", "code": best_dc_c, "tr": f"ÇŞ {best_dc_c} · %{round(best_dc_p)}", "en": f"DC {best_dc_c} · {round(best_dc_p)}%", "pct": round(best_dc_p, 1)}
 
     if p_o25 >= 58.0:
@@ -951,7 +959,14 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict) ->
         sim5, sim10 = _build_sims(lh, la, u4["mat8"], h1_v, hx_v, h2_v, u4["Over25"], u4["btts_pct"])
 
         mid = f"{lg.replace('.', '')}_{eid}"
-        dc_best = max([(h1_v + hx_v, "1X"), (hx_v + h2_v, "X2"), (h1_v + h2_v, "12")], key=lambda x: x[0])
+        if u4["primary_pick"]["kind"] == "dc":
+            dc_best = (float(u4["primary_pick"]["pct"]), str(u4["primary_pick"]["code"]))
+        else:
+            dc_1x, dc_x2, dc_12 = h1_v + hx_v, hx_v + h2_v, h1_v + h2_v
+            side_p, side_c = (dc_1x, "1X") if dc_1x >= dc_x2 else (dc_x2, "X2")
+            sc_parts = str(u4["predicted_score"]).split("-")
+            is_draw_sc = len(sc_parts) == 2 and sc_parts[0] == sc_parts[1]
+            dc_best = (dc_12, "12") if (not is_draw_sc and hx_v < 26.5 and dc_12 >= max(dc_1x, dc_x2) + 3.0) else (side_p, side_c)
         m_obj = {
             "id": mid, "is_sportoto": False, "sportoto_no": None,
             "league": lg, "league_tr": lg_label, "kickoff_utc": ko_str,
@@ -1138,17 +1153,28 @@ def main():
     st_finished = _is_sportoto_week_finished(bundle, now_trt)
     print(f"  [SPORTOTO] Current week finished (+4h post-last-KO)? {st_finished} (now={now_trt.strftime('%Y-%m-%d %H:%M TRT')})", flush=True)
 
-    # While current Spor Toto week is STILL active, preserve its 15 official matches intact!
+    # Preserve active 15 Spor Toto matches AND recently finished matches (last 72h) so 'Bitti' tab stays populated!
     kept_matches: list[dict] = []
     kept_details: dict = {}
     preserved_keys: set[tuple[str, str, str]] = set()
-    if not st_finished:
-        for m in bundle.get("matches", []):
-            if m.get("is_sportoto"):
-                kept_matches.append(m)
-                if m["id"] in bundle.get("match_details", {}):
-                    kept_details[m["id"]] = bundle["match_details"][m["id"]]
-                preserved_keys.add((str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower()))
+    cutoff_fin_dt = now_trt - timedelta(hours=72)
+    for m in bundle.get("matches", []):
+        dt_m = _parse_trt_dt(str(m.get("kickoff_utc") or ""))
+        is_recent_fin = bool(
+            dt_m is not None
+            and cutoff_fin_dt <= dt_m <= (now_trt - timedelta(hours=2))
+            and (isinstance(m.get("final_score"), dict) or m.get("is_sportoto"))
+        )
+        keep_st = bool(not st_finished and m.get("is_sportoto"))
+        if keep_st or is_recent_fin:
+            if st_finished and not keep_st:
+                m["is_sportoto"] = False
+                m["sportoto_no"] = None
+            kept_matches.append(m)
+            if m["id"] in bundle.get("match_details", {}):
+                kept_details[m["id"]] = bundle["match_details"][m["id"]]
+            preserved_keys.add((str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower()))
+    if kept_matches:
         _attach_z00_ctx_to_existing(kept_matches, kept_details, euro_map)
 
     added_total = 0
@@ -1178,13 +1204,13 @@ def main():
     bundle["matches"] = kept_matches
     bundle["match_details"] = kept_details
     bundle["auto_updated_trt"] = now_trt.strftime("%d.%m.%Y · %H:%M")
-    bundle["leagues_count"] = 9
+    bundle["leagues_count"] = len(ALL_LEAGUES)
 
     raw_text = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))
     # Strict zero em-dash guarantee
     raw_text = raw_text.replace("\u2014", "-")
     BUNDLE_PATH.write_text(raw_text, encoding="utf-8")
-    print(f"DONE: deploy_bundle.json now has {len(kept_matches)} matches across 9 leagues (+{added_total} refreshed matches).", flush=True)
+    print(f"DONE: deploy_bundle.json now has {len(kept_matches)} matches across {len(ALL_LEAGUES)} leagues (+{added_total} refreshed matches).", flush=True)
 
 
 if __name__ == "__main__":

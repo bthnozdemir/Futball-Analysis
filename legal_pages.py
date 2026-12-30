@@ -221,7 +221,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
       <strong>Net Konumlandırma:</strong> ICTUS Football bir bahis sitesi, şans oyunu operatörü veya bahis danışmanlığı hizmeti değildir. Sitede yer alan tüm yapay zeka skor simülasyonları ve olasılık dağılımları yalnızca <strong>eğlence, bilgilendirme ve istatistiksel araştırma</strong> amacıyla üretilir; gerçek müsabaka sonuçlarını garanti etmez.
     </div>
     <div class="kpi-grid">
-      <div class="kpi"><b>9 Lig</b><span>Türkiye, İngiltere, İspanya, Almanya, Fransa, Hollanda, Portekiz, Belçika</span></div>
+      <div class="kpi"><b>10 Lig</b><span>Türkiye, İngiltere, İspanya, İtalya, Almanya, Fransa, Hollanda, Portekiz, Belçika</span></div>
       <div class="kpi"><b>5.600+ Maç</b><span>Sıfır veri sızıntılı geriye dönük kör doğrulama (backtest)</span></div>
       <div class="kpi"><b>2D Stadyum</b><span>5 dakikalık maç akışı ve kademe görselleştirmesi</span></div>
       <div class="kpi"><b>%100 Bağımsız</b><span>Bahis bağlantısı yok, sponsorlu yönlendirme yok</span></div>
@@ -242,7 +242,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
 
   <article class="card">
     <h2>Kapsanan Ligler ve Şeffaflık</h2>
-    <p>ICTUS Football halihazırda Avrupa ve Türkiye ekseninde 9 büyük futbol ligini düzenli olarak takip eder: <strong>Süper Lig (Türkiye)</strong>, <strong>Premier League ve Championship (İngiltere)</strong>, <strong>La Liga (İspanya)</strong>, <strong>Bundesliga (Almanya)</strong>, <strong>Ligue 1 (Fransa)</strong>, <strong>Eredivisie (Hollanda)</strong>, <strong>Liga Portugal (Portekiz)</strong> ve <strong>Pro League (Belçika)</strong>.</p>
+    <p>ICTUS Football halihazırda Avrupa ve Türkiye ekseninde 10 büyük futbol ligini düzenli olarak takip eder: <strong>Süper Lig (Türkiye)</strong>, <strong>Premier League ve Championship (İngiltere)</strong>, <strong>La Liga (İspanya)</strong>, <strong>Serie A (İtalya)</strong>, <strong>Bundesliga (Almanya)</strong>, <strong>Ligue 1 (Fransa)</strong>, <strong>Eredivisie (Hollanda)</strong>, <strong>Liga Portugal (Portekiz)</strong> ve <strong>Pro League (Belçika)</strong>.</p>
     <p>Hiçbir lig, kulüp, federasyon veya ticari kuruluşla resmi ortaklığımız yoktur. Telifli kulüp armaları veya lig logoları yerine kendi özgün geometrik ikonlarımız kullanılır.</p>
   </article>
 """
@@ -282,7 +282,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
 
   <article class="card">
     <h2>3. Toplanan Kişisel Veriler, İsteğe Bağlı Üyelik ve İşleme Amaçları (KVKK Aydınlatma Metni)</h2>
-    <p>Sitemizdeki tüm genel maç analizlerini, haftalık 9 lig fikstürünü, 2D stadyum görsellerini ve canlı maç nabzını <strong>üye olmadan, hiçbir kişisel veri paylaşmadan tamamen anonim biçimde</strong> inceleyebilirsiniz. Yalnızca kendi isteğinizle <strong>Google (Gmail) ile giriş yapıp</strong> profil oluşturduğunuzda aşağıdaki sınırlı veriler işlenir:</p>
+    <p>Sitemizdeki tüm genel maç analizlerini, haftalık 10 lig fikstürünü, 2D stadyum görsellerini ve canlı maç nabzını <strong>üye olmadan, hiçbir kişisel veri paylaşmadan tamamen anonim biçimde</strong> inceleyebilirsiniz. Yalnızca kendi isteğinizle <strong>Google (Gmail) ile giriş yapıp</strong> profil oluşturduğunuzda aşağıdaki sınırlı veriler işlenir:</p>
     <ul>
       <li><strong>Kimlik ve İletişim Bilgisi:</strong> Google hesabınızdan aktarılan ad-soyad, e-posta adresi ve profil fotoğrafı URL'si (yalnızca oturum açma ve kullanıcı profili için).</li>
       <li><strong>Bölgesel Bilgi (Tamamen İsteğe Bağlı):</strong> Üyelik formunda kendi tercihinizle doldurabileceğiniz şehir ve ilçe bilgisi (boş bırakılabilir; girilirse yalnızca anonim bölgesel kullanım istatistikleri için işlenir).</li>

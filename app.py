@@ -30,12 +30,13 @@ from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, rend
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
 TRT_TZ = timezone(timedelta(hours=3))
-LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1")
+LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ita.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1")
 LEAGUE_LABELS = {
     "eng.1": "Premier League",
     "eng.2": "Championship",
     "tur.1": "Süper Lig",
     "esp.1": "La Liga",
+    "ita.1": "Serie A",
     "ger.1": "Bundesliga",
     "fra.1": "Ligue 1",
     "ned.1": "Eredivisie",
@@ -411,6 +412,10 @@ class RenderApp:
         self._yest_cache: dict[str, tuple[float, list[dict]]] = {}
         self._results_cache_path = BASE_DIR / "live_results_cache.json"
         self._tracked_results: dict[str, dict] = self._load_results_cache()
+        for _m in self.bundle.get("matches", []):
+            _fs = _m.get("final_score")
+            if isinstance(_fs, dict) and _fs.get("state") == "post" and _m.get("id") not in self._tracked_results:
+                self._tracked_results[_m["id"]] = dict(_fs)
         self._save_lock_path = BASE_DIR / "admin_save_lock.json"
         self._save_lock_lock = threading.Lock()
         self._save_lock_state: dict = self._load_save_lock_state()
@@ -816,18 +821,21 @@ class RenderApp:
         pred_score = f"{bi}-{bj}"
         pred_score_prob = round(top_p * 100.0, 1)
 
-        # Primary pick: MS 1/2 if >= 53%, else highest Double Chance (1X / X2 / 12)
+        # Primary pick: MS 1/2 if >= 53%, else coherent Double Chance (1X / X2 / 12)
+        # Never show ÇŞ 12 when predicted score is a draw or draw probability is high / lacks clear edge.
         if p1_pct >= 53.0 and p1_pct >= p2_pct:
             p1_pick = {"kind": "ms", "code": "1", "tr": f"MS 1 · %{round(p1_pct)}", "en": f"Home · {round(p1_pct)}%", "pct": round(p1_pct, 1)}
         elif p2_pct >= 53.0 and p2_pct > p1_pct:
             p1_pick = {"kind": "ms", "code": "2", "tr": f"MS 2 · %{round(p2_pct)}", "en": f"Away · {round(p2_pct)}%", "pct": round(p2_pct, 1)}
         else:
-            dcs = [
-                (p1_pct + px_pct, "1X"),
-                (px_pct + p2_pct, "X2"),
-                (p1_pct + p2_pct, "12"),
-            ]
-            best_dc_p, best_dc_c = max(dcs, key=lambda x: x[0])
+            dc_1x = p1_pct + px_pct
+            dc_x2 = px_pct + p2_pct
+            dc_12 = p1_pct + p2_pct
+            side_p, side_c = (dc_1x, "1X") if dc_1x >= dc_x2 else (dc_x2, "X2")
+            if bi != bj and px_pct < 26.5 and dc_12 >= max(dc_1x, dc_x2) + 3.0:
+                best_dc_p, best_dc_c = dc_12, "12"
+            else:
+                best_dc_p, best_dc_c = side_p, side_c
             p1_pick = {"kind": "dc", "code": best_dc_c, "tr": f"ÇŞ {best_dc_c} · %{round(best_dc_p)}", "en": f"DC {best_dc_c} · {round(best_dc_p)}%", "pct": round(best_dc_p, 1)}
 
         # Secondary pick: cleanest high-confidence Over/Under market
