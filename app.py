@@ -1487,7 +1487,7 @@ class Handler(BaseHTTPRequestHandler):
         norm_path = path.rstrip("/") or "/"
         is_spa_route = norm_path in (
             "/", "/index.html",
-            "/haftanin-maclari", "/mac-analizi", "/kolon-planlayici", "/canli-mac", "/planlarim",
+            "/haftanin-maclari", "/mac-analizi", "/kolon-planlayici", "/canli-mac", "/planlarim", "/admin",
             "/week", "/matches", "/analiz", "/kolon", "/canli", "/takip", "/profil",
             "/analysis", "/planner", "/live", "/plans", "/tracker",
         ) or norm_path.startswith("/haftanin-maclari/") or norm_path.startswith("/mac-analizi/")

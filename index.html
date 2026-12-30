@@ -2752,7 +2752,70 @@
   }
   .plans-empty .ms { font-size: 42px; color: var(--home); }
 
+  /* Onboarding Profile Form (City/District + Scroll-Locked Legal/KVKK Box) */
+  .gate-card { max-height: calc(100vh - 28px); overflow-y: auto; }
+  .gate-user-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    font-size: 12.5px;
+  }
+  .gate-user-chip b { color: var(--ink); }
+  .gate-user-chip span { color: var(--muted); }
+  .gate-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .gate-field { display: flex; flex-direction: column; gap: 4px; }
+  .gate-field label { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .gate-select, .gate-input {
+    height: 40px; padding: 0 10px; border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: 13.5px; font-family: inherit; outline: none; width: 100%;
+  }
+  .gate-select:focus, .gate-input:focus { border-color: var(--ink); }
+  .gate-scroll-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .gate-scroll-box {
+    height: 178px; overflow-y: auto; padding: 12px 14px;
+    border-radius: var(--r-cell); border: 1.5px solid var(--line-strong);
+    background: var(--surface-subtle);
+    display: flex; flex-direction: column; gap: 10px;
+    font-size: 12px; line-height: 1.5; color: var(--muted);
+  }
+  .gate-scroll-box h4 { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+  .gate-scroll-hint {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: var(--r-cell);
+    font-size: 12px; font-weight: 700;
+    background: var(--warn-tint); color: var(--warn); border: 1px solid rgba(161, 98, 7, 0.28);
+  }
+  .gate-scroll-hint.done {
+    background: var(--good-tint); color: var(--good); border-color: rgba(21, 128, 61, 0.30);
+  }
+  .gate-chk.locked { opacity: 0.48; cursor: not-allowed; }
+  .gate-chk.locked input { pointer-events: none; }
+
+  /* Admin Panel (/admin · bthnson@gmail.com only) */
+  .adm-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .adm-search {
+    height: 36px; padding: 0 12px; border-radius: var(--r-cell);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-size: 13px; width: 280px; max-width: 100%; outline: none;
+  }
+  .adm-search:focus { border-color: var(--ink); }
+  .adm-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: var(--ink); color: var(--ink-inverse);
+  }
+  .adm-inspect-panel {
+    background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r-panel);
+    padding: 16px; display: flex; flex-direction: column; gap: 14px;
+  }
+
   @media (max-width: 960px) {
+    .gate-form-grid { grid-template-columns: 1fr; }
+    .gate-scroll-box { height: 150px; }
+    .adm-search { width: 100%; }
     .prof-name { display: none; }
     .prof-btn { padding: 0 4px; width: 32px; justify-content: center; }
     .plans-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
@@ -2821,6 +2884,7 @@
       <button id="nav-sportoto" class="seg-btn" role="tab" onclick="switchView('sportoto')">Kolon Planlayıcı</button>
       <button id="nav-live" class="seg-btn" role="tab" onclick="switchView('live')">Canlı Maç</button>
       <button id="nav-plans" class="seg-btn" role="tab" onclick="switchView('plans')">Planlarım</button>
+      <button id="nav-admin" class="seg-btn" role="tab" style="display:none" onclick="switchView('admin')">Admin</button>
     </div>
   </div>
 
@@ -3328,6 +3392,11 @@
   <!-- ==================== VIEW 4: PLANLARIM (USER SAVED WEEKLY PLAN & LIVE BLOCK TRACKER) ==================== -->
   <section id="view-plans" class="view">
     <div id="plans-root" class="plans-wrap"></div>
+  </section>
+
+  <!-- ==================== VIEW 5: ADMIN PANEL (bthnson@gmail.com ONLY · RLS PROTECTED) ==================== -->
+  <section id="view-admin" class="view">
+    <div id="admin-root" class="plans-wrap"></div>
   </section>
 </main>
 
@@ -3994,13 +4063,9 @@ function renderHomePage() {
   `;
 }
 
-/* ===== FULL 7-ARTICLE LEGAL DISCLAIMER & COMPLIANCE MODAL (TR | EN) ===== */
-function openLegalModal() {
-  const titleEl = document.getElementById('modal-title');
-  const bodyEl = document.getElementById('modal-body');
-  titleEl.textContent = L('Kullanım Koşulları, Feragatname ve Yasal Uyarı', 'Terms of Use & Legal Disclaimer');
-
-  const sections = isEN() ? [
+/* ===== FULL 8-ARTICLE LEGAL DISCLAIMER & KVKK COMPLIANCE (TR | EN) ===== */
+function getLegalSections() {
+  return isEN() ? [
     ['1. Nature of Service (Information & Analytics Only)', 'ICTUS Football is an independent sports statistics, data visualization and mathematical modeling platform intended solely for informational, educational and analytical purposes. It is NOT a bookmaker, betting exchange or gambling operator. No wagers are accepted, no payments are processed, and no links, referrals or promotions to any gambling operator are hosted.'],
     ['2. Statistical Probability Model Disclaimer', 'All win probabilities, expected goals (xG), scoreline distributions, 5-minute match simulations and combination layouts are generated automatically by statistical probability models (Elo, bi-directional PageRank, Markov flow) based on historical data. Football matches are inherently unpredictable (injuries, refereeing decisions, weather, red cards). No output represents factual certainty or guaranteed outcomes.'],
     ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is prohibited. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
@@ -4008,7 +4073,7 @@ function openLegalModal() {
     ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
     ['6. Age Guideline (18+) & Responsible Conduct', 'Content on this site is intended for adult visitors aged 18 and over. If you or someone you know needs support regarding responsible habits, free professional support is available (in Turkey: Yesilay Consultancy Center YEDAM 115; internationally: BeGambleAware / GamCare).'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
-    ['8. Privacy & Personal Data Notice (KVKK / GDPR)', 'When you sign in with Google (Gmail), only your display name, email address, profile avatar and your saved weekly column plans are stored securely via Supabase infrastructure solely to provide your personal profile and live plan tracking. Your data is never sold or shared with third parties, and you may delete your saved plans at any time.']
+    ['8. Privacy & Personal Data Notice (KVKK / GDPR)', 'When you sign in with Google (Gmail) and complete your profile, only your display name, Gmail address, profile avatar, city/district (region) and saved weekly column plans are stored securely via Supabase with Row Level Security solely to provide your personal profile, regional usage insights and live plan tracking. Your data is never sold or shared with third parties, and you may delete your saved plans at any time.']
   ] : [
     ['1. Hizmetin Niteliği (Yalnızca İstatistik ve Veri Analizi)', 'ICTUS Football; yalnızca bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir spor istatistiği platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
     ['2. İstatistiksel Olasılık Modeli Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), skor dağılımları, 5 dakikalık simülasyonlar ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel olasılık modelleri (Elo, çift yönlü PageRank, Markov akış modeli) tarafından otomatik olarak üretilmektedir. Bu çıktılar yalnızca olasılık tahminidir, mutlak gerçeklik veya kesinlik içermez. Sakatlık, kırmızı kart, hakem kararı veya hava koşulları gibi etkenler maç sonuçlarını tamamen değiştirebilir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
@@ -4017,9 +4082,15 @@ function openLegalModal() {
     ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
     ['6. Yaş Sınırı ve Sorumlu Kullanım', 'Bu platformdaki içerikler 18 yaş ve üzerindeki yetişkin kullanıcılara yöneliktir. Destek ihtiyacı halinde Yeşilay Danışmanlık Merkezi (YEDAM) 115 hattından ücretsiz danışmanlık alınabilir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
-    ['8. Kişisel Verilerin Korunması (KVKK Aydınlatma Metni)', 'Google (Gmail) ile giriş yapıldığında yalnızca ad soyad, e-posta adresi, profil fotoğrafı ve haftalık kaydettiğiniz kolon planları, kişisel profilinizi oluşturmak ve canlı takip hizmeti sunmak amacıyla Supabase altyapısında şifreli ve satır düzeyinde erişim korumasıyla (RLS) saklanır. Verileriniz üçüncü kişilerle paylaşılmaz veya satılmaz; kayıtlı planlarınızı dilediğiniz an silebilirsiniz.']
+    ['8. Kişisel Verilerin Korunması (KVKK Aydınlatma Metni)', 'Google (Gmail) ile giriş yapıp profilinizi tamamladığınızda yalnızca ad soyad, e-posta adresi, profil fotoğrafı, beyan ettiğiniz şehir/ilçe bilgisi ve haftalık kaydettiğiniz kolon planları; kişisel profilinizi sunmak, bölgesel istatistik oluşturmak ve canlı takip hizmeti sağlamak amacıyla Supabase altyapısında şifreli ve satır düzeyinde erişim korumasıyla (RLS) saklanır. Verileriniz üçüncü kişilerle paylaşılmaz veya satılmaz; kayıtlı planlarınızı dilediğiniz an silebilirsiniz.']
   ];
+}
 
+function openLegalModal() {
+  const titleEl = document.getElementById('modal-title');
+  const bodyEl = document.getElementById('modal-body');
+  titleEl.textContent = L('Kullanım Koşulları, Feragatname ve KVKK', 'Terms of Use & Privacy Notice');
+  const sections = getLegalSections();
   bodyEl.innerHTML = sections.map(s => `
     <div class="legal-sec">
       <h4>${s[0]}</h4>
@@ -4083,6 +4154,7 @@ const VIEW_PATHS = {
   sportoto: '/kolon-planlayici',
   live: '/canli-mac',
   plans: '/planlarim',
+  admin: '/admin',
 };
 let CURRENT_VIEW = 'home';
 let COCKPIT_MODE = 'browse'; // 'browse' = horizontal card grid | 'detail' = left rail + analysis
@@ -4099,6 +4171,7 @@ function parseRoute(pathname) {
   if (p === '/kolon-planlayici' || p === '/kolon' || p === '/planner') return { view: 'sportoto', mode: null, matchId: null };
   if (p === '/canli-mac' || p === '/canli' || p === '/live') return { view: 'live', mode: null, matchId: null };
   if (p === '/planlarim' || p === '/takip' || p === '/profil' || p === '/plans' || p === '/tracker') return { view: 'plans', mode: null, matchId: null };
+  if (p === '/admin') return { view: 'admin', mode: null, matchId: null };
   return { view: 'home', mode: null, matchId: null };
 }
 
@@ -4115,6 +4188,7 @@ function updateViewTitle(name) {
     sportoto: `${L('Kolon Planlayıcı', 'Column Planner')} · ICTUS Football`,
     live: `${L('Canlı Maç', 'Live Match')} · ICTUS Football`,
     plans: `${L('Planlarım ve Canlı Takip', 'My Plans & Live Tracker')} · ICTUS Football`,
+    admin: `Admin Paneli · ICTUS Football`,
   };
   document.title = titles[name] || titles.home;
 }
@@ -4189,6 +4263,7 @@ function switchView(name, opts = {}) {
   else stopLivePolling();
   if (valid === 'plans') enterPlansView();
   else stopPlansPolling();
+  if (valid === 'admin' && typeof enterAdminView === 'function') enterAdminView();
   if (doScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -4526,17 +4601,6 @@ function showLegalGate(declined = false) {
   if (el) el.classList.add('show');
 }
 
-function toggleGateCheck(which, val) {
-  if (which === 'age') GATE_CHK_AGE = Boolean(val);
-  else GATE_CHK_TERMS = Boolean(val);
-  const btn = document.getElementById('gate-accept-btn');
-  if (btn) btn.disabled = !(GATE_CHK_AGE && GATE_CHK_TERMS);
-  const lblAge = document.getElementById('gate-lbl-age');
-  const lblTerms = document.getElementById('gate-lbl-terms');
-  if (lblAge) lblAge.classList.toggle('checked', GATE_CHK_AGE);
-  if (lblTerms) lblTerms.classList.toggle('checked', GATE_CHK_TERMS);
-}
-
 function saveLegalConsent() {
   try {
     localStorage.setItem(LEGAL_CONSENT_KEY, JSON.stringify({
@@ -4600,58 +4664,180 @@ function renderLegalGate(declined = false) {
     return;
   }
 
-  const pts = [
-    ['analytics', L('Tüm olasılıklar, skor dağılımları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modellerle üretilen bilgilendirme amaçlı analizlerdir; sonuç garantisi vermez.', 'All probabilities, scorelines and column planner outputs are informational estimates generated by statistical models with no guaranteed outcomes.')],
-    ['shield', L('Bağımsız spor istatistiği platformudur. Bahis oynatmaz, aracılık etmez, hiçbir kurum veya bahis sitesiyle bağlantılı değildir.', 'Independent sports statistics platform. Does not accept wagers, broker bets, or link to any betting operator.')],
-    ['person_check', L('Gmail hesabınla giriş yaparak kendi profilini oluşturur, haftada 1 kez kolon planını kaydedip canlı olarak takip edebilirsin.', 'Sign in with Gmail to create your profile, save 1 weekly column plan and track live probabilities block by block.')]
-  ];
   const gIcon = `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.29 14.29A7.18 7.18 0 0 1 4.91 12c0-.79.14-1.56.38-2.29v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1c.94-2.84 3.59-4.95 6.71-4.95z"/></svg>`;
-  const bothOk = Boolean(GATE_CHK_AGE && GATE_CHK_TERMS);
   const authReady = Boolean(AUTH_CFG && AUTH_CFG.configured && SB_CLIENT);
   const errBox = AUTH_ERR_MSG ? `<div class="gate-err">${AUTH_ERR_MSG}</div>` : '';
 
+  // STAGE 1: NOT SIGNED IN -> CLEAN GMAIL LOGIN SCREEN
+  if (!CURRENT_USER) {
+    const pts = [
+      ['analytics', L('4 lig, 35 haftalık maç ve 3.837 maçlık kör testle kalibre edilmiş istatistiksel analiz platformu.', 'Statistical analytics across 4 leagues and 35 weekly fixtures calibrated on 3,837 blind matches.')],
+      ['bookmark_added', L('Haftada 1 kez kolon planını profiline kaydet, maçlar oynanırken her bloğun kaç bildiğini ve 12+ olasılığını canlı takip et.', 'Save 1 weekly column plan to your profile and track live hit counts and 12+ odds block by block.')],
+      ['shield', L('Bağımsız spor istatistiği çalışmasıdır; bahis oynatmaz, aracılık etmez, 18 yaş ve üzeri içindir.', 'Independent sports statistics platform; no wagering or referrals, intended for ages 18+.')]
+    ];
+    card.innerHTML = `
+      ${topBar}
+      <div>
+        <h2 id="gate-heading" class="gate-title">${L('ICTUS Football\'a Hoş Geldin', 'Welcome to ICTUS Football')}</h2>
+        <p class="gate-sub" style="margin-top:4px">${L('Devam etmek ve kendi profilini oluşturmak için Gmail hesabınla tek tıkla giriş yap.', 'Sign in with your Gmail account in one click to create your profile and access analytics.')}</p>
+      </div>
+      <div class="gate-points">
+        ${pts.map(p => `<div class="gate-pt"><span class="ms">${p[0]}</span><span>${p[1]}</span></div>`).join('')}
+      </div>
+      ${errBox}
+      <div class="gate-actions" style="flex-direction:column;gap:8px">
+        ${authReady
+          ? `<button id="gate-google-btn" class="btn-google" onclick="signInWithGoogle()">
+              ${gIcon}<span>${L('Google (Gmail) ile Devam Et', 'Continue with Google (Gmail)')}</span>
+            </button>`
+          : `<button id="gate-google-btn" class="btn-google" onclick="signInLocalDemo()">
+              ${gIcon}<span>${L('Test Profili ile Giriş Yap (Yerel Geliştirme)', 'Sign in with Local Test Profile')}</span>
+            </button>`}
+      </div>
+    `;
+    return;
+  }
+
+  // STAGE 2: SIGNED IN, FIRST-TIME PROFILE ONBOARDING (CITY + DISTRICT + SCROLL-LOCKED LEGAL/KVKK!)
+  const legalSecs = getLegalSections();
+  const canSubmit = _canSubmitOnboarding();
   card.innerHTML = `
     ${topBar}
     <div>
-      <h2 id="gate-heading" class="gate-title">${L('Gmail ile Giriş ve Bilgilendirme Onayı', 'Sign In with Gmail & Analytics Notice')}</h2>
-      <p class="gate-sub" style="margin-top:4px">${L('Platforma erişmek ve kendi profilinle haftalık planlarını canlı takip etmek için aşağıdaki maddeleri onaylayıp Gmail hesabınla giriş yap.', 'Confirm the statements below and sign in with your Gmail account to access your profile and live plan tracker.')}</p>
+      <h2 id="gate-heading" class="gate-title">${L('Profilini Tamamla ve Sözleşmeyi Onayla', 'Complete Your Profile & Accept Terms')}</h2>
+      <p class="gate-sub" style="margin-top:4px">${L('Yalnızca ilk girişte bir kez istenir. Bilgilerin KVKK kapsamında güvenle saklanır.', 'Requested once on first sign-in. Your details are stored securely under KVKK.')}</p>
     </div>
-    <div class="gate-points">
-      ${pts.map(p => `<div class="gate-pt"><span class="ms">${p[0]}</span><span>${p[1]}</span></div>`).join('')}
+    <div class="gate-user-chip">
+      <div><b>${CURRENT_USER.name}</b> · <span>${CURRENT_USER.email}</span></div>
+      <button type="button" class="sf-link" style="padding:0;font-size:11.5px" onclick="signOutUser()">${L('Çıkış', 'Sign out')}</button>
+    </div>
+    <div class="gate-form-grid">
+      <div class="gate-field">
+        <label for="onb-city">${L('Şehir (İl)', 'City')}</label>
+        <select id="onb-city" class="gate-select" onchange="onOnboardingFieldChange()">
+          <option value="">${L('Şehir seçiniz...', 'Select city...')}</option>
+          ${TR_CITIES.map(c => `<option value="${c}" ${ONB_CITY === c ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div class="gate-field">
+        <label for="onb-district">${L('İlçe', 'District')}</label>
+        <input id="onb-district" type="text" class="gate-input" maxlength="48" value="${ONB_DISTRICT}" placeholder="${L('Örn: Kadıköy, Çankaya...', 'e.g. Kadıköy, Çankaya...')}" oninput="onOnboardingFieldChange()" />
+      </div>
+    </div>
+    <div class="gate-scroll-wrap">
+      <div id="gate-scroll-box" class="gate-scroll-box" onscroll="onGateLegalScroll(this)">
+        ${legalSecs.map(s => `<div><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}
+      </div>
+      <div id="gate-scroll-hint" class="gate-scroll-hint ${GATE_SCROLLED_END ? 'done' : ''}">
+        <span class="ms" style="font-size:16px">${GATE_SCROLLED_END ? 'check_circle' : 'arrow_downward'}</span>
+        <span>${GATE_SCROLLED_END
+          ? L('Metnin tamamı okundu, artık aşağıdaki maddeleri onaylayabilirsiniz.', 'Full notice read. You may now confirm the checkboxes below.')
+          : L('Devam etmek için bilgilendirme ve KVKK metnini en aşağıya kadar kaydırın.', 'Scroll to the very bottom of the notice & privacy text to unlock confirmation.')}</span>
+      </div>
     </div>
     <div class="gate-checks">
-      <label id="gate-lbl-terms" class="gate-chk ${GATE_CHK_TERMS ? 'checked' : ''}">
-        <input type="checkbox" ${GATE_CHK_TERMS ? 'checked' : ''} onchange="toggleGateCheck('terms', this.checked)" />
-        <span>${L('İçeriklerin yalnızca istatistiksel olasılık modeli çıktısı olduğunu, sonuç garantisi içermediğini; ', 'I acknowledge that all content consists solely of statistical model outputs with no guaranteed outcomes, and accept the ')}<button type="button" class="sf-link" style="padding:0;font-size:inherit" onclick="event.preventDefault();event.stopPropagation();openLegalModal()">${L('Kullanım Koşulları ve KVKK Aydınlatma Metni', 'Terms of Use & Privacy Notice')}</button>${L('ni kabul ettiğimi onaylıyorum.', '.')}</span>
+      <label id="gate-lbl-terms" class="gate-chk ${GATE_CHK_TERMS ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
+        <input id="gate-inp-terms" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_TERMS ? 'checked' : ''} onchange="toggleGateCheck('terms', this.checked)" />
+        <span>${L('Yukarıdaki Kullanım Koşulları, istatistiksel model feragatnamesi ve KVKK Aydınlatma Metni\'ni (şehir/ilçe bilgisi dahil) okuduğumu ve kabul ettiğimi onaylıyorum.', 'I have read and accept the Terms of Use, statistical disclaimer and KVKK Privacy Notice above.')}</span>
       </label>
-      <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''}">
-        <input type="checkbox" ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
+      <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
+        <input id="gate-inp-age" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
         <span>${L('18 yaş ve üzeri bir kullanıcı olduğumu beyan ederim.', 'I confirm that I am 18 years of age or older.')}</span>
       </label>
     </div>
     ${errBox}
-    <div class="gate-actions" style="flex-direction:column;gap:8px">
-      ${authReady
-        ? `<button id="gate-accept-btn" class="btn-google" ${!bothOk ? 'disabled' : ''} onclick="signInWithGoogle()">
-            ${gIcon}<span>${L('Google (Gmail) ile Giriş Yap', 'Sign in with Google (Gmail)')}</span>
-          </button>`
-        : `<button id="gate-accept-btn" class="btn-google" ${!bothOk ? 'disabled' : ''} onclick="signInLocalDemo()">
-            ${gIcon}<span>${L('Test Profili ile Giriş Yap (Yerel Geliştirme)', 'Sign in with Local Test Profile')}</span>
-          </button>`}
-      <button class="btn btn-secondary gate-decline" style="width:100%" onclick="declineLegalGate()">${L('Vazgeç', 'Decline')}</button>
+    <div class="gate-actions">
+      <button id="gate-accept-btn" class="btn btn-primary gate-accept" ${!canSubmit ? 'disabled' : ''} onclick="submitUserOnboarding()">
+        <span class="ms">check_circle</span><span>${L('Onayla ve Siteye Gir', 'Confirm & Enter Site')}</span>
+      </button>
+      <button class="btn btn-secondary gate-decline" onclick="declineLegalGate()">${L('Vazgeç', 'Decline')}</button>
     </div>
   `;
 }
 
-/* ===== SUPABASE GMAIL AUTH, USER PROFILE, WEEKLY 1-SAVE QUOTA & LIVE TRACKER ===== */
+/* ===== SUPABASE GMAIL AUTH, USER PROFILE (CITY/DISTRICT + SCROLL-LOCK), WEEKLY 1-SAVE & ADMIN ===== */
+const ADMIN_EMAIL = 'bthnson@gmail.com';
+const TR_CITIES = [
+  'Adana','Adıyaman','Afyonkarahisar','Ağrı','Aksaray','Amasya','Ankara','Antalya','Ardahan','Artvin',
+  'Aydın','Balıkesir','Bartın','Batman','Bayburt','Bilecik','Bingöl','Bitlis','Bolu','Burdur',
+  'Bursa','Çanakkale','Çankırı','Çorum','Denizli','Diyarbakır','Düzce','Edirne','Elazığ','Erzincan',
+  'Erzurum','Eskişehir','Gaziantep','Giresun','Gümüşhane','Hakkari','Hatay','Iğdır','Isparta','İstanbul',
+  'İzmir','Kahramanmaraş','Karabük','Karaman','Kars','Kastamonu','Kayseri','Kırıkkale','Kırklareli','Kırşehir',
+  'Kilis','Kocaeli','Konya','Kütahya','Malatya','Manisa','Mardin','Mersin','Muğla','Muş',
+  'Nevşehir','Niğde','Ordu','Osmaniye','Rize','Sakarya','Samsun','Şanlıurfa','Siirt','Sinop',
+  'Şırnak','Sivas','Tekirdağ','Tokat','Trabzon','Tunceli','Uşak','Van','Yalova','Yozgat','Zonguldak','Yurt Dışı'
+];
+
 let AUTH_CFG = { configured: false, supabase_url: '', supabase_anon_key: '', week_key: 'week_25', week_label: 'Hafta 25' };
 let SB_CLIENT = null;
 let CURRENT_USER = null; // { id, name, email, avatar, isDemo }
+let USER_PROFILE = null; // { user_id, full_name, email, city, district, terms_version, terms_accepted_at }
 let AUTH_ERR_MSG = '';
+let GATE_SCROLLED_END = false;
+let ONB_CITY = '';
+let ONB_DISTRICT = '';
 let SAVED_PLANS = [];
 let ACTIVE_PLAN_ID = null;
 let PLANS_POLL_TIMER = null;
 let PLANS_LAST_REFRESH = '';
+let ADMIN_PROFILES = [];
+let ADMIN_PLANS = [];
+let ADMIN_TAB = 'plans';
+let ADMIN_SEARCH = '';
+let ADMIN_INSPECT_PLAN_ID = null;
+
+function isAdminUser() {
+  return Boolean(CURRENT_USER && String(CURRENT_USER.email || '').trim().toLowerCase() === ADMIN_EMAIL);
+}
+
+function _canSubmitOnboarding() {
+  const c = (document.getElementById('onb-city')?.value || ONB_CITY || '').trim();
+  const d = (document.getElementById('onb-district')?.value || ONB_DISTRICT || '').trim();
+  return Boolean(GATE_SCROLLED_END && GATE_CHK_TERMS && GATE_CHK_AGE && c.length >= 2 && d.length >= 2);
+}
+
+function _syncOnboardingSubmitBtn() {
+  const btn = document.getElementById('gate-accept-btn');
+  if (btn) btn.disabled = !_canSubmitOnboarding();
+}
+
+function onOnboardingFieldChange() {
+  ONB_CITY = (document.getElementById('onb-city')?.value || '').trim();
+  ONB_DISTRICT = (document.getElementById('onb-district')?.value || '').trim();
+  _syncOnboardingSubmitBtn();
+}
+
+function onGateLegalScroll(el) {
+  if (!el || GATE_SCROLLED_END) return;
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 14) {
+    GATE_SCROLLED_END = true;
+    const hint = document.getElementById('gate-scroll-hint');
+    if (hint) {
+      hint.classList.add('done');
+      hint.innerHTML = `<span class="ms" style="font-size:16px">check_circle</span><span>${L('Metnin tamamı okundu, artık aşağıdaki maddeleri onaylayabilirsiniz.', 'Full notice read. You may now confirm the checkboxes below.')}</span>`;
+    }
+    ['gate-lbl-terms', 'gate-lbl-age'].forEach(id => {
+      const l = document.getElementById(id);
+      if (l) l.classList.remove('locked');
+    });
+    ['gate-inp-terms', 'gate-inp-age'].forEach(id => {
+      const i = document.getElementById(id);
+      if (i) i.disabled = false;
+    });
+    _syncOnboardingSubmitBtn();
+  }
+}
+
+function toggleGateCheck(which, val) {
+  if (!GATE_SCROLLED_END) return;
+  if (which === 'age') GATE_CHK_AGE = Boolean(val);
+  else GATE_CHK_TERMS = Boolean(val);
+  const lblAge = document.getElementById('gate-lbl-age');
+  const lblTerms = document.getElementById('gate-lbl-terms');
+  if (lblAge) lblAge.classList.toggle('checked', GATE_CHK_AGE);
+  if (lblTerms) lblTerms.classList.toggle('checked', GATE_CHK_TERMS);
+  _syncOnboardingSubmitBtn();
+}
 
 function _userFromSession(sbUser) {
   if (!sbUser) return null;
@@ -4668,16 +4854,82 @@ function _initialsOf(name) {
   return String(parts[0] || 'U').slice(0, 2).toUpperCase();
 }
 
+async function loadUserProfile() {
+  USER_PROFILE = null;
+  if (!CURRENT_USER) return null;
+  if (SB_CLIENT && !CURRENT_USER.isDemo) {
+    try {
+      const { data, error } = await SB_CLIENT
+        .from('user_profiles')
+        .select('*')
+        .eq('user_id', CURRENT_USER.id)
+        .maybeSingle();
+      if (!error && data && data.city && data.district) {
+        USER_PROFILE = data;
+      }
+    } catch (_) {}
+  } else {
+    try {
+      const raw = localStorage.getItem('ictus_demo_profile');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.city && p.district) USER_PROFILE = p;
+      }
+    } catch (_) {}
+  }
+  return USER_PROFILE;
+}
+
+async function submitUserOnboarding() {
+  if (!CURRENT_USER || !_canSubmitOnboarding()) return;
+  AUTH_ERR_MSG = '';
+  const city = (document.getElementById('onb-city')?.value || ONB_CITY).trim();
+  const district = (document.getElementById('onb-district')?.value || ONB_DISTRICT).trim();
+  const btn = document.getElementById('gate-accept-btn');
+  if (btn) btn.disabled = true;
+
+  const payload = {
+    user_id: CURRENT_USER.id,
+    full_name: CURRENT_USER.name,
+    email: CURRENT_USER.email,
+    avatar_url: CURRENT_USER.avatar || '',
+    city,
+    district,
+    terms_version: 'v2',
+    terms_accepted_at: new Date().toISOString(),
+  };
+
+  try {
+    if (SB_CLIENT && !CURRENT_USER.isDemo) {
+      const { data, error } = await SB_CLIENT
+        .from('user_profiles')
+        .upsert(payload, { onConflict: 'user_id' })
+        .select()
+        .single();
+      if (error) {
+        AUTH_ERR_MSG = L('Profil kaydedilemedi (Supabase user_profiles tablosu kurulu mu?): ', 'Profile save error: ') + (error.message || '');
+        renderLegalGate(false);
+        return;
+      }
+      USER_PROFILE = data;
+    } else {
+      USER_PROFILE = payload;
+      try { localStorage.setItem('ictus_demo_profile', JSON.stringify(USER_PROFILE)); } catch (_) {}
+    }
+    saveLegalConsent();
+    hideLegalGate();
+    renderProfileHeader();
+    await loadSavedPlans();
+    if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 async function initAuthSystem() {
   try {
     AUTH_CFG = await fetch('/api/auth_config').then(r => r.json());
   } catch (_) {}
-
-  // Pre-tick checkboxes if user already accepted legal terms earlier (returning from Google redirect!)
-  if (hasLegalConsent()) {
-    GATE_CHK_AGE = true;
-    GATE_CHK_TERMS = true;
-  }
 
   if (AUTH_CFG.configured && window.supabase && typeof window.supabase.createClient === 'function') {
     SB_CLIENT = window.supabase.createClient(AUTH_CFG.supabase_url, AUTH_CFG.supabase_anon_key, {
@@ -4687,8 +4939,6 @@ async function initAuthSystem() {
     if (error) AUTH_ERR_MSG = error.message || '';
     if (data && data.session && data.session.user) {
       CURRENT_USER = _userFromSession(data.session.user);
-      saveLegalConsent();
-      // Clean OAuth hash/query params from URL after successful login
       if (window.location.hash && window.location.hash.includes('access_token')) {
         window.history.replaceState({}, '', window.location.pathname || '/');
       }
@@ -4698,39 +4948,54 @@ async function initAuthSystem() {
       const changed = (Boolean(nextU) !== Boolean(CURRENT_USER)) || (nextU && CURRENT_USER && nextU.id !== CURRENT_USER.id);
       CURRENT_USER = nextU;
       if (CURRENT_USER) {
-        saveLegalConsent();
-        hideLegalGate();
-        renderProfileHeader();
-        if (changed) await loadSavedPlans();
+        if (changed) {
+          GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+          await loadUserProfile();
+          if (USER_PROFILE) {
+            hideLegalGate();
+            await loadSavedPlans();
+          } else {
+            showLegalGate(false);
+          }
+          renderProfileHeader();
+        }
       } else {
+        USER_PROFILE = null;
         SAVED_PLANS = [];
+        GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
         renderProfileHeader();
         updateSavePlanButtons();
         showLegalGate(false);
       }
     });
   } else {
-    // Localhost dev fallback ONLY when SUPABASE_URL env var is absent
     try {
       const rawDemo = localStorage.getItem('ictus_demo_user');
-      if (rawDemo && hasLegalConsent()) CURRENT_USER = JSON.parse(rawDemo);
+      if (rawDemo) CURRENT_USER = JSON.parse(rawDemo);
     } catch (_) {}
   }
 
-  renderProfileHeader();
   if (CURRENT_USER) {
-    hideLegalGate();
-    await loadSavedPlans();
+    await loadUserProfile();
+    renderProfileHeader();
+    if (USER_PROFILE) {
+      hideLegalGate();
+      await loadSavedPlans();
+      if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
+    } else {
+      GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+      showLegalGate(false);
+    }
   } else {
+    renderProfileHeader();
     showLegalGate(false);
   }
 }
 
 async function signInWithGoogle() {
-  if (!(GATE_CHK_AGE && GATE_CHK_TERMS) || !SB_CLIENT) return;
+  if (!SB_CLIENT) return;
   AUTH_ERR_MSG = '';
-  saveLegalConsent();
-  const btn = document.getElementById('gate-accept-btn');
+  const btn = document.getElementById('gate-google-btn');
   if (btn) { btn.disabled = true; btn.innerHTML = `<span class="ms">hourglass_top</span><span>${L('Google yönlendiriliyor...', 'Redirecting to Google...')}</span>`; }
   const redirectTo = window.location.origin + (window.location.pathname || '/');
   const { error } = await SB_CLIENT.auth.signInWithOAuth({
@@ -4743,14 +5008,18 @@ async function signInWithGoogle() {
   }
 }
 
-function signInLocalDemo() {
-  if (!(GATE_CHK_AGE && GATE_CHK_TERMS)) return;
-  saveLegalConsent();
-  CURRENT_USER = { id: 'demo_local', name: 'Test Kullanıcı', email: 'test@gmail.com', avatar: '', isDemo: true };
+async function signInLocalDemo() {
+  CURRENT_USER = { id: 'demo_admin', name: 'Batuhan Özdemir', email: ADMIN_EMAIL, avatar: '', isDemo: true };
   try { localStorage.setItem('ictus_demo_user', JSON.stringify(CURRENT_USER)); } catch (_) {}
-  hideLegalGate();
+  await loadUserProfile();
   renderProfileHeader();
-  loadSavedPlans();
+  if (USER_PROFILE) {
+    hideLegalGate();
+    await loadSavedPlans();
+  } else {
+    GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+    showLegalGate(false);
+  }
 }
 
 async function signOutUser() {
@@ -4758,10 +5027,13 @@ async function signOutUser() {
   if (SB_CLIENT) {
     try { await SB_CLIENT.auth.signOut(); } catch (_) {}
   }
-  try { localStorage.removeItem('ictus_demo_user'); } catch (_) {}
+  try { localStorage.removeItem('ictus_demo_user'); localStorage.removeItem('ictus_demo_profile'); } catch (_) {}
   CURRENT_USER = null;
+  USER_PROFILE = null;
   SAVED_PLANS = [];
   ACTIVE_PLAN_ID = null;
+  GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+  ONB_CITY = ''; ONB_DISTRICT = '';
   renderProfileHeader();
   updateSavePlanButtons();
   showLegalGate(false);
@@ -4777,6 +5049,8 @@ function renderProfileHeader() {
   const avEl = document.getElementById('hdr-prof-av');
   const nmEl = document.getElementById('hdr-prof-name');
   const menuEl = document.getElementById('hdr-prof-menu');
+  const navAdm = document.getElementById('nav-admin');
+  if (navAdm) navAdm.style.display = isAdminUser() ? '' : 'none';
   if (!wrap || !avEl || !nmEl || !menuEl) return;
   if (!CURRENT_USER) {
     wrap.classList.remove('show');
@@ -4790,12 +5064,14 @@ function renderProfileHeader() {
   nmEl.textContent = CURRENT_USER.name.split(/\s+/)[0] || CURRENT_USER.name;
 
   const wkPlan = hasCurrentWeekPlan();
+  const locTxt = (USER_PROFILE && USER_PROFILE.city) ? `${USER_PROFILE.city}${USER_PROFILE.district ? ' / ' + USER_PROFILE.district : ''}` : '';
   menuEl.innerHTML = `
     <div class="pm-user">
       <span class="prof-av">${avHtml}</span>
       <div class="pm-uinfo">
-        <b>${CURRENT_USER.name}</b>
+        <b>${CURRENT_USER.name} ${isAdminUser() ? '<span class="adm-badge">ADMIN</span>' : ''}</b>
         <span>${CURRENT_USER.email}</span>
+        ${locTxt ? `<span style="color:var(--ink);font-weight:600;margin-top:2px">${locTxt}</span>` : ''}
       </div>
     </div>
     <div class="pm-quota ${wkPlan ? 'used' : ''}">
@@ -4805,6 +5081,10 @@ function renderProfileHeader() {
     <button class="btn btn-primary btn-sm" style="width:100%" onclick="closeProfileMenu();switchView('plans')">
       <span class="ms" style="font-size:16px">bookmark_added</span> ${L('Planlarım ve Canlı Takip', 'My Plans & Live Tracker')}
     </button>
+    ${isAdminUser() ? `
+      <button class="btn btn-secondary btn-sm" style="width:100%;border-color:var(--ink)" onclick="closeProfileMenu();switchView('admin')">
+        <span class="ms" style="font-size:16px">admin_panel_settings</span> Admin Paneli
+      </button>` : ''}
     <button class="btn btn-secondary btn-sm" style="width:100%" onclick="signOutUser()">
       <span class="ms" style="font-size:16px">logout</span> ${L('Çıkış Yap', 'Sign Out')}
     </button>
@@ -4831,6 +5111,7 @@ async function loadSavedPlans() {
       const { data, error } = await SB_CLIENT
         .from('saved_plans')
         .select('*')
+        .eq('user_id', CURRENT_USER.id)
         .order('created_at', { ascending: false });
       if (!error && Array.isArray(data)) SAVED_PLANS = data;
     } catch (_) {}
@@ -4843,6 +5124,230 @@ async function loadSavedPlans() {
   renderProfileHeader();
   updateSavePlanButtons();
   if (CURRENT_VIEW === 'plans') renderPlansView();
+}
+
+/* ===== ADMIN PANEL (bthnson@gmail.com ONLY · BACKED BY SUPABASE RLS) ===== */
+async function enterAdminView() {
+  if (!isAdminUser()) {
+    const root = document.getElementById('admin-root');
+    if (root) root.innerHTML = `<div class="plans-empty"><span class="ms" style="color:var(--bad)">lock</span><h3>Yetkisiz Erişim</h3><p class="rsec-sub">Bu panel yalnızca yönetici hesabı (${ADMIN_EMAIL}) için açıktır.</p><button class="btn btn-primary" onclick="switchView('home')">Ana Sayfaya Dön</button></div>`;
+    return;
+  }
+  renderAdminView(true);
+  await loadAdminData();
+}
+
+async function loadAdminData() {
+  if (!isAdminUser()) return;
+  if (SB_CLIENT && !CURRENT_USER.isDemo) {
+    try {
+      const [pRes, plRes] = await Promise.all([
+        SB_CLIENT.from('user_profiles').select('*').order('created_at', { ascending: false }),
+        SB_CLIENT.from('saved_plans').select('*').order('created_at', { ascending: false }),
+      ]);
+      if (!pRes.error && Array.isArray(pRes.data)) ADMIN_PROFILES = pRes.data;
+      if (!plRes.error && Array.isArray(plRes.data)) ADMIN_PLANS = plRes.data;
+    } catch (_) {}
+  } else {
+    ADMIN_PROFILES = USER_PROFILE ? [USER_PROFILE] : [];
+    ADMIN_PLANS = SAVED_PLANS.slice();
+  }
+  renderAdminView(false);
+}
+
+function setAdminTab(t) { ADMIN_TAB = t; renderAdminView(false); }
+function setAdminSearch(q) { ADMIN_SEARCH = String(q || '').toLowerCase().trim(); renderAdminView(false); }
+function inspectAdminPlan(pid) {
+  ADMIN_INSPECT_PLAN_ID = (ADMIN_INSPECT_PLAN_ID === pid) ? null : pid;
+  renderAdminView(false);
+}
+
+function _fmtDateTr(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 16);
+  return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderAdminView(loading = false) {
+  const root = document.getElementById('admin-root');
+  if (!root || !isAdminUser()) return;
+
+  const profByUid = new Map();
+  ADMIN_PROFILES.forEach(p => profByUid.set(p.user_id, p));
+
+  const wkKey = AUTH_CFG.week_key || '';
+  const thisWeekPlans = ADMIN_PLANS.filter(p => p.week_key === wkKey);
+  const cityCounts = {};
+  ADMIN_PROFILES.forEach(p => { if (p.city) cityCounts[p.city] = (cityCounts[p.city] || 0) + 1; });
+  const topCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${x[0]} (${x[1]})`).join(', ') || '-';
+
+  const q = ADMIN_SEARCH;
+  const filteredPlans = ADMIN_PLANS.filter(pl => {
+    if (!q) return true;
+    const pr = profByUid.get(pl.user_id) || {};
+    const hay = `${pr.full_name || ''} ${pr.email || ''} ${pr.city || ''} ${pr.district || ''} ${pl.plan_name || ''} ${pl.week_label || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+  const filteredUsers = ADMIN_PROFILES.filter(pr => {
+    if (!q) return true;
+    const hay = `${pr.full_name || ''} ${pr.email || ''} ${pr.city || ''} ${pr.district || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const planCntByUid = {};
+  ADMIN_PLANS.forEach(pl => { planCntByUid[pl.user_id] = (planCntByUid[pl.user_id] || 0) + 1; });
+
+  let inspectHtml = '';
+  if (ADMIN_INSPECT_PLAN_ID) {
+    const iPlan = ADMIN_PLANS.find(p => p.id === ADMIN_INSPECT_PLAN_ID);
+    if (iPlan) {
+      const iProf = profByUid.get(iPlan.user_id) || {};
+      const ev = evaluateSavedPlanLive(iPlan);
+      inspectHtml = `
+        <div class="adm-inspect-panel">
+          <div class="adm-bar">
+            <div>
+              <strong style="font-size:15px">${iProf.full_name || 'Üye'} (${iProf.email || iPlan.user_id.slice(0, 8)})</strong>
+              <div class="rsec-sub">${iProf.city ? `${iProf.city} / ${iProf.district} · ` : ''}${iPlan.plan_name} · ${_fmtDateTr(iPlan.created_at)}</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="inspectAdminPlan(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
+          </div>
+          <div class="pblocks-grid">
+            ${ev.blocks.map(b => `
+              <div class="pblock-card st-${b.statusKey}">
+                <div class="pb-hd">
+                  <div><div class="pb-name">${b.letter} Bloğu</div><div class="pb-cols">${fmtCols(b.cols)}</div></div>
+                  <span class="pb-badge ${b.statusKey}">${b.statusLbl}</span>
+                </div>
+                <div class="pb-score-row">
+                  <div class="pb-hits">${b.currentHits}<small> / 15</small></div>
+                  <div class="pb-meta">${b.confirmedHits} kesin · ${b.confirmedMisses} yattı · Maks ${b.maxPossible}</div>
+                </div>
+                <div class="pb-odds">
+                  <div class="pb-o"><span>12+</span><b>${fmtPct(b.dp.p12, 1)}</b></div>
+                  <div class="pb-o"><span>13+</span><b>${fmtPct(b.dp.p13, 1)}</b></div>
+                  <div class="pb-o"><span>14+</span><b>${fmtPct(b.dp.p14, 2)}</b></div>
+                  <div class="pb-o"><span>15</span><b>${fmtPct(b.dp.p15, 2)}</b></div>
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="pmatrix-scroll">
+            <table class="pmatrix-tbl">
+              <thead>
+                <tr>
+                  <th>#</th><th class="tl">Karşılaşma</th><th>Durum</th>
+                  ${ev.blocks.map(b => `<th>${b.letter} (${b.currentHits}/15)</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${ev.mStates.map((ms, j) => `
+                  <tr>
+                    <td class="rsec-sub">${ms.no}</td>
+                    <td class="tl"><strong>${ms.home} – ${ms.away}</strong></td>
+                    <td><span class="pm-clk ${ms.state}">${ms.state === 'post' ? `${ms.score_h}–${ms.score_a} MS` : (ms.state === 'in' ? `${ms.clock} ${ms.score_h}–${ms.score_a}` : 'Başlamadı')}</span></td>
+                    ${ev.blocks.map(b => {
+                      const mask = Number(b.picks[j] || 0);
+                      const hit = (mask & ms.curBit) !== 0;
+                      const cls = ms.state === 'post' ? (hit ? 'hit' : 'miss') : (ms.state === 'in' ? (hit ? 'live-hit' : 'live-miss') : '');
+                      return `<td><span class="pm-pick ${cls}">${maskToPickStr(mask)}${ms.state === 'post' ? (hit ? ' ✓' : ' ✗') : ''}</span></td>`;
+                    }).join('')}
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+  }
+
+  root.innerHTML = `
+    <div class="plans-top">
+      <div class="plans-top-l">
+        <div class="plans-h1" style="display:flex;align-items:center;gap:8px"><span>Admin Kontrol Paneli</span><span class="adm-badge">YÖNETİCİ</span></div>
+        <div class="plans-sub"><span>${CURRENT_USER.email} · Tüm üyeler, şehir/ilçe dağılımı ve kaydedilen haftalık planlar</span></div>
+      </div>
+      <div class="plans-top-r">
+        <button class="btn btn-secondary btn-sm" onclick="loadAdminData()"><span class="ms" style="font-size:15px">refresh</span> Yenile</button>
+      </div>
+    </div>
+
+    <div class="plans-kpis">
+      <div class="pkpi home"><span>Toplam Üye</span><b>${ADMIN_PROFILES.length}</b><small>KVKK & 18+ onaylı profil</small></div>
+      <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>${AUTH_CFG.week_label || ''}</small></div>
+      <div class="pkpi"><span>Toplam Kayıtlı Plan</span><b>${ADMIN_PLANS.length}</b><small>Tüm haftalar</small></div>
+      <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
+    </div>
+
+    <div class="adm-bar">
+      <div class="seg">
+        <button class="seg-btn ${ADMIN_TAB === 'plans' ? 'active' : ''}" onclick="setAdminTab('plans')">Kayıtlı Planlar (${ADMIN_PLANS.length})</button>
+        <button class="seg-btn ${ADMIN_TAB === 'users' ? 'active' : ''}" onclick="setAdminTab('users')">Üyeler (${ADMIN_PROFILES.length})</button>
+      </div>
+      <input type="text" class="adm-search" value="${ADMIN_SEARCH}" placeholder="Ad, Gmail, şehir veya ilçe ara..." oninput="setAdminSearch(this.value)" />
+    </div>
+
+    ${inspectHtml}
+
+    <div class="pmatrix-panel">
+      ${loading ? `<div style="padding:28px;text-align:center" class="rsec-sub">Veriler Supabase'ten yükleniyor...</div>` : (
+        ADMIN_TAB === 'plans' ? `
+          <div class="pmatrix-scroll">
+            <table class="pmatrix-tbl">
+              <thead>
+                <tr>
+                  <th class="tl">Üye & Gmail</th>
+                  <th class="tl">Şehir / İlçe</th>
+                  <th class="tl">Plan & Strateji</th>
+                  <th>En İyi Blok</th>
+                  <th>Canlı 12+</th>
+                  <th>Kayıt Tarihi</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredPlans.length ? filteredPlans.map(pl => {
+                  const pr = profByUid.get(pl.user_id) || {};
+                  const ev = evaluateSavedPlanLive(pl);
+                  const best = ev.blocks.slice().sort((a, b) => (b.currentHits - a.currentHits) || (b.dp.p12 - a.dp.p12))[0];
+                  return `<tr>
+                    <td class="tl"><strong>${pr.full_name || 'Üye'}</strong><div class="rsec-sub">${pr.email || pl.user_id.slice(0, 8)}</div></td>
+                    <td class="tl">${pr.city ? `<strong>${pr.city}</strong> <span class="rsec-sub">/ ${pr.district || '-'}</span>` : '<span class="rsec-sub">-</span>'}</td>
+                    <td class="tl"><strong>${pl.week_label}</strong><div class="rsec-sub">${fmtInt(pl.total_cols)} kolon · ${getModeLabel(pl.strategy_mode)}</div></td>
+                    <td>${best ? `<span class="pb-badge ${best.statusKey}">${best.letter} · ${best.currentHits}/15</span>` : '-'}</td>
+                    <td><strong>${fmtPct(ev.unionOdds.p12, 1)}</strong></td>
+                    <td class="rsec-sub">${_fmtDateTr(pl.created_at)}</td>
+                    <td><button class="btn btn-secondary btn-sm" onclick="inspectAdminPlan('${pl.id}')">${ADMIN_INSPECT_PLAN_ID === pl.id ? 'Kapat' : 'İncele'}</button></td>
+                  </tr>`;
+                }).join('') : `<tr><td colspan="7" class="rsec-sub" style="padding:24px">Henüz kayıtlı plan yok.</td></tr>`}
+              </tbody>
+            </table>
+          </div>` : `
+          <div class="pmatrix-scroll">
+            <table class="pmatrix-tbl">
+              <thead>
+                <tr>
+                  <th class="tl">Ad Soyad</th>
+                  <th class="tl">Gmail</th>
+                  <th class="tl">Şehir / İlçe</th>
+                  <th>Kayıtlı Plan</th>
+                  <th>KVKK & 18+ Onay</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredUsers.length ? filteredUsers.map(pr => `
+                  <tr>
+                    <td class="tl"><strong>${pr.full_name || '-'}</strong></td>
+                    <td class="tl">${pr.email || '-'}</td>
+                    <td class="tl"><strong>${pr.city || '-'}</strong> <span class="rsec-sub">/ ${pr.district || '-'}</span></td>
+                    <td><strong>${planCntByUid[pr.user_id] || 0}</strong></td>
+                    <td class="rsec-sub">${_fmtDateTr(pr.terms_accepted_at || pr.created_at)} (${pr.terms_version || 'v2'})</td>
+                  </tr>`).join('') : `<tr><td colspan="5" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
+              </tbody>
+            </table>
+          </div>`
+      )}
+    </div>
+  `;
 }
 
 function updateSavePlanButtons() {
