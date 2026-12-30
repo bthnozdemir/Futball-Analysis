@@ -557,60 +557,175 @@
   }
   .cockpit > * { min-width: 0; min-height: 0; }
 
-  /* REAL SLIDE-SHOW CURTAIN MORPH: BROWSE (CENTERED EDITORIAL TABLE + DUAL IAB 160x600 SPONSOR RAILS) <-> DETAIL (348px RAIL + ANALYSIS) */
+  /* REAL SLIDE-SHOW CURTAIN MORPH + GOOGLE-COMPLIANT IAB SELF-PROMO AD SYSTEM */
   .wk-browse-stage {
     display: flex; align-items: stretch; justify-content: center; gap: 16px;
     width: 100%; height: 100%; min-width: 0; min-height: 0;
     transition: gap 360ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .home-ad-stage {
+    display: flex; align-items: flex-start; justify-content: center; gap: 20px;
+    width: 100%; min-width: 0;
+  }
+  .home-ad-stage .home-wrap { flex: 1 1 auto; min-width: 0; max-width: 1160px; margin: 0; }
+  .home-ad-stage .wk-ad-rail { padding-top: var(--s4); }
+  .home-ad-stage .wk-ad-slot { position: sticky; top: 72px; height: 600px; }
+
   .wk-ad-rail {
     display: none; flex-shrink: 0; width: 160px;
     align-items: center; justify-content: center;
-    overflow: hidden; opacity: 1;
-    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    overflow: visible; opacity: 1;
+    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
   }
+  .wk-ad-rail.is-closed { display: none !important; }
+
+  /* IAB 160x600 Wide Skyscraper Card (Google Side Rail compliant with real X close button) */
   .wk-ad-slot {
-    width: 160px; height: min(600px, calc(100vh - 104px));
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-panel);
-    padding: 14px 12px;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    text-align: center; user-select: none;
+    position: relative; width: 160px; height: min(600px, calc(100vh - 104px));
+    border-radius: var(--r-panel); overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    text-align: left; user-select: none;
+    border: 1px solid var(--line); background: var(--surface);
   }
-  .wk-ad-badge {
-    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
-    color: var(--muted); text-transform: uppercase;
-    padding: 2px 7px; border-radius: var(--r-cell);
-    background: var(--surface-subtle); border: 1px solid var(--line);
+  .wk-ad-slot.theme-dark {
+    background: linear-gradient(165deg, #14201B 0%, #1C2E26 58%, #101A16 100%);
+    border-color: #243830; color: #FFFFFF;
   }
-  .wk-ad-body {
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  .wk-ad-slot.theme-light {
+    background: linear-gradient(180deg, #EFF4FF 0%, #FFFFFF 42%, #F7F9F8 100%);
+    border-color: var(--line-strong); color: var(--ink);
   }
-  .wk-ad-ico {
-    width: 44px; height: 44px; border-radius: var(--r-panel);
+  .ad-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 8px 8px 6px; z-index: 2;
+  }
+  .ad-tag {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 3px;
+    background: rgba(20, 32, 27, 0.07); color: var(--muted);
+  }
+  .theme-dark .ad-tag, .ad-rect .ad-tag { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.74); }
+  .ad-rect .ad-sky-cta { background: #FFFFFF; color: #14201B; }
+  .ad-x {
+    width: 22px; height: 22px; border-radius: 4px; border: 1px solid transparent;
+    background: rgba(20, 32, 27, 0.06); color: var(--muted);
+    display: grid; place-items: center; cursor: pointer; font-size: 14px; line-height: 1;
+    transition: background-color .15s var(--ease), color .15s var(--ease);
+  }
+  .ad-x:hover { background: rgba(20, 32, 27, 0.14); color: var(--ink); }
+  .theme-dark .ad-x { background: rgba(255, 255, 255, 0.10); color: rgba(255, 255, 255, 0.75); }
+  .theme-dark .ad-x:hover { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
+
+  .ad-sky-body {
+    flex: 1; padding: 10px 12px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .ad-sky-brand { display: flex; align-items: center; gap: 6px; }
+  .ad-hex {
+    width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0;
     display: grid; place-items: center;
-    border: 1px solid var(--line-strong); background: var(--surface-subtle); color: var(--ink);
+    background: #FFFFFF; color: #14201B;
   }
-  .wk-ad-left .wk-ad-ico { color: var(--warn); border-color: rgba(161, 98, 7, 0.32); background: var(--warn-tint); }
-  .wk-ad-right .wk-ad-ico { color: var(--ink); border-color: var(--line-strong); background: var(--surface-subtle); }
-  .wk-ad-ico .ms { font-size: 22px; }
-  .wk-ad-line { width: 28px; height: 3px; border-radius: 99px; background: var(--line-strong); }
-  .wk-ad-left .wk-ad-line { background: var(--good); }
-  .wk-ad-right .wk-ad-line { background: var(--ink); }
-  .wk-ad-title { font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: 0.01em; }
-  .wk-ad-dim { font-size: 11px; font-weight: 600; color: var(--muted); }
-  .wk-ad-code {
-    font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted);
-    padding: 2px 8px; border-radius: var(--r-cell);
-    background: var(--surface-subtle); border: 1px solid var(--line);
+  .theme-light .ad-hex { background: #14201B; color: #FFFFFF; }
+  .ad-sky-bname { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; }
+  .ad-sky-title { font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+  .ad-sky-desc { font-size: 11.5px; line-height: 1.45; opacity: 0.82; }
+  .ad-sky-art {
+    border-radius: 6px; padding: 8px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .theme-light .ad-sky-art { background: #FFFFFF; border-color: var(--line); }
+  .ad-sky-kpi {
+    display: flex; align-items: baseline; justify-content: space-between;
+    font-size: 11px; font-weight: 700; margin-bottom: 6px;
+  }
+  .ad-sky-bars { display: flex; align-items: flex-end; gap: 4px; height: 42px; }
+  .ad-sky-bars span { flex: 1; border-radius: 2px 2px 0 0; display: block; }
+  .ad-sky-cta {
+    width: 100%; height: 34px; border-radius: var(--r-cell); border: none; cursor: pointer;
+    font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    transition: opacity .15s var(--ease), transform .1s var(--ease);
+  }
+  .ad-sky-cta:hover { opacity: 0.9; }
+  .theme-dark .ad-sky-cta { background: #FFFFFF; color: #14201B; }
+  .theme-light .ad-sky-cta { background: #14201B; color: #FFFFFF; }
+  .ad-sky-foot {
+    padding: 6px 10px; font-size: 10px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--line); color: var(--muted);
+  }
+  .theme-dark .ad-sky-foot { border-top-color: rgba(255, 255, 255, 0.10); color: rgba(255, 255, 255, 0.52); }
+
+  /* IAB 728x90 Desktop Leaderboard / 320x100 Mobile Inline Banner */
+  .ad-lb-wrap {
+    width: 100%; display: flex; justify-content: center; margin: 0 auto;
+  }
+  .ad-lb-wrap.pad-top { margin-top: var(--s4); }
+  .ad-lb {
+    width: 100%; max-width: 728px; min-height: 90px;
+    border-radius: var(--r-panel); padding: 12px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    position: relative; overflow: hidden;
+  }
+  .ad-lb.theme-dark {
+    background: linear-gradient(95deg, #14201B 0%, #1E332A 65%, #162620 100%);
+    border-color: #263E34; color: #FFFFFF;
+  }
+  .ad-lb.theme-soft {
+    background: linear-gradient(95deg, #EFF4FF 0%, #FFFFFF 55%, #F4F7F5 100%);
+    border-color: rgba(29, 78, 216, 0.24); color: var(--ink);
+  }
+  .ad-lb-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+  .ad-lb-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ad-lb-top { display: flex; align-items: center; gap: 6px; }
+  .ad-lb-title { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ad-lb-sub { font-size: 12px; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ad-lb-btn {
+    height: 36px; padding: 0 14px; border-radius: var(--r-cell); border: none; cursor: pointer;
+    font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #14201B; color: #FFFFFF; transition: opacity .15s var(--ease);
+  }
+  .ad-lb.theme-dark .ad-lb-btn { background: #FFFFFF; color: #14201B; }
+  .ad-lb-btn:hover { opacity: 0.88; }
+
+  /* Mobile-only In-Feed 320x100 Slot (between leagues in Weekly Matches) */
+  .wk-mob-infeed { display: none; }
+
+  /* IAB 300x250 Medium Rectangle (Live Match Right Panel Bottom & Mobile Bottom) */
+  .ad-rect-wrap {
+    display: flex; justify-content: center; width: 100%;
+  }
+  .ad-rect {
+    width: 100%; max-width: 300px; min-height: 250px;
+    border-radius: var(--r-panel); padding: 14px;
+    background: linear-gradient(155deg, #14201B 0%, #1B2F27 60%, #111D18 100%);
+    border: 1px solid #253B32; color: #FFFFFF;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .ad-rect-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ad-rect-title { font-size: 17px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+  .ad-rect-desc { font-size: 12px; color: rgba(255, 255, 255, 0.78); line-height: 1.45; }
+  .ad-rect-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ad-rect-k {
+    padding: 6px 4px; border-radius: 4px; text-align: center;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .ad-rect-k b { display: block; font-size: 13px; color: #FFFFFF; }
+  .ad-rect-k span { font-size: 10px; color: rgba(255, 255, 255, 0.68); }
+
+  /* Mobile Sticky Dismissible 320x50 Anchor (Google Anchor Ad compliant) */
+  .mob-ad-anchor {
+    display: none;
   }
 
   @media (min-width: 1360px) {
-    #view-cockpit.mode-browse .wk-ad-rail { display: flex; }
+    #view-cockpit.mode-browse .wk-ad-rail,
+    .home-ad-stage .wk-ad-rail { display: flex; }
   }
   @media (min-width: 1720px) {
-    .wk-browse-stage { gap: 24px; }
+    .wk-browse-stage, .home-ad-stage { gap: 24px; }
   }
 
   @media (min-width: 961px) {
@@ -651,11 +766,54 @@
     }
   }
   @media (max-width: 960px) {
-    .wk-browse-stage { display: block; width: 100%; height: auto; }
+    .wk-browse-stage, .home-ad-stage { display: block; width: 100%; height: auto; }
     .wk-ad-rail { display: none !important; }
     #view-cockpit.mode-browse .center-stack,
     #view-cockpit.mode-browse .right-panel { display: none; }
     #view-cockpit.mode-browse .match-rail { display: flex; }
+
+    /* Mobile 320x100 Leaderboard adaptation */
+    .ad-lb {
+      max-width: 100%; min-height: 92px; padding: 10px 12px; gap: 10px;
+    }
+    .ad-lb-title { font-size: 13px; white-space: normal; }
+    .ad-lb-sub { font-size: 11px; white-space: normal; }
+    .ad-lb-btn { height: 32px; padding: 0 10px; font-size: 11px; }
+    .wk-mob-infeed {
+      display: block; padding: 10px 12px; background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* Mobile Dismissible 320x50 Sticky Anchor right above bottom nav */
+    .mob-ad-anchor {
+      display: flex; align-items: center; justify-content: center;
+      position: fixed; left: 0; right: 0;
+      bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+      z-index: 58; padding: 4px 10px;
+      background: rgba(243, 245, 244, 0.94);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+    }
+    body.mob-anchor-closed .mob-ad-anchor { display: none !important; }
+    .mob-ad-bar {
+      width: 100%; max-width: 340px; height: 48px;
+      border-radius: 6px; padding: 0 8px 0 10px;
+      background: var(--surface); border: 1px solid var(--line-strong);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 2px 8px rgba(20, 32, 27, 0.08);
+    }
+    .mob-ad-info { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; cursor: pointer; }
+    .mob-ad-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+    .mob-ad-txt b { font-size: 11.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mob-ad-txt span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mob-ad-go {
+      padding: 4px 8px; border-radius: 4px; border: none;
+      background: var(--ink); color: #FFFFFF; font-size: 10.5px; font-weight: 700;
+      cursor: pointer; flex-shrink: 0; white-space: nowrap;
+    }
+    body:not(.mob-anchor-closed) main { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+    body:not(.mob-anchor-closed) .site-footer { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+    body:not(.mob-anchor-closed) .toto-footer { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
   }
 
   /* Slide-swap refresh when picking another match in detail rail */
@@ -2305,29 +2463,22 @@
 </header>
 
 <main>
-  <!-- ==================== VIEW 0: LANDING / INTRO HOME PAGE ==================== -->
+  <!-- ==================== VIEW 0: LANDING / INTRO HOME PAGE + STICKY 160x600 RAILS ==================== -->
   <section id="view-home" class="view active">
-    <div id="home-root" class="home-wrap"></div>
+    <div class="home-ad-stage">
+      <aside class="wk-ad-rail ad-rail-left" data-side="left" aria-label="Sponsor"></aside>
+      <div id="home-root" class="home-wrap"></div>
+      <aside class="wk-ad-rail ad-rail-right" data-side="right" aria-label="Sponsor"></aside>
+    </div>
   </section>
 
   <!-- ==================== VIEW 1: WEEKLY MATCHES (HORIZONTAL GRID <-> LEFT RAIL + ANALYSIS MORPH) ==================== -->
   <section id="view-cockpit" class="view mode-browse">
     <div class="cockpit">
 
-      <!-- BROWSE STAGE: DUAL NON-INTRUSIVE IAB 160x600 SPONSOR RAILS + CENTERED WEEKLY TABLE (FOLDS INTO 348px RAIL IN DETAIL MODE) -->
+      <!-- BROWSE STAGE: DUAL NON-INTRUSIVE DISMISSIBLE IAB 160x600 SPONSOR RAILS + CENTERED WEEKLY TABLE -->
       <div class="wk-browse-stage">
-        <aside class="wk-ad-rail wk-ad-left" aria-label="Sponsor">
-          <div class="wk-ad-slot">
-            <span class="wk-ad-badge">Sponsor</span>
-            <div class="wk-ad-body">
-              <div class="wk-ad-ico"><span class="ms">campaign</span></div>
-              <div class="wk-ad-line"></div>
-              <span class="wk-ad-title">Sponsor</span>
-              <span class="wk-ad-dim">160 × 600</span>
-            </div>
-            <span class="wk-ad-code">28</span>
-          </div>
-        </aside>
+        <aside class="wk-ad-rail ad-rail-left" data-side="left" aria-label="Sponsor"></aside>
 
         <aside id="panel-matches" class="panel match-rail">
         <div class="panel-hd">
@@ -2366,18 +2517,7 @@
         </div>
         </aside>
 
-        <aside class="wk-ad-rail wk-ad-right" aria-label="Sponsor">
-          <div class="wk-ad-slot">
-            <span class="wk-ad-badge">Sponsor</span>
-            <div class="wk-ad-body">
-              <div class="wk-ad-ico"><span class="ms">campaign</span></div>
-              <div class="wk-ad-line"></div>
-              <span class="wk-ad-title">Sponsor</span>
-              <span class="wk-ad-dim">160 × 600</span>
-            </div>
-            <span class="wk-ad-code">1903</span>
-          </div>
-        </aside>
+        <aside class="wk-ad-rail ad-rail-right" data-side="right" aria-label="Sponsor"></aside>
       </div>
 
       <!-- CENTER COLUMN: HERO + FULL-WIDTH PITCH + 5-MIN TEMPO -->
@@ -2590,6 +2730,8 @@
       </div>
 
     </div>
+    <!-- GOOGLE-COMPLIANT BOTTOM LEADERBOARD (728x90 DESKTOP / 320x100 MOBILE, ZERO ACCIDENTAL CLICKS) -->
+    <div id="planner-ad-slot" class="ad-lb-wrap pad-top" aria-label="Sponsor"></div>
   </section>
   <!-- ==================== VIEW 3: CANLI MAÇ (IDENTICAL .cockpit DESIGN TO MAÇ ANALİZİ, TODAY ONLY) ==================== -->
   <section id="view-live" class="view">
@@ -2721,6 +2863,10 @@
           <div id="live-scores-list" class="lscore-list"></div>
           <div id="live-pre-pred" class="pre-pred-chip" style="display:none"></div>
         </div>
+
+        <div class="rsec">
+          <div id="live-ad-rect" class="ad-rect-wrap" aria-label="Sponsor"></div>
+        </div>
       </aside>
     </div>
   </section>
@@ -2782,35 +2928,8 @@
   </div>
 </div>
 
-<!-- MOBILE 5-SECOND COUNTDOWN SPONSOR INTERSTITIAL -->
-<div id="mob-ad-modal" class="overlay-mask" role="dialog" aria-modal="true" aria-label="Sponsor">
-  <div class="ad-card">
-    <div class="ad-top">
-      <span class="sp-tag">ICTUS · Sponsor</span>
-      <button id="mob-ad-close" class="ad-close-btn" disabled onclick="closeMobAd()">5 sn</button>
-    </div>
-    <div class="ad-grid">
-      <div class="ad-item">
-        <div class="sp-emblem">
-          <span class="ms" style="font-size:20px">campaign</span>
-        </div>
-        <div class="ad-item-body">
-          <span class="sp-name">Sponsor</span>
-          <span class="sp-desc">ICTUS Football · 28</span>
-        </div>
-      </div>
-      <div class="ad-item">
-        <div class="sp-emblem">
-          <span class="ms" style="font-size:20px">campaign</span>
-        </div>
-        <div class="ad-item-body">
-          <span class="sp-name">Sponsor</span>
-          <span class="sp-desc">ICTUS Football · 1903</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- MOBILE DISMISSIBLE 320x50 ANCHOR BANNER (GOOGLE ANCHOR COMPLIANT, REPLACES STARTUP POP-UP) -->
+<div id="mob-ad-anchor" class="mob-ad-anchor" role="region" aria-label="Sponsor"></div>
 
 <!-- GLOBAL TOOLTIP POPOVER & UNDO TOAST -->
 <div id="tip-popover" class="tip-popover" role="tooltip"></div>
@@ -3017,8 +3136,145 @@ function applyStaticI18n() {
   setTxt('#sf-legal-btn', L('Kullanım Koşulları ve Yasal Uyarı', 'Terms of Use & Legal Notice'));
 }
 
+/* ===== GOOGLE-COMPLIANT IAB SELF-PROMO HOUSE ADS (ALL 4 PAGES + DISMISSIBLE RAILS & MOBILE ANCHOR) ===== */
+const AD_HEX_SVG = `<svg width="16" height="16" viewBox="0 0 32 32" fill="none"><path d="M5 10L16 4L27 10V22L16 28L5 22V10Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 9V23" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M9.5 19.5L22.5 11.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="22.5" cy="11.5" r="2.8" fill="var(--away)"/></svg>`;
+
+function dismissAdRail(side) {
+  try { sessionStorage.setItem('ictus_rail_closed_' + side, '1'); } catch (_) {}
+  document.querySelectorAll(`.ad-rail-${side}`).forEach(el => el.classList.add('is-closed'));
+}
+
+function dismissMobAnchor() {
+  try { sessionStorage.setItem('ictus_mob_anchor_closed', '1'); } catch (_) {}
+  document.body.classList.add('mob-anchor-closed');
+}
+
+function renderHouseAds() {
+  const leftClosed = (() => { try { return sessionStorage.getItem('ictus_rail_closed_left') === '1'; } catch (_) { return false; } })();
+  const rightClosed = (() => { try { return sessionStorage.getItem('ictus_rail_closed_right') === '1'; } catch (_) { return false; } })();
+  const anchorClosed = (() => { try { return sessionStorage.getItem('ictus_mob_anchor_closed') === '1'; } catch (_) { return false; } })();
+  document.body.classList.toggle('mob-anchor-closed', anchorClosed);
+
+  const leftSkyHtml = `
+    <div class="wk-ad-slot theme-dark">
+      <div class="ad-head">
+        <span class="ad-tag">SPONSOR</span>
+        <button class="ad-x" onclick="dismissAdRail('left')" title="${L('Kapat', 'Close')}" aria-label="${L('Sponsor alanını kapat', 'Close sponsor rail')}">×</button>
+      </div>
+      <div class="ad-sky-body">
+        <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
+        <div>
+          <div class="ad-sky-title">${L('Canlı Maç Nabzı', 'Live Match Pulse')}</div>
+          <div class="ad-sky-desc" style="margin-top:6px">${L('10 saniyede bir güncellenen 5 dakikalık Markov olasılık ve anlık skor takibi.', 'Real-time 5-minute Markov win odds and live momentum updated every 10s.')}</div>
+        </div>
+        <div class="ad-sky-art">
+          <div class="ad-sky-kpi"><span style="color:#4ADE80">● CANLI</span><span>10 sn</span></div>
+          <svg viewBox="0 0 120 68" fill="none" width="100%">
+            <rect x="2" y="2" width="116" height="64" rx="4" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
+            <line x1="60" y1="2" x2="60" y2="66" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+            <circle cx="60" cy="34" r="12" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+            <path d="M18 46 Q56 18 98 28" stroke="#4ADE80" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="98" cy="28" r="4" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <button class="ad-sky-cta" onclick="switchView('live')">${L('Canlıyı Aç', 'Open Live')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
+      </div>
+      <div class="ad-sky-foot"><span>IAB 160×600</span><span>28</span></div>
+    </div>`;
+
+  const rightSkyHtml = `
+    <div class="wk-ad-slot theme-light">
+      <div class="ad-head">
+        <span class="ad-tag">SPONSOR</span>
+        <button class="ad-x" onclick="dismissAdRail('right')" title="${L('Kapat', 'Close')}" aria-label="${L('Sponsor alanını kapat', 'Close sponsor rail')}">×</button>
+      </div>
+      <div class="ad-sky-body">
+        <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
+        <div>
+          <div class="ad-sky-title">${L('5 Blok Kolon Planlayıcı', '5-Block Column Planner')}</div>
+          <div class="ad-sky-desc" style="margin-top:6px">${L('Tekrarsız yöneylem dağılımı ve kendi tahminini kilitleme motoru.', 'Zero-duplicate OR optimization with custom user pick locking.')}</div>
+        </div>
+        <div class="ad-sky-art">
+          <div class="ad-sky-kpi"><span>${L('12+ Kapsama', '12+ Lift')}</span><span style="color:var(--good)">+%19</span></div>
+          <div class="ad-sky-bars">
+            <span style="height:44%;background:var(--line-strong)"></span>
+            <span style="height:58%;background:var(--line-strong)"></span>
+            <span style="height:74%;background:var(--home)"></span>
+            <span style="height:86%;background:var(--home)"></span>
+            <span style="height:100%;background:var(--good)"></span>
+          </div>
+        </div>
+        <button class="ad-sky-cta" onclick="switchView('sportoto')">${L('Planlayıcıyı Aç', 'Open Planner')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
+      </div>
+      <div class="ad-sky-foot"><span>IAB 160×600</span><span>1903</span></div>
+    </div>`;
+
+  document.querySelectorAll('.ad-rail-left').forEach(el => {
+    el.innerHTML = leftSkyHtml;
+    el.classList.toggle('is-closed', leftClosed);
+  });
+  document.querySelectorAll('.ad-rail-right').forEach(el => {
+    el.innerHTML = rightSkyHtml;
+    el.classList.toggle('is-closed', rightClosed);
+  });
+
+  const plannerSlot = document.getElementById('planner-ad-slot');
+  if (plannerSlot) {
+    plannerSlot.innerHTML = `
+      <div class="ad-lb theme-soft">
+        <div class="ad-lb-left">
+          <span class="ad-hex" style="width:36px;height:36px;background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span>
+          <div class="ad-lb-copy">
+            <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 728×90</span></div>
+            <div class="ad-lb-title">${L('2D Stadyum ve 5 Dakikalık Maç Simülasyonu', '2D Stadium & 5-Minute Match Simulation')}</div>
+            <div class="ad-lb-sub">${L('Her maçın dakika dakika gol temposunu, 1v1 eşleşmelerini ve kadro eksiklerini incele.', 'Explore 5-minute goal tempo, 1v1 player matchups and confirmed squad absences.')}</div>
+          </div>
+        </div>
+        <button class="ad-lb-btn" onclick="openWeeklyMatches()">${L('Maç Analizleri', 'Match Analysis')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
+      </div>`;
+  }
+
+  const liveRect = document.getElementById('live-ad-rect');
+  if (liveRect) {
+    liveRect.innerHTML = `
+      <div class="ad-rect">
+        <div class="ad-rect-top">
+          <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
+          <span class="ad-tag">SPONSOR · 300×250</span>
+        </div>
+        <div>
+          <div class="ad-rect-title">${L('Veriyle Oku, Skorla Gör.', 'Read the Match Through Data.')}</div>
+          <div class="ad-rect-desc" style="margin-top:4px">${L('4 lig, 35 haftalık maç ve 3.837 maçlık kör sezon testiyle kalibre edilen olasılık motoru.', '4 leagues, 35 weekly fixtures calibrated on a 3,837-match blind out-of-sample backtest.')}</div>
+        </div>
+        <div class="ad-rect-kpis">
+          <div class="ad-rect-k"><b>%98,6</b><span>${L('Piyasa Güveni', 'Edge Conf.')}</span></div>
+          <div class="ad-rect-k"><b>+%19</b><span>${L('5 Blok Artış', '5-Block Lift')}</span></div>
+          <div class="ad-rect-k"><b>35</b><span>${L('Haftalık Maç', 'Fixtures')}</span></div>
+        </div>
+        <button class="ad-sky-cta" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
+      </div>`;
+  }
+
+  const mobAnchor = document.getElementById('mob-ad-anchor');
+  if (mobAnchor) {
+    mobAnchor.innerHTML = `
+      <div class="mob-ad-bar">
+        <div class="mob-ad-info" onclick="openWeeklyMatches()">
+          <span class="ad-hex" style="width:28px;height:28px;background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span>
+          <div class="mob-ad-txt">
+            <b>${L('ICTUS · Haftanın 35 Maçı', 'ICTUS · 35 Weekly Fixtures')}</b>
+            <span>${L('SPONSOR · 320×50 · MS, ÇŞ ve 5 dk Simülasyon', 'SPONSOR · 320×50 · Odds, DC & 5-Min Sim')}</span>
+          </div>
+        </div>
+        <button class="mob-ad-go" onclick="openWeeklyMatches()">${L('Aç', 'Open')}</button>
+        <button class="ad-x" onclick="dismissMobAnchor()" title="${L('Kapat', 'Close')}" aria-label="${L('Sponsor bandını kapat', 'Close sponsor banner')}">×</button>
+      </div>`;
+  }
+}
+
 /* ===== LANDING / HOME PAGE RENDERER (TR | EN, ZERO EM-DASHES, PURE ANALYTICS) ===== */
 function renderHomePage() {
+  renderHouseAds();
   const root = document.getElementById('home-root');
   if (!root) return;
   const stats = [
@@ -3191,6 +3447,20 @@ function renderHomePage() {
           </div>`).join('')}
       </div>
     </section>
+
+    <div class="ad-lb-wrap" aria-label="Sponsor">
+      <div class="ad-lb theme-dark">
+        <div class="ad-lb-left">
+          <span class="ad-hex" style="width:36px;height:36px">${AD_HEX_SVG}</span>
+          <div class="ad-lb-copy">
+            <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 728×90</span></div>
+            <div class="ad-lb-title">${L('Haftanın 35 Maçı Tek Ekranda: Skor, Çifte Şans ve Alt / Üst', 'All 35 Weekly Fixtures: Score, Double Chance & Over / Under')}</div>
+            <div class="ad-lb-sub">${L('Premier League, Championship, Liga Portugal ve Pro League canlı olasılık analizleri.', 'Premier League, Championship, Liga Portugal and Pro League probability forecasts.')}</div>
+          </div>
+        </div>
+        <button class="ad-lb-btn" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
+      </div>
+    </div>
 
     <section class="home-sec">
       <div class="home-sec-hd">
@@ -3901,42 +4171,12 @@ async function init() {
   } finally {
     setTimeout(() => {
       document.getElementById('app-loader').classList.add('hide');
-      if (!needsGate) maybeShowMobAd();
     }, 180);
   }
 }
 
-let MOB_AD_TIMER = null;
-function maybeShowMobAd() {
-  if (window.innerWidth > 960) return;
-  try { if (sessionStorage.getItem('ictus_ad_seen')) return; } catch (_) {}
-  const modal = document.getElementById('mob-ad-modal');
-  const btn = document.getElementById('mob-ad-close');
-  if (!modal || !btn) return;
-  let sec = 5;
-  btn.disabled = true;
-  btn.classList.remove('ready');
-  btn.textContent = `${sec} sn`;
-  modal.classList.add('show');
-  if (MOB_AD_TIMER) clearInterval(MOB_AD_TIMER);
-  MOB_AD_TIMER = setInterval(() => {
-    sec--;
-    if (sec <= 0) {
-      clearInterval(MOB_AD_TIMER); MOB_AD_TIMER = null;
-      btn.disabled = false;
-      btn.classList.add('ready');
-      btn.innerHTML = `<span class="ms">close</span> Kapat`;
-    } else {
-      btn.textContent = `${sec} sn`;
-    }
-  }, 1000);
-}
-function closeMobAd() {
-  const btn = document.getElementById('mob-ad-close');
-  if (btn && btn.disabled) return;
-  document.getElementById('mob-ad-modal').classList.remove('show');
-  try { sessionStorage.setItem('ictus_ad_seen', '1'); } catch (_) {}
-}
+function maybeShowMobAd() { /* Disabled during testing per Google Better Ads compliance */ }
+function closeMobAd() {}
 
 let LAST_MOB_PITCH = isMobilePitch();
 window.addEventListener('resize', () => {
@@ -4033,7 +4273,7 @@ function renderMatchList() {
   });
 
   const htmlParts = [];
-  orderedLgs.forEach(lg => {
+  orderedLgs.forEach((lg, lgIdx) => {
     const meta = LG_META[lg] || { name: shortLg(lg), country_tr: lg, country_en: lg, badge: `<span style="font-size:10px;font-weight:700">${shortLg(lg)}</span>`, flag: '' };
     const rows = byLg.get(lg).slice().sort((a, b) => String(a.kickoff_utc || '').localeCompare(String(b.kickoff_utc || '')));
     htmlParts.push(`
@@ -4110,6 +4350,22 @@ function renderMatchList() {
           </div>
         </button>`);
     });
+    if (lgIdx === 0 && orderedLgs.length > 1) {
+      htmlParts.push(`
+        <div class="wk-mob-infeed" aria-label="Sponsor">
+          <div class="ad-lb theme-soft">
+            <div class="ad-lb-left">
+              <span class="ad-hex" style="width:32px;height:32px;background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span>
+              <div class="ad-lb-copy">
+                <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 320×100</span></div>
+                <div class="ad-lb-title">${L('Canlı Maç Nabzı · 10 sn Canlı Akış', 'Live Match Pulse · 10s Updates')}</div>
+                <div class="ad-lb-sub">${L('Anlık 1X2, KG, Alt/Üst ve gol olasılıkları', 'Live 1X2, BTTS, O/U and goal odds')}</div>
+              </div>
+            </div>
+            <button class="ad-lb-btn" onclick="switchView('live')">${L('Canlı', 'Live')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
+          </div>
+        </div>`);
+    }
   });
   document.getElementById('match-list').innerHTML = htmlParts.join('');
 
