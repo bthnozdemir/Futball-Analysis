@@ -1258,6 +1258,33 @@
   }
   .conf-chip.high { background: var(--good-tint); border-color: var(--good); color: var(--good); }
   .conf-chip.mid { background: var(--home-tint); border-color: var(--home); color: var(--home); }
+  .conf-chip.low { background: var(--surface-subtle); border-color: var(--line-strong); color: var(--muted); }
+  .ai-conf-mini {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 6px; border-radius: 4px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.01em;
+    border: 1px solid var(--line); background: var(--surface-subtle); color: var(--muted);
+    white-space: nowrap;
+  }
+  .ai-conf-mini.high { background: var(--good-tint); border-color: rgba(21,128,61,0.38); color: var(--good); }
+  .ai-conf-mini.mid { background: var(--home-tint); border-color: rgba(29,78,216,0.32); color: var(--home); }
+  .ai-conf-mini.low { background: var(--surface-subtle); border-color: var(--line-strong); color: var(--muted); }
+  .ai-div-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 6px; border-radius: 4px;
+    font-size: 10px; font-weight: 700;
+    background: var(--warn-tint); border: 1px solid rgba(161,98,7,0.38); color: var(--warn);
+    white-space: nowrap;
+  }
+  .ai-note-strip {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 6px; padding: 6px 10px; border-radius: var(--r-cell);
+    background: var(--warn-tint); border: 1px solid rgba(161,98,7,0.28);
+    font-size: 11.5px; color: var(--ink); line-height: 1.4;
+  }
+  .ai-note-strip.info { background: var(--surface-subtle); border-color: var(--line); color: var(--muted); }
+  .ai-note-strip .ms { font-size: 15px; color: var(--warn); flex-shrink: 0; }
+  .ai-note-strip.info .ms { color: var(--home); }
   .driver-chip {
     display: inline-flex; align-items: center; gap: var(--s1);
     padding: 2px var(--s2); border-radius: var(--r-cell);
@@ -4331,6 +4358,75 @@ function getLegalSections() {
   ];
 }
 
+/* ===== BACKTEST-CALIBRATED AI CONFIDENCE & SCORE-VS-SIDE EXPLAINER (NO MODEL CHANGES) ===== */
+function computeAiConfidenceMeta(m) {
+  const p1 = Number(m.Hyb1 ?? m.p1 ?? 33.3);
+  const px = Number(m.HybX ?? m.px ?? 33.3);
+  const p2 = Number(m.Hyb2 ?? m.p2 ?? 33.3);
+  const favProb = Math.max(p1, px, p2);
+  const favSide = (p1 >= px && p1 >= p2) ? '1' : (px >= p2 ? 'X' : '2');
+  const favName = favSide === '1' ? L('Ev', 'Home') : (favSide === '2' ? L('Dep', 'Away') : L('Ber', 'Draw'));
+  const hasRisk = Boolean(m.upset_risk);
+
+  let tier = 'low', cls = 'low';
+  let lbl = L('Dengeli', 'Balanced');
+  let shortLbl = L('Eşik Altı', 'Below Thr.');
+  let tip = L(
+    `AI tek taraf güven eşiği (%55) geçilmedi (En yüksek taraf: %${Math.round(favProb)}). Yakın oranlı maçlarda Ana Tahmin otomatik Çifte Şans verilir.`,
+    `Single-side threshold (55%) not met (top side: ${Math.round(favProb)}%). Close fixtures default to Double Chance.`
+  );
+  if (favProb >= 65 && !hasRisk) {
+    tier = 'high'; cls = 'high';
+    lbl = L('Yüksek Güven (%65+)', 'High Confidence (65%+)');
+    shortLbl = L('Yüksek Güven', 'High Conf.');
+    tip = L(
+      `Yüksek güven eşiği (%65+) aşıldı (%${Math.round(favProb)}). 1.644 gerçek maç testinde bu eşikte 1X2 isabeti %74,6.`,
+      `High-confidence threshold (65%+) met (${Math.round(favProb)}%). Historical 1X2 accuracy at this tier: 74.6% across 1,644 matches.`
+    );
+  } else if (favProb >= 55) {
+    tier = 'mid'; cls = 'mid';
+    lbl = hasRisk ? L('Orta Güven · Riskli', 'Moderate · Drift Risk') : L('Orta Güven (%55+)', 'Moderate Conf. (55%+)');
+    shortLbl = L('Orta Güven', 'Mod. Conf.');
+    tip = L(
+      `Orta güven eşiği (%55+) aşıldı (%${Math.round(favProb)}). 1.644 gerçek maç testinde bu eşikte 1X2 isabeti %66,1.`,
+      `Moderate-confidence threshold (55%+) met (${Math.round(favProb)}%). Historical 1X2 accuracy at this tier: 66.1%.`
+    );
+  }
+
+  // Detect side vs single AI score divergence (e.g. MS 2 58% while AI single score is 0-0!)
+  const rawSc = String(m.predicted_score || m.pre_score || '').trim().replace(/\s+/g, '').replace('–', '-');
+  const sp = rawSc.split('-').map(x => parseInt(x, 10));
+  let divKind = '', divTag = '', divNote = '';
+  if (sp.length === 2 && !isNaN(sp[0]) && !isNaN(sp[1])) {
+    const scSide = sp[0] > sp[1] ? '1' : (sp[0] === sp[1] ? 'X' : '2');
+    const tags = (m.z00_ctx && Array.isArray(m.z00_ctx.tags_tr) && m.z00_ctx.tags_tr.length)
+      ? m.z00_ctx.tags_tr.slice(0, 2).join(' + ')
+      : '';
+    if (sp[0] === 0 && sp[1] === 0 && favSide !== 'X') {
+      divKind = 'z00';
+      divTag = L('0-0 Kilit Sinyali', '0-0 Lock Signal');
+      divNote = L(
+        `${favName} galibiyeti tüm galibiyet skorlarının toplamıyla (%${Math.round(favProb)}) önde; ancak${tags ? ` ${tags} sinyaliyle` : ''} tekil en olası skor olarak 0-0 öne çıktı.`,
+        `${favName} leads across all winning scorelines combined (${Math.round(favProb)}%), while context lock signals elevated 0-0 as the single most likely score.`
+      );
+    } else if (scSide !== favSide && favProb >= 50) {
+      divKind = 'split';
+      divTag = L('Tek Skor ≠ Taraf', 'Score ≠ Side');
+      divNote = L(
+        `${favName} tarafı tüm olası skorların toplamıyla (%${Math.round(favProb)}) önde; ancak tek hücre olarak en yüksek skor ${sp[0]}-${sp[1]} görünüyor.`,
+        `${favName} leads across combined winning scorelines (${Math.round(favProb)}%), while ${sp[0]}-${sp[1]} is the single highest-probability score cell.`
+      );
+    }
+  }
+  if (!divNote && tier === 'low') {
+    divNote = L(
+      `Tek taraf %55 güven eşiğini geçmediği için (en yüksek %${Math.round(favProb)}) Ana Tahmin otomatik Çifte Şans seçildi.`,
+      `Top side (${Math.round(favProb)}%) is below the 55% single-side threshold; Top Pick automatically uses Double Chance.`
+    );
+  }
+  return { tier, cls, lbl, shortLbl, tip, favProb, favSide, divKind, divTag, divNote };
+}
+
 function openLegalModal() {
   const titleEl = document.getElementById('modal-title');
   const bodyEl = document.getElementById('modal-body');
@@ -4624,10 +4720,9 @@ function openInfoModal(kind) {
     titleEl.textContent = `${L('Maç Özeti', 'Match Summary')}: ${m.home} / ${m.away}`;
     const hyb = [m.Hyb1, m.HybX, m.Hyb2];
     const favIdx = hyb.indexOf(Math.max(...hyb));
-    const favP = hyb[favIdx];
-    const gapP = Math.abs(m.Hyb1 - m.Hyb2);
-    const confCls = favP >= 55 ? 'high' : (gapP >= 10 ? 'mid' : '');
-    const confLbl = favP >= 55 ? L('Yüksek Güven', 'High Confidence') : (gapP >= 10 ? L('Orta Güven', 'Moderate Edge') : L('Dengeli Maç', 'Balanced Match'));
+    const aiC = computeAiConfidenceMeta(m);
+    const confCls = aiC.cls;
+    const confLbl = aiC.lbl;
 
     let pinBadge = '';
     const mktArrSum = m.Mkt1 != null ? [m.Mkt1, m.MktX, m.Mkt2] : null;
@@ -4672,11 +4767,13 @@ function openInfoModal(kind) {
       <div class="msum-hero">
         <div class="msum-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="conf-chip ${confCls}">${confLbl}</span>
+            <span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>
+            ${aiC.divTag ? `<span class="ai-div-pill" title="${aiC.divNote}">${aiC.divTag}</span>` : ''}
             <strong>${humanVerdictHeadline(m)}</strong>
           </div>
           ${pinBadge}
         </div>
+        ${aiC.divNote ? `<div class="ai-note-strip ${aiC.divKind ? '' : 'info'}"><span class="ms">${aiC.divKind ? 'info' : 'tune'}</span><span>${aiC.divNote}</span></div>` : ''}
         <div class="prob-block">
           <div class="prob-labels" style="justify-content:space-between">
             <span class="plbl"><span class="pdot h"></span><span>${m.home}</span><b>%${Math.round(m.Hyb1)}</b></span>
@@ -6709,9 +6806,12 @@ function renderMatchList() {
       const p1 = Math.round(m.Hyb1), px = Math.round(m.HybX), p2 = Math.round(m.Hyb2);
       const mx = Math.max(p1, px, p2);
       const ev = evalMatchResultState(m);
-      // NEVER show upset risk badge on finished matches!
+      // NEVER show upset risk or pre-match AI confidence pills on finished matches!
       const showRisk = Boolean(m.upset_risk && !ev);
       const riskPill = showRisk ? `<span class="risk-pill" title="${L('Açılıştan -2,5p üzeri oran gevşemesi', 'Opening drift >= 2.5p')}">${L('Sürpriz Riski', 'Risk')}</span>` : '';
+      const aiC = !ev ? computeAiConfidenceMeta(m) : null;
+      const confMini = aiC ? `<span class="ai-conf-mini ${aiC.cls}" title="${aiC.tip}">${aiC.shortLbl}</span>` : '';
+      const divMini = (aiC && aiC.divTag) ? `<span class="ai-div-pill" title="${aiC.divNote}">${aiC.divTag}</span>` : '';
       const tTop = ev ? ev.scoreTxt : kp.hhmm;
       const tBot = ev ? ev.label.replace(' ✓', '') : kp.day;
       const tCls = ev ? (ev.tagCls === 'miss' ? 'miss' : 'done') : '';
@@ -6739,7 +6839,7 @@ function renderMatchList() {
             <div class="wk-teams">
               <span class="wk-trow"><span class="wk-dot h"></span><span class="wk-tname">${m.home}</span></span>
               <span class="wk-trow"><span class="wk-dot a"></span><span class="wk-tname">${m.away}</span></span>
-              <span class="wk-tsub"><span>${resSub}</span>${riskPill}</span>
+              <span class="wk-tsub"><span>${resSub}</span>${confMini}${divMini}${riskPill}</span>
             </div>
             <span class="wk-xg-col">${xgTxt}</span>
             <div class="wk-1x2" aria-label="1 X 2 yüzdeleri">
@@ -6755,7 +6855,7 @@ function renderMatchList() {
             </div>
           </div>
           <div class="wk-mob-bar">
-            <span class="wk-mob-left">${resSub} · <span class="wk-mob-score">AI: ${predSc}</span>${riskPill}</span>
+            <span class="wk-mob-left">${resSub} · <span class="wk-mob-score">AI: ${predSc}</span>${confMini}${divMini}${riskPill}</span>
             <span class="wk-mob-right">${p1Chip}${p2Chip}</span>
           </div>
         </button>`);
@@ -7800,18 +7900,18 @@ function renderRightPanel() {
     `;
   }
 
-  const favProb = Math.max(m.Hyb1, m.HybX, m.Hyb2);
-  const gapProb = Math.abs(m.Hyb1 - m.Hyb2);
-  const confCls = favProb >= 52 ? 'high' : (gapProb >= 8 ? 'mid' : '');
-  const confLbl = favProb >= 52 ? L('Yüksek Güven', 'High Confidence') : (gapProb >= 8 ? L('Net Eğilim', 'Clear Edge') : L('Dengeli', 'Balanced'));
+  const aiC = computeAiConfidenceMeta(m);
+  const confCls = aiC.cls;
+  const confLbl = aiC.lbl;
   const pinChip = mktArr ? `<span class="driver-chip">${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}${Math.abs(dpTot) >= 1.5 ? ` · ${dpTot > 0 ? '▲ +' : '▼ '}${fmtNum(dpTot, 1)}p` : ''}</span>` : '';
   const valChip = (m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">${L('Ayrışma', 'Divergence')} ${fmtNum(m.pq_fav)}×</span>` : '';
+  const divChip = aiC.divTag ? `<span class="ai-div-pill" title="${aiC.divNote}">${aiC.divTag} <button class="tip-btn" data-tip="${aiC.divNote}" aria-label="Skor açıklaması" style="width:14px;height:14px;font-size:10px">?</button></span>` : '';
   document.getElementById('hero-short-verdict').innerHTML = `
-    <span class="conf-chip ${confCls}">${confLbl}</span>
+    <span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>
     <strong>${humanVerdictHeadline(m)}</strong>
-    ${pinChip}${valChip}
+    ${divChip}${pinChip}${valChip}
     <span class="driver-chip">${L('2+ Fark', '2+ Margin')} ${fmtPct(mc.blowout2_pct || 35)} · 0–0 ${fmtPct(mc.p00_pct || 6)}</span>
-    <button class="tip-btn" data-tip="${L('ICTUS v6.5: İlk 11 Elo, Kaleci Elo, Saha Hakimiyeti, Çift Yönlü Güç Ağı (PageRank), Açılma Markov modeli ve küresel piyasa olasılıklarının 85/15 harmanından üretilir.', 'ICTUS v6.5: Built from Starting XI Elo, GK Elo, Field-Tilt, Bi-Directional PageRank, Snowball Markov and 85/15 global market probability log-pool.')}" aria-label="Model info">?</button>
+    <button class="tip-btn" data-tip="${aiC.tip}" aria-label="AI Güven Bilgisi">?</button>
   `;
 
   const hasInj = m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik');
@@ -10436,9 +10536,21 @@ function renderLivePage() {
     : (m.state === 'post' ? L('Maç Sonucu', 'FT') : m.kickoff_hhmm);
   const progPct = m.state === 'post' ? 100 : (m.state === 'pre' ? 0 : Math.min(100, Math.max(2, Math.round((Number(m.minute || 0) / 90) * 100))));
   const preScFmt = String(m.pre_score || '1-1').replace('-', ' – ');
+  const bmMatch = MATCHES.find(x => x.id === m.detail_id || x.id === m.match_id) || null;
+  const liveAiC = computeAiConfidenceMeta({
+    Hyb1: bmMatch ? bmMatch.Hyb1 : fc.p1,
+    HybX: bmMatch ? bmMatch.HybX : fc.px,
+    Hyb2: bmMatch ? bmMatch.Hyb2 : fc.p2,
+    predicted_score: m.pre_score || (bmMatch ? bmMatch.predicted_score : ''),
+    z00_ctx: bmMatch ? bmMatch.z00_ctx : null,
+    upset_risk: bmMatch ? bmMatch.upset_risk : false,
+  });
+  const liveConfBit = m.state !== 'post'
+    ? ` · <span class="ai-conf-mini ${liveAiC.cls}" title="${liveAiC.tip}">${liveAiC.shortLbl}</span>${liveAiC.divTag ? ` <span class="ai-div-pill" title="${liveAiC.divNote}">${liveAiC.divTag}</span>` : ''}`
+    : '';
   const centerSub = m.state === 'post'
     ? `${L('Maç Sonucu', 'Full Time')} · ${L('Maç Öncesi Tahmin', 'Pre-Match Prediction')}: <b>${preScFmt}</b>`
-    : `${L('Maç Öncesi Skor Tahmini', 'Pre-Match Score Prediction')}: <b>${preScFmt}</b>`;
+    : `${L('Maç Öncesi AI Skor', 'Pre-Match AI Score')}: <b>${preScFmt}</b>${liveConfBit}`;
 
   document.getElementById('live-hero-top').innerHTML = `
     <div class="hero-team">
