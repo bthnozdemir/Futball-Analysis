@@ -1163,7 +1163,7 @@ def _build_next_sportoto_week(bundle: dict, matches: list[dict], details: dict, 
         px = float(m.get("HybX") or m.get("PX") or 33.3)
         p2 = float(m.get("Hyb2") or m.get("P2") or 33.4)
         # Estimate realistic crowd consensus (mild favorite concentration)
-        raw_q = [max(4.0, (p1 / 100.0) ** 1.18), max(4.0, (px / 100.0) ** 1.05), max(4.0, (p2 / 100.0) ** 1.18)]
+        raw_q = [max(0.04, (p1 / 100.0) ** 1.18), max(0.04, (px / 100.0) ** 1.05), max(0.04, (p2 / 100.0) ** 1.18)]
         sq = sum(raw_q)
         q1 = max(5, int(round(100.0 * raw_q[0] / sq)))
         qx = max(10, int(round(100.0 * raw_q[1] / sq)))
