@@ -419,6 +419,11 @@ class RenderApp:
             det_m = self.bundle["match_details"].get(m["id"], {})
             if det_m.get("predicted_score"):
                 m["predicted_score"] = det_m["predicted_score"]
+            if det_m.get("score_stretch"):
+                m["score_stretch"] = det_m["score_stretch"]
+                m["btts_pct"] = det_m["score_stretch"].get("btts_pct")
+            if det_m.get("rec_chips") is not None:
+                m["rec_chips"] = det_m["rec_chips"]
         html_gz = gzip.compress(self.html_bytes, compresslevel=6)
         m_raw = json.dumps({"matches": self.bundle["matches"]}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         m_gz = gzip.compress(m_raw, compresslevel=6)

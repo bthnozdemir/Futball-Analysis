@@ -549,76 +549,172 @@
 
   .cockpit {
     display: grid;
-    grid-template-columns: 332px minmax(0, 1fr) 368px;
+    grid-template-columns: 348px minmax(0, 1fr) 368px;
     gap: var(--s3);
     height: 100%;
     align-items: stretch;
+    transition: grid-template-columns 440ms cubic-bezier(0.22, 1, 0.36, 1), gap 440ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .cockpit > * { min-width: 0; min-height: 0; }
 
-  /* TWO-STATE SMOOTH MORPH: BROWSE (HORIZONTAL GRID) <-> DETAIL (LEFT VERTICAL RAIL + ANALYSIS) */
-  #view-cockpit.mode-browse .cockpit {
-    grid-template-columns: minmax(0, 1fr);
+  /* REAL SLIDE-SHOW CURTAIN MORPH: BROWSE (FULL-WIDTH LIST) <-> DETAIL (348px SOFASCORE RAIL + ANALYSIS) */
+  @media (min-width: 961px) {
+    #view-cockpit.mode-browse .cockpit {
+      grid-template-columns: minmax(0, 1fr) 0fr 0fr;
+      gap: 0px;
+    }
+    #view-cockpit .center-stack,
+    #view-cockpit .right-panel {
+      transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #view-cockpit.mode-browse .center-stack,
+    #view-cockpit.mode-browse .right-panel {
+      opacity: 0;
+      transform: translateX(48px);
+      pointer-events: none;
+      overflow: hidden;
+      min-width: 0;
+      padding: 0;
+      border-width: 0;
+    }
+    #view-cockpit.mode-detail .center-stack,
+    #view-cockpit.mode-detail .right-panel {
+      opacity: 1;
+      transform: translateX(0);
+    }
   }
-  #view-cockpit.mode-browse .center-stack,
-  #view-cockpit.mode-browse .right-panel {
-    display: none;
+  @media (max-width: 960px) {
+    #view-cockpit.mode-browse .center-stack,
+    #view-cockpit.mode-browse .right-panel { display: none; }
+    #view-cockpit.mode-browse .match-rail { display: flex; }
   }
-  #view-cockpit.mode-browse #panel-matches {
-    width: 100%; max-width: 100%; height: 100%;
+
+  /* Slide-swap refresh when picking another match in detail rail */
+  @keyframes panelSwapSlide {
+    from { opacity: 0.45; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
   }
-  #view-cockpit.mode-browse .rail-filter .seg-fill {
-    max-width: 520px;
+  .panel-swap { animation: panelSwapSlide 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+  /* SOFASCORE-STYLE STICKY LEAGUE HEADER WITH ORIGINAL SVG EMBLEM & COUNTRY FLAG */
+  .wk-lg-hdr {
+    position: sticky; top: 0; z-index: 3;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 14px;
+    background: var(--surface-subtle);
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
   }
-  #view-cockpit.mode-browse .match-rows {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s3);
-    padding: var(--s3);
-    align-content: start;
+  .wk-lg-hdr:first-child { border-top: none; }
+  .wk-lg-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .wk-lg-badge {
+    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    box-shadow: 0 1px 2px rgba(20, 32, 27, 0.05);
   }
-  #view-cockpit.mode-browse .mrow {
-    display: flex; flex-direction: column; align-items: stretch; justify-content: space-between;
-    gap: var(--s2); padding: var(--s3) var(--s4);
-    border: 1px solid var(--line); border-left-width: 3px;
-    border-radius: var(--r-panel); background: var(--surface);
-    box-shadow: 0 1px 3px rgba(20, 32, 27, 0.04);
-    transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease), background-color .16s var(--ease);
+  .wk-lg-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .wk-lg-name { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wk-lg-country { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.15; }
+  .wk-flag { width: 15px; height: 10px; border-radius: 2px; border: 1px solid rgba(20, 32, 27, 0.14); flex-shrink: 0; display: block; }
+  .wk-lg-cnt {
+    min-width: 22px; height: 20px; padding: 0 6px; border-radius: 99px;
+    background: var(--surface-active); color: var(--ink);
+    font-size: 11px; font-weight: 700; display: inline-grid; place-items: center;
   }
-  #view-cockpit.mode-browse .mrow:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(20, 32, 27, 0.07);
-    border-color: var(--line-strong);
+
+  /* FULL-WIDTH HORIZONTAL FIXTURE ROW (FOLDS SMOOTHLY INTO 348px RAIL!) */
+  .wk-time-div {
+    padding: 3px 14px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line);
   }
-  #view-cockpit.mode-browse .mrow.active { border-left-color: var(--ink); background: var(--surface); }
-  #view-cockpit.mode-browse .mrow.res-exact { background: #DCFCE7; border-left-color: var(--good); }
-  #view-cockpit.mode-browse .mrow.res-side { background: var(--good-tint); border-left-color: rgba(21, 128, 61, 0.55); }
-  #view-cockpit.mode-browse .mrow.res-miss { background: var(--bad-tint); border-left-color: rgba(185, 28, 28, 0.50); }
-  .mrow-card-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    font-size: 11px; color: var(--muted); font-weight: 600;
+  #view-cockpit .match-rows { display: flex; flex-direction: column; flex: 1; padding: 0; gap: 0; }
+  #view-cockpit .mrow {
+    width: 100%; border: none; background: var(--surface); text-align: left;
+    padding: 9px 14px; border-bottom: 1px solid var(--line); border-left: 3px solid transparent;
+    cursor: pointer; display: flex; align-items: center; gap: 12px;
+    transition: background-color 150ms var(--ease), padding 360ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .mrow-card-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
-    padding-top: var(--s2); border-top: 1px solid var(--line);
+  #view-cockpit .mrow:hover { background: var(--surface-subtle); }
+  #view-cockpit .mrow.active { background: var(--surface-active); border-left-color: var(--ink); }
+  #view-cockpit .mrow.res-exact { background: #DCFCE7; border-left-color: var(--good); }
+  #view-cockpit .mrow.res-side { background: var(--good-tint); border-left-color: rgba(21, 128, 61, 0.55); }
+  #view-cockpit .mrow.res-miss { background: var(--bad-tint); border-left-color: rgba(185, 28, 28, 0.45); }
+
+  .wk-tcol {
+    width: 52px; flex-shrink: 0; padding-right: 10px;
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    text-align: center; line-height: 1.15;
   }
-  .mrow-card-probs {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    font-size: var(--t-12);
+  .wk-tcol b { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .wk-tcol span { font-size: 10px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .wk-tcol.done b { color: var(--good); }
+  .wk-tcol.miss b { color: var(--bad); }
+
+  .wk-teams { flex: 1 1 210px; min-width: 118px; display: flex; flex-direction: column; gap: 2px; }
+  .wk-trow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .wk-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .wk-dot.h { background: var(--home); }
+  .wk-dot.a { background: var(--away); }
+  .wk-tname { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wk-tsub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+
+  .wk-1x2 {
+    display: grid; grid-template-columns: repeat(3, 32px); gap: 4px; flex-shrink: 0;
   }
-  .mcp-cell {
-    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  .wk-pbox {
+    height: 28px; border-radius: var(--r-cell); border: 1px solid var(--line);
+    background: var(--surface-subtle); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05;
+  }
+  .wk-pbox small { font-size: 9px; color: var(--muted); font-weight: 600; }
+  .wk-pbox b { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .wk-pbox.fav { border-color: var(--ink); background: var(--surface); }
+  .wk-pbox.fav b { color: var(--ink); }
+
+  /* Browse-only columns smoothly fold away when gliding into the left 348px rail! */
+  .mrow-browse-extra {
+    display: flex; align-items: center; gap: 14px; flex-shrink: 0; overflow: hidden;
+    max-width: 680px; opacity: 1;
+    transition: max-width 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, margin 380ms ease;
+  }
+  #view-cockpit.mode-detail .mrow-browse-extra {
+    max-width: 0; opacity: 0; margin: 0; pointer-events: none;
+  }
+  #view-cockpit.mode-detail .mrow { gap: 8px; padding: 8px 10px; }
+
+  /* Mini Score Stretch inside Horizontal Row */
+  .wk-stretch {
+    width: 148px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
     padding: 4px 8px; border-radius: var(--r-cell);
     background: var(--surface-subtle); border: 1px solid var(--line);
-    color: var(--muted); font-weight: 600;
   }
-  .mcp-cell b { color: var(--ink); font-weight: 700; }
-  .mcp-cell.fav { border-color: var(--ink); background: var(--surface); }
+  .wst-num { font-size: 13px; font-weight: 700; color: var(--ink); min-width: 12px; text-align: center; }
+  .wst-num.h { color: var(--home); }
+  .wst-num.a { color: var(--away); }
+  .wst-sep { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .wst-ghost { font-size: 10px; font-weight: 700; color: var(--muted); opacity: 0.78; }
+  .wst-wire { width: 18px; height: 4px; border-radius: 99px; background: var(--surface-active); overflow: hidden; position: relative; flex-shrink: 0; }
+  .wst-wire > i { display: block; height: 100%; border-radius: 99px; }
+  .wst-wire.h > i { background: linear-gradient(90deg, var(--home), rgba(29,78,216,0.22)); }
+  .wst-wire.a > i { background: linear-gradient(90deg, rgba(194,65,12,0.22), var(--away)); }
+
+  /* Recommended factual stat chips in Horizontal Row */
+  .wk-chips { width: 224px; display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+  .wk-chip {
+    padding: 2px 7px; border-radius: var(--r-cell);
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+    background: var(--surface-subtle); border: 1px solid var(--line-strong); color: var(--ink);
+  }
+  .wk-chip.ou { background: var(--home-tint); border-color: rgba(29, 78, 216, 0.28); color: var(--home); }
+  .wk-chip.kg { background: var(--good-tint); border-color: rgba(21, 128, 61, 0.28); color: var(--good); }
+
   .mrow-act-pill {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 4px 10px; border-radius: var(--r-cell);
+    padding: 5px 11px; border-radius: var(--r-cell);
     background: var(--ink); color: var(--ink-inverse);
-    font-size: var(--t-12); font-weight: 700; white-space: nowrap;
+    font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
   }
   .risk-pill {
     display: inline-flex; align-items: center; gap: 3px;
@@ -636,21 +732,60 @@
   .btn-back-week:hover { background: var(--surface-active); }
   #view-cockpit.mode-detail .btn-back-week { display: inline-flex; }
   #view-cockpit.mode-detail #cockpit-rail-title { display: none; }
-  @keyframes detailSlideIn {
-    from { opacity: 0; transform: translateX(18px); }
-    to { opacity: 1; transform: translateX(0); }
+
+  /* CREATIVE VISUAL SCORE STRETCH ("OLASILIĞIN UZAMASI") IN ANALYSIS HERO */
+  .hero-stretch-wrap {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
   }
-  #view-cockpit.mode-detail.anim-enter .center-stack { animation: detailSlideIn .34s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  #view-cockpit.mode-detail.anim-enter .right-panel { animation: detailSlideIn .40s cubic-bezier(0.22, 1, 0.36, 1) 40ms both; }
-  @media (max-width: 1280px) and (min-width: 961px) {
-    #view-cockpit.mode-browse .match-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hs-side { display: flex; align-items: center; gap: 4px; }
+  .hs-main {
+    min-width: 34px; height: 42px; padding: 0 8px; border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 26px; font-weight: 700; line-height: 1; color: var(--ink);
+    background: var(--surface-subtle); border: 1.5px solid var(--line-strong);
+  }
+  .hs-side.h .hs-main { border-color: var(--home); background: var(--home-tint); color: var(--home); }
+  .hs-side.a .hs-main { border-color: var(--away); background: var(--away-tint); color: var(--away); }
+  .hs-pull-box { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; }
+  .hs-pull-bar {
+    height: 7px; border-radius: 99px; background: var(--surface-active);
+    position: relative; overflow: hidden;
+  }
+  .hs-pull-bar > i {
+    display: block; height: 100%; border-radius: 99px;
+    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hs-side.h .hs-pull-bar > i { background: linear-gradient(90deg, var(--home), rgba(29, 78, 216, 0.16)); }
+  .hs-side.a .hs-pull-bar > i { background: linear-gradient(90deg, rgba(194, 65, 12, 0.16), var(--away)); margin-left: auto; }
+  .hs-pull-lbl { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .hs-spectrum {
+    display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px;
+  }
+  .hs-sp-team { display: inline-flex; align-items: center; gap: 2px; }
+  .hs-sp-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    width: 24px;
+  }
+  .hs-sp-pill {
+    width: 100%; height: 4px; border-radius: 99px; background: var(--surface-active); overflow: hidden;
+  }
+  .hs-sp-pill > i { display: block; height: 100%; border-radius: 99px; }
+  .hs-sp-team.h .hs-sp-pill > i { background: var(--home); }
+  .hs-sp-team.a .hs-sp-pill > i { background: var(--away); }
+  .hs-sp-cell span { font-size: 9px; color: var(--muted); font-weight: 600; line-height: 1; }
+  .hs-sp-cell.on span { color: var(--ink); font-weight: 700; }
+
+  @media (max-width: 1180px) and (min-width: 961px) {
+    .wk-chips { display: none; }
   }
   @media (max-width: 960px) {
-    #view-cockpit.mode-browse .match-rail { display: flex; }
-    #view-cockpit.mode-browse .match-rows {
-      display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2);
-    }
-    #view-cockpit.mode-detail .btn-back-week { display: inline-flex; margin-bottom: var(--s2); }
+    .mrow-browse-extra { display: none !important; }
+    #view-cockpit .mrow { padding: 9px 10px; gap: 8px; }
+    .wk-tcol { width: 46px; padding-right: 6px; }
+    .wk-1x2 { grid-template-columns: repeat(3, 28px); gap: 3px; }
+    .hs-main { min-width: 28px; height: 34px; font-size: 20px; }
+    .hs-pull-box { min-width: 28px; }
+    .hs-spectrum { gap: 6px; }
     .mob-detail-back {
       display: none; align-items: center; gap: 6px;
       padding: 8px 12px; border-radius: var(--r-cell);
@@ -661,8 +796,7 @@
   }
   .mob-detail-back { display: none; }
   @media (prefers-reduced-motion: reduce) {
-    #view-cockpit.mode-detail.anim-enter .center-stack,
-    #view-cockpit.mode-detail.anim-enter .right-panel { animation: none !important; }
+    .cockpit, #view-cockpit .center-stack, #view-cockpit .right-panel, .mrow-browse-extra { transition: none !important; }
   }
 
   /* LEFT MATCH LIST (CLEAN DIVIDER ROWS, INTERNAL SCROLL, COMPACT ICTUS FOOTER) */
@@ -2055,11 +2189,12 @@
         </div>
         <div class="rail-filter">
           <div class="seg seg-fill">
-            <button class="seg-btn active" onclick="filterMatches('sportoto', this)">Toto</button>
+            <button class="seg-btn active" onclick="filterMatches('all', this)">Tümü</button>
+            <button class="seg-btn" onclick="filterMatches('sportoto', this)">Toto</button>
             <button class="seg-btn" onclick="filterMatches('eng.1', this)">PL</button>
             <button class="seg-btn" onclick="filterMatches('eng.2', this)">CH</button>
             <button class="seg-btn" onclick="filterMatches('por.1', this)">POR</button>
-            <button class="seg-btn" onclick="filterMatches('all', this)">Tümü</button>
+            <button class="seg-btn" onclick="filterMatches('bel.1', this)">BEL</button>
           </div>
         </div>
         <div id="match-list" class="match-rows scroll-y"></div>
@@ -2952,7 +3087,7 @@ function openLegalModal() {
 
 /* ===== STATE ===== */
 let MATCHES = [];
-let CURRENT_FILTER = 'sportoto';
+let CURRENT_FILTER = 'all';
 let CURRENT_DETAIL = null;
 let PROB_VIEW = 'hybrid';
 let PITCH_MODE = 'both';
@@ -3042,56 +3177,18 @@ function setCockpitMode(mode, push = true, targetMatchId = null) {
   const vc = document.getElementById('view-cockpit');
   if (!vc) return;
   const nextMode = mode === 'detail' ? 'detail' : 'browse';
-  const changed = COCKPIT_MODE !== nextMode;
-  const canFlip = changed && window.innerWidth > 960 && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  // FLIP: Capture FIRST positions of visible match cards before layout switch
-  const firstRects = new Map();
-  if (canFlip) {
-    vc.querySelectorAll('#match-list .mrow').forEach(el => {
-      const id = el.dataset.mid;
-      if (id) firstRects.set(id, el.getBoundingClientRect());
-    });
-  }
-
   COCKPIT_MODE = nextMode;
   vc.classList.toggle('mode-browse', nextMode === 'browse');
   vc.classList.toggle('mode-detail', nextMode === 'detail');
-  if (changed && nextMode === 'detail') {
-    vc.classList.remove('anim-enter');
-    void vc.offsetWidth;
-    vc.classList.add('anim-enter');
-  }
-  renderMatchList();
 
-  // FLIP: Measure LAST positions after switching grid <-> rail, invert & smoothly glide!
-  if (canFlip && firstRects.size > 0) {
-    vc.querySelectorAll('#match-list .mrow').forEach(el => {
-      const id = el.dataset.mid;
-      const first = firstRects.get(id);
-      if (!first) return;
-      const last = el.getBoundingClientRect();
-      const dx = first.left - last.left;
-      const dy = first.top - last.top;
-      const sx = last.width > 0 ? first.width / last.width : 1;
-      const sy = last.height > 0 ? first.height / last.height : 1;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      el.style.transformOrigin = 'top left';
-      el.style.transition = 'none';
-      el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${Math.min(2.4, Math.max(0.45, sx))}, ${Math.min(2.4, Math.max(0.45, sy))})`;
-      requestAnimationFrame(() => {
-        el.style.transition = 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)';
-        el.style.transform = '';
-        el.addEventListener('transitionend', () => {
-          el.style.transition = '';
-          el.style.transformOrigin = '';
-        }, { once: true });
-      });
-    });
-  }
-
+  // Re-sync SVG stadium & Chart.js AFTER the 440ms CSS Grid slide-curtain finishes!
   if (nextMode === 'detail') {
-    setTimeout(() => { if (CURRENT_DETAIL) { buildPitchSVG(); if (typeof TEMPO_CHART !== 'undefined' && TEMPO_CHART) TEMPO_CHART.resize(); } }, 60);
+    setTimeout(() => {
+      if (CURRENT_DETAIL) {
+        buildPitchSVG();
+        if (typeof TENMIN_CHART !== 'undefined' && TENMIN_CHART) TENMIN_CHART.resize();
+      }
+    }, 460);
   }
 
   const mid = targetMatchId || (CURRENT_DETAIL && CURRENT_DETAIL.match ? CURRENT_DETAIL.match.id : null);
@@ -3704,6 +3801,33 @@ function evalMatchResultState(m) {
   return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
 }
 
+/* Original copyright-free geometric SVG League Emblems & Country Flags */
+const LG_META = {
+  'eng.1': { order: 0, name: 'Premier League', country_tr: 'İngiltere', country_en: 'England', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 17L3.5 8L8.5 11.5L12 5L15.5 11.5L20.5 8L19 17H5Z" fill="#3B1E6D"/><rect x="5" y="18.2" width="14" height="2.2" rx="1" fill="#3B1E6D"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="12" fill="#FFFFFF"/><rect x="7.5" width="3" height="12" fill="#CE1124"/><rect y="4.5" width="18" height="3" fill="#CE1124"/></svg>` },
+  'eng.2': { order: 1, name: 'Championship', country_tr: 'İngiltere', country_en: 'England', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" fill="#1D4ED8" fill-opacity="0.14" stroke="#1D4ED8" stroke-width="2"/><path d="M12 7L16 12L12 17L8 12L12 7Z" fill="#1D4ED8"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="18" height="12" fill="#FFFFFF"/><rect x="7.5" width="3" height="12" fill="#CE1124"/><rect y="4.5" width="18" height="3" fill="#CE1124"/></svg>` },
+  'por.1': { order: 2, name: 'Liga Portugal', country_tr: 'Portekiz', country_en: 'Portugal', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#0F766E" fill-opacity="0.14" stroke="#0F766E" stroke-width="2"/><path d="M8 15L12 6L16 15H8Z" fill="#C2410C"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="7" height="12" fill="#046A38"/><rect x="7" width="11" height="12" fill="#DA291C"/><circle cx="7" cy="6" r="2.2" fill="#FFE900"/></svg>` },
+  'bel.1': { order: 3, name: 'Pro League', country_tr: 'Belçika', country_en: 'Belgium', badge: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" fill="#14201B"/><path d="M8 15L12 8L16 15" stroke="#D49B2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`, flag: `<svg class="wk-flag" viewBox="0 0 18 12"><rect width="6" height="12" fill="#111111"/><rect x="6" width="6" height="12" fill="#FDDA24"/><rect x="12" width="6" height="12" fill="#EF3340"/></svg>` },
+};
+
+function fmtKickParts(iso) {
+  if (!iso) return { hhmm: '--:--', day: '' };
+  const s = String(iso).trim();
+  const m = s.match(/(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (s.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(s)) {
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) {
+      const hhmm = dt.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+      const day = dt.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'tr-TR', { day: '2-digit', month: 'short', timeZone: 'Europe/Istanbul' });
+      return { hhmm, day };
+    }
+  }
+  if (m) {
+    const mo = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][Math.max(0, Number(m[2]) - 1)];
+    return { hhmm: `${m[4]}:${m[5]}`, day: `${m[3]} ${mo}` };
+  }
+  return { hhmm: fmtKickoff(iso), day: '' };
+}
+
 function renderMatchList() {
   const list = MATCHES.filter(m => {
     if (CURRENT_FILTER === 'sportoto') return m.is_sportoto;
@@ -3713,55 +3837,93 @@ function renderMatchList() {
   document.getElementById('match-cnt').textContent = `${list.length} ${L('maç', 'matches')}`;
   const activeId = CURRENT_DETAIL ? CURRENT_DETAIL.match.id : (list[0] ? list[0].id : null);
 
-  document.getElementById('match-list').innerHTML = list.map(m => {
-    const p1 = Math.round(m.Hyb1), px = Math.round(m.HybX), p2 = Math.round(m.Hyb2);
-    const mx = Math.max(p1, px, p2);
-    const ev = evalMatchResultState(m);
-    const resBit = ev ? ` · <span class="mres-tag ${ev.tagCls}">${ev.scoreTxt} ${ev.label}</span>` : '';
-    const riskPill = m.upset_risk ? `<span class="risk-pill" title="${L('Açılıştan -2,5p üzeri oran gevşemesi', 'Opening drift >= 2.5p')}">${L('Sürpriz Riski', 'Upset Risk')}</span>` : '';
-    const koTxt = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.scoreTxt} · ${ev.label}</span>` : (m.kickoff_utc ? fmtKickoff(m.kickoff_utc) : '');
-    const predSc = m.predicted_score ? String(m.predicted_score).replace('-', '–') : '';
-    if (COCKPIT_MODE === 'browse') {
-      return `
+  // Group by League with Sofascore-style sticky emblem + country flag headers
+  const byLg = new Map();
+  list.forEach(m => {
+    const k = m.league || 'other';
+    if (!byLg.has(k)) byLg.set(k, []);
+    byLg.get(k).push(m);
+  });
+  const orderedLgs = Array.from(byLg.keys()).sort((a, b) => {
+    const oa = LG_META[a] ? LG_META[a].order : 99;
+    const ob = LG_META[b] ? LG_META[b].order : 99;
+    return oa - ob;
+  });
+
+  const htmlParts = [];
+  orderedLgs.forEach(lg => {
+    const meta = LG_META[lg] || { name: shortLg(lg), country_tr: lg, country_en: lg, badge: `<span style="font-size:10px;font-weight:700">${shortLg(lg)}</span>`, flag: '' };
+    const rows = byLg.get(lg).slice().sort((a, b) => String(a.kickoff_utc || '').localeCompare(String(b.kickoff_utc || '')));
+    htmlParts.push(`
+      <div class="wk-lg-hdr">
+        <div class="wk-lg-left">
+          <span class="wk-lg-badge">${meta.badge}</span>
+          <div class="wk-lg-meta">
+            <span class="wk-lg-name">${meta.name}</span>
+            <span class="wk-lg-country">${meta.flag}<span>${L(meta.country_tr, meta.country_en)}</span></span>
+          </div>
+        </div>
+        <span class="wk-lg-cnt">${rows.length}</span>
+      </div>
+    `);
+    let lastTimeKey = '';
+    rows.forEach(m => {
+      const kp = fmtKickParts(m.kickoff_utc);
+      const tKey = `${kp.day} · ${kp.hhmm}`;
+      if (tKey !== lastTimeKey) {
+        lastTimeKey = tKey;
+        htmlParts.push(`<div class="wk-time-div">${tKey}</div>`);
+      }
+      const p1 = Math.round(m.Hyb1), px = Math.round(m.HybX), p2 = Math.round(m.Hyb2);
+      const mx = Math.max(p1, px, p2);
+      const ev = evalMatchResultState(m);
+      // NEVER show upset risk badge on finished matches!
+      const showRisk = Boolean(m.upset_risk && !ev);
+      const riskPill = showRisk ? `<span class="risk-pill" title="${L('Açılıştan -2,5p üzeri oran gevşemesi', 'Opening drift >= 2.5p')}">${L('Sürpriz Riski', 'Risk')}</span>` : '';
+      const tTop = ev ? ev.scoreTxt : kp.hhmm;
+      const tBot = ev ? ev.label.replace(' ✓', '') : kp.day;
+      const tCls = ev ? (ev.tagCls === 'miss' ? 'miss' : 'done') : '';
+      const ss = m.score_stretch;
+      const predSc = m.predicted_score ? String(m.predicted_score).replace('-', '–') : '1–1';
+      const stretchHtml = ss ? `
+        <div class="wk-stretch" title="${L('Olasılık uzaması (2 gollük pencere)', 'Goal probability stretch window')}">
+          <span class="wst-ghost">${ss.h_pull}</span>
+          <span class="wst-wire h"><i style="width:${Math.round(Math.max(25, ss.h_ratio * 100))}%"></i></span>
+          <span class="wst-num h">${ss.h_main}</span>
+          <span class="wst-sep">–</span>
+          <span class="wst-num a">${ss.a_main}</span>
+          <span class="wst-wire a"><i style="width:${Math.round(Math.max(25, ss.a_ratio * 100))}%"></i></span>
+          <span class="wst-ghost">${ss.a_pull}</span>
+        </div>` : `<div class="wk-stretch"><span class="wst-num">${predSc}</span></div>`;
+      const chipsHtml = (m.rec_chips || []).slice(0, 2).map(c => `<span class="wk-chip ${c.k || ''}">${L(c.tr, c.en)}</span>`).join('') || `<span class="wk-chip">${L('Tahmin', 'Pred')} ${predSc}</span>`;
+      const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : (m.is_sportoto ? `#${m.sportoto_no} Toto` : shortLg(m.league));
+      htmlParts.push(`
         <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, true)">
-          <div class="mrow-card-top">
-            <span>${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)} · ${koTxt}</span>
-            ${riskPill}
+          <div class="wk-tcol ${tCls}"><b>${tTop}</b><span>${tBot}</span></div>
+          <div class="wk-teams">
+            <span class="wk-trow"><span class="wk-dot h"></span><span class="wk-tname">${m.home}</span></span>
+            <span class="wk-trow"><span class="wk-dot a"></span><span class="wk-tname">${m.away}</span></span>
+            <span class="wk-tsub"><span>${resSub}</span>${riskPill}</span>
           </div>
-          <div class="mrow-teams">
-            <span class="mrow-name">${m.home}</span>
-            <span class="mrow-name">${m.away}</span>
+          <div class="wk-1x2" aria-label="1 X 2 yüzdeleri">
+            <span class="wk-pbox ${p1===mx?'fav':''}"><small>1</small><b>${p1}</b></span>
+            <span class="wk-pbox ${px===mx?'fav':''}"><small>X</small><b>${px}</b></span>
+            <span class="wk-pbox ${p2===mx?'fav':''}"><small>2</small><b>${p2}</b></span>
           </div>
-          <div class="mrow-card-probs" aria-label="1 X 2 yüzdeleri">
-            <span class="mcp-cell ${p1===mx?'fav':''}"><span>1</span><b>${p1}</b></span>
-            <span class="mcp-cell ${px===mx?'fav':''}"><span>X</span><b>${px}</b></span>
-            <span class="mcp-cell ${p2===mx?'fav':''}"><span>2</span><b>${p2}</b></span>
-          </div>
-          <div class="mrow-card-foot">
-            <span class="mrow-sub">${predSc ? `${L('Tahmin', 'Pred')}: <strong>${predSc}</strong>` : L('Detay hazır', 'Ready')}</span>
+          <div class="mrow-browse-extra">
+            ${stretchHtml}
+            <div class="wk-chips">${chipsHtml}</div>
             <span class="mrow-act-pill">${L('Analiz', 'Analyze')} <span class="ms" style="font-size:14px">arrow_forward</span></span>
           </div>
-        </button>`;
-    }
-    return `
-      <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, false)">
-        <div class="mrow-teams">
-          <span class="mrow-name">${m.home}</span>
-          <span class="mrow-name">${m.away}</span>
-          <span class="mrow-sub">${m.is_sportoto ? `#${m.sportoto_no} · ` : ''}${shortLg(m.league)}${ev ? resBit : (m.kickoff_utc ? ` · ${fmtKickoff(m.kickoff_utc)}` : '')}${m.upset_risk ? ' · !' : ''}</span>
-        </div>
-        <div class="mrow-probs" aria-label="1 X 2 yüzdeleri">
-          <span class="${p1===mx?'fav':''}">${p1}</span>
-          <span class="${px===mx?'fav':''}">${px}</span>
-          <span class="${p2===mx?'fav':''}">${p2}</span>
-        </div>
-      </button>`;
-  }).join('');
+        </button>`);
+    });
+  });
+  document.getElementById('match-list').innerHTML = htmlParts.join('');
 
   document.getElementById('mob-match-picker').innerHTML = list.map(m => {
     const ev = evalMatchResultState(m);
     return `
-    <button class="mmp-btn ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}', false, false)">
+    <button class="mmp-btn ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}', true, false)">
       ${m.is_sportoto ? `${m.sportoto_no}. ` : ''}${m.home.split(' ')[0]} ${ev ? ev.scoreTxt : '–'} ${m.away.split(' ')[0]}
     </button>`;
   }).join('');
@@ -3774,7 +3936,8 @@ async function selectMatch(matchId, fromUser = false, morphToDetail = false) {
   document.getElementById('xg-pop').classList.remove('show', 'goal');
   document.getElementById('live-sim-strip').classList.remove('show');
   hidePlayerCard();
-  if (morphToDetail && COCKPIT_MODE !== 'detail') {
+  const wasDetail = COCKPIT_MODE === 'detail';
+  if (morphToDetail && !wasDetail) {
     setCockpitMode('detail', true, matchId);
   }
   CURRENT_DETAIL = await fetch('/api/match/' + encodeURIComponent(matchId)).then(r => r.json());
@@ -3783,6 +3946,16 @@ async function selectMatch(matchId, fromUser = false, morphToDetail = false) {
   buildPitchSVG();
   renderTempoChart();
   renderRightPanel();
+  if (fromUser && wasDetail && CURRENT_VIEW === 'cockpit') {
+    const cs = document.querySelector('#view-cockpit .center-stack');
+    const rp = document.querySelector('#view-cockpit .right-panel');
+    [cs, rp].forEach(el => {
+      if (!el) return;
+      el.classList.remove('panel-swap');
+      void el.offsetWidth;
+      el.classList.add('panel-swap');
+    });
+  }
   if (fromUser && CURRENT_VIEW === 'cockpit' && COCKPIT_MODE === 'detail') {
     updateViewTitle('cockpit');
     if (window.history && typeof window.history.pushState === 'function') {
@@ -3832,11 +4005,49 @@ function toggleKademe() {
 
 /* ===== MATCH HEADER ===== */
 function renderHero() {
-  const { match: m, home_tactics: ht, away_tactics: at, finishing_summary: fs, predicted_score } = CURRENT_DETAIL;
+  const { match: m, home_tactics: ht, away_tactics: at, finishing_summary: fs, predicted_score, score_stretch: ss } = CURRENT_DETAIL;
   const fsq = arr => arr.map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
   const hExp = fs ? fs.home_fin_xg : m.H_xG;
   const aExp = fs ? fs.away_fin_xg : m.A_xG;
   const scTxt = (predicted_score || '1-1').replace('-', ' – ');
+
+  let centerScoreHtml = `<div id="hero-score" class="hero-score">${scTxt}</div>`;
+  let spectrumHtml = '';
+  if (ss) {
+    const hW = Math.round(Math.max(18, ss.h_ratio * 46));
+    const aW = Math.round(Math.max(18, ss.a_ratio * 46));
+    const hMaxP = Math.max(...(ss.h_probs || [1]));
+    const aMaxP = Math.max(...(ss.a_probs || [1]));
+    const mkSpec = (arr, mainG, cls) => (arr || []).map((v, i) => {
+      const lbl = i === 3 ? '3+' : String(i);
+      const isMain = (i === Math.min(3, mainG));
+      return `<span class="hs-sp-cell ${isMain ? 'on' : ''}" title="${lbl} ${L('gol', 'goals')}: %${v}"><span class="hs-sp-pill"><i style="width:${Math.round((v / Math.max(hMaxP, aMaxP, 1)) * 100)}%"></i></span><span>${lbl}</span></span>`;
+    }).join('');
+    centerScoreHtml = `
+      <div id="hero-score" class="hero-stretch-wrap" title="${L('Sayı, en olası golü; uzayan çubuk ise bir sonraki en yüksek gol ihtimaline çekimi gösterir.', 'Capsule shows primary goal; stretching bar pulls toward the next likeliest adjacent goal.')}">
+        <div class="hs-side h">
+          <div class="hs-pull-box">
+            <span class="hs-pull-lbl">${ss.h_pull} (%${Math.round(ss.h_pull_pct)})</span>
+            <span class="hs-pull-bar" style="width:${hW}px"><i style="width:100%"></i></span>
+          </div>
+          <span class="hs-main">${ss.h_main}</span>
+        </div>
+        <span style="font-size:18px;font-weight:700;color:var(--muted)">–</span>
+        <div class="hs-side a">
+          <span class="hs-main">${ss.a_main}</span>
+          <div class="hs-pull-box">
+            <span class="hs-pull-lbl">${ss.a_pull} (%${Math.round(ss.a_pull_pct)})</span>
+            <span class="hs-pull-bar" style="width:${aW}px"><i style="width:100%"></i></span>
+          </div>
+        </div>
+      </div>`;
+    spectrumHtml = `
+      <div class="hs-spectrum">
+        <span class="hs-sp-team h">${mkSpec(ss.h_probs, ss.h_main, 'h')}</span>
+        <span style="width:1px;height:12px;background:var(--line-strong)"></span>
+        <span class="hs-sp-team a">${mkSpec(ss.a_probs, ss.a_main, 'a')}</span>
+      </div>`;
+  }
 
   document.getElementById('hero-top').innerHTML = `
     <div class="hero-team">
@@ -3850,7 +4061,8 @@ function renderHero() {
       </div>
     </div>
     <div class="hero-center">
-      <div id="hero-score" class="hero-score">${scTxt}</div>
+      ${centerScoreHtml}
+      ${spectrumHtml}
       <div id="hero-xg" class="hero-xg"><span class="xg-lbl">${L('Beklenen gol', 'Expected goals')}</span><span class="xg-val">${fmtNum(hExp)} – ${fmtNum(aExp)}</span></div>
     </div>
     <div class="hero-team away">
@@ -6024,12 +6236,14 @@ function renderCouponStudio() {
       const on = (lck & bit) !== 0;
       return `<button class="lock-btn ${on ? 'on' : ''}" onclick="event.stopPropagation();toggleUserLock(${j},${bit})" title="${L('Bu maçı tüm kolonlarda kilitle', 'Lock pick across all columns')}">${lbl}</button>`;
     };
+    const isFinRow = Boolean(MATCH_RESULTS[stId] && MATCH_RESULTS[stId].state === 'post');
+    const showRowRisk = Boolean(r.upset_risk && !isFinRow);
     return `<div class="mt-row ${isErr ? 'err' : ''} ${lck > 0 ? 'row-locked' : ''}">
       <div class="mt-no">${r.no}</div>
       <div class="mt-teams" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
         <span class="mt-t">${r.home}</span>
         <span class="mt-t">${r.away}</span>
-        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}${r.upset_risk ? ` · <span class="risk-pill">${L('Sürpriz Riski', 'Upset Risk')}</span>` : ''}</span>
+        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}${showRowRisk ? ` · <span class="risk-pill">${L('Sürpriz Riski', 'Upset Risk')}</span>` : ''}</span>
         <div class="mob-lock-row ${lck > 0 ? 'has-lock' : ''}" onclick="event.stopPropagation()">
           <span class="mob-lock-lbl"><span class="ms">${lck > 0 ? 'lock' : 'lock_open'}</span>${lck > 0 ? L('Kilitli', 'Locked') : L('Kilitle', 'Lock')}</span>
           ${mkMobLock(1,'1')}${mkMobLock(2,'X')}${mkMobLock(4,'2')}
@@ -6099,12 +6313,14 @@ function renderCouponStudio() {
       return `<td class="col-div"><div class="pick-grp ${!pk ? 'off' : ''} ${isErr ? 'err' : ''}">${mkBtn(1,'1')}${mkBtn(2,'X')}${mkBtn(4,'2')}</div></td>`;
     }).join('');
 
+    const isFinRow = Boolean(MATCH_RESULTS[stId] && MATCH_RESULTS[stId].state === 'post');
+    const showRowRisk = Boolean(r.upset_risk && !isFinRow);
     return `<tr class="${lck > 0 ? 'row-locked' : ''}">
       <td class="td-left rsec-sub">${r.no}</td>
       <td class="td-left">
         <button class="match-link" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
           <span>${r.home} – ${r.away}</span>
-          <span class="match-lg">${r.lg}${r.upset_risk ? ` <span class="risk-pill">${L('Sürpriz Riski', 'Risk')}</span>` : ''}</span>
+          <span class="match-lg">${r.lg}${showRowRisk ? ` <span class="risk-pill">${L('Sürpriz Riski', 'Risk')}</span>` : ''}</span>
         </button>
       </td>
       <td class="col-div"><div class="lock-grp">${mkLock(1,'1')}${mkLock(2,'X')}${mkLock(4,'2')}</div></td>
