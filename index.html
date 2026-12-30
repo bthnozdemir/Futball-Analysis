@@ -482,7 +482,7 @@
   .hstep-body { font-size: var(--t-12); color: var(--muted); line-height: 1.5; }
 
   .home-cmp-panel {
-    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); overflow-x: auto; max-width: 100%;
   }
   .home-cmp-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
   .home-cmp-tbl th, .home-cmp-tbl td {
@@ -557,11 +557,19 @@
   }
   .cockpit > * { min-width: 0; min-height: 0; }
 
-  /* REAL SLIDE-SHOW CURTAIN MORPH: BROWSE (FULL-WIDTH LIST) <-> DETAIL (348px SOFASCORE RAIL + ANALYSIS) */
+  /* REAL SLIDE-SHOW CURTAIN MORPH: BROWSE (CENTERED EDITORIAL LIST) <-> DETAIL (348px RAIL + ANALYSIS) */
   @media (min-width: 961px) {
     #view-cockpit.mode-browse .cockpit {
       grid-template-columns: minmax(0, 1fr) 0fr 0fr;
       gap: 0px;
+    }
+    #view-cockpit.mode-browse #panel-matches {
+      max-width: 1120px; width: 100%; margin: 0 auto;
+      transition: max-width 440ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #view-cockpit.mode-detail #panel-matches {
+      max-width: 348px; width: 100%; margin: 0;
+      transition: max-width 440ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     #view-cockpit .center-stack,
     #view-cockpit .right-panel {
@@ -596,11 +604,28 @@
   }
   .panel-swap { animation: panelSwapSlide 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
+  /* CLEAN TABLE COLUMN HEADERS (VISIBLE IN DESKTOP BROWSE ONLY) */
+  .wk-col-hd {
+    display: flex; align-items: center; gap: 14px;
+    padding: 7px 16px; border-bottom: 1px solid var(--line);
+    background: var(--surface); font-size: 11px; font-weight: 700;
+    color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  #view-cockpit.mode-detail .wk-col-hd { display: none; }
+  .wk-ch-time { width: 54px; text-align: center; flex-shrink: 0; }
+  .wk-ch-match { flex: 1 1 auto; min-width: 0; }
+  .wk-ch-1x2 { width: 104px; text-align: center; flex-shrink: 0; }
+  .wk-ch-sc { width: 46px; text-align: center; flex-shrink: 0; }
+  .wk-ch-p1 { width: 110px; text-align: center; flex-shrink: 0; }
+  .wk-ch-p2 { width: 110px; text-align: center; flex-shrink: 0; }
+  .wk-ch-act { width: 82px; text-align: right; flex-shrink: 0; }
+
   /* SOFASCORE-STYLE STICKY LEAGUE HEADER WITH ORIGINAL SVG EMBLEM & COUNTRY FLAG */
   .wk-lg-hdr {
     position: sticky; top: 0; z-index: 3;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 8px 14px;
+    padding: 8px 16px;
     background: var(--surface-subtle);
     border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
   }
@@ -610,7 +635,6 @@
     width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
     display: grid; place-items: center;
     background: var(--surface); border: 1px solid var(--line-strong);
-    box-shadow: 0 1px 2px rgba(20, 32, 27, 0.05);
   }
   .wk-lg-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .wk-lg-name { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -622,26 +646,27 @@
     font-size: 11px; font-weight: 700; display: inline-grid; place-items: center;
   }
 
-  /* FULL-WIDTH HORIZONTAL FIXTURE ROW (FOLDS SMOOTHLY INTO 348px RAIL!) */
+  /* CLEAN MODERN HORIZONTAL FIXTURE ROW (FOLDS SMOOTHLY INTO 348px RAIL!) */
   .wk-time-div {
-    padding: 3px 14px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 4px 16px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
     color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line);
   }
   #view-cockpit .match-rows { display: flex; flex-direction: column; flex: 1; padding: 0; gap: 0; }
   #view-cockpit .mrow {
-    width: 100%; border: none; background: var(--surface); text-align: left;
-    padding: 9px 14px; border-bottom: 1px solid var(--line); border-left: 3px solid transparent;
-    cursor: pointer; display: flex; align-items: center; gap: 12px;
+    width: 100%; max-width: 100%; border: none; background: var(--surface); text-align: left;
+    padding: 10px 16px; border-bottom: 1px solid var(--line); border-left: 3px solid transparent;
+    cursor: pointer; display: flex; align-items: center; gap: 14px; overflow: hidden;
     transition: background-color 150ms var(--ease), padding 360ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   #view-cockpit .mrow:hover { background: var(--surface-subtle); }
+  #view-cockpit .mrow:hover .mrow-act-pill { background: var(--ink); color: var(--ink-inverse); border-color: var(--ink); }
   #view-cockpit .mrow.active { background: var(--surface-active); border-left-color: var(--ink); }
   #view-cockpit .mrow.res-exact { background: #DCFCE7; border-left-color: var(--good); }
   #view-cockpit .mrow.res-side { background: var(--good-tint); border-left-color: rgba(21, 128, 61, 0.55); }
   #view-cockpit .mrow.res-miss { background: var(--bad-tint); border-left-color: rgba(185, 28, 28, 0.45); }
 
   .wk-tcol {
-    width: 52px; flex-shrink: 0; padding-right: 10px;
+    width: 54px; flex-shrink: 0; padding-right: 10px;
     border-right: 1px solid var(--line);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
     text-align: center; line-height: 1.15;
@@ -651,13 +676,14 @@
   .wk-tcol.done b { color: var(--good); }
   .wk-tcol.miss b { color: var(--bad); }
 
-  .wk-teams { flex: 1 1 210px; min-width: 118px; display: flex; flex-direction: column; gap: 2px; }
+  .wk-teams { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .wk-trow { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .wk-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .wk-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
   .wk-dot.h { background: var(--home); }
   .wk-dot.a { background: var(--away); }
   .wk-tname { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wk-tsub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .wk-tsub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .wk-mob-picks { display: none; }
 
   .wk-1x2 {
     display: grid; grid-template-columns: repeat(3, 32px); gap: 4px; flex-shrink: 0;
@@ -675,7 +701,7 @@
   /* Browse-only columns smoothly fold away when gliding into the left 348px rail! */
   .mrow-browse-extra {
     display: flex; align-items: center; gap: 14px; flex-shrink: 0; overflow: hidden;
-    max-width: 680px; opacity: 1;
+    max-width: 440px; opacity: 1;
     transition: max-width 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, margin 380ms ease;
   }
   #view-cockpit.mode-detail .mrow-browse-extra {
@@ -683,38 +709,27 @@
   }
   #view-cockpit.mode-detail .mrow { gap: 8px; padding: 8px 10px; }
 
-  /* Mini Score Stretch inside Horizontal Row */
-  .wk-stretch {
-    width: 148px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-    padding: 4px 8px; border-radius: var(--r-cell);
-    background: var(--surface-subtle); border: 1px solid var(--line);
+  .wk-score-plain {
+    width: 46px; text-align: center; flex-shrink: 0;
+    font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em;
   }
-  .wst-num { font-size: 13px; font-weight: 700; color: var(--ink); min-width: 12px; text-align: center; }
-  .wst-num.h { color: var(--home); }
-  .wst-num.a { color: var(--away); }
-  .wst-sep { font-size: 11px; color: var(--muted); font-weight: 600; }
-  .wst-ghost { font-size: 10px; font-weight: 700; color: var(--muted); opacity: 0.78; }
-  .wst-wire { width: 18px; height: 4px; border-radius: 99px; background: var(--surface-active); overflow: hidden; position: relative; flex-shrink: 0; }
-  .wst-wire > i { display: block; height: 100%; border-radius: 99px; }
-  .wst-wire.h > i { background: linear-gradient(90deg, var(--home), rgba(29,78,216,0.22)); }
-  .wst-wire.a > i { background: linear-gradient(90deg, rgba(194,65,12,0.22), var(--away)); }
-
-  /* Recommended factual stat chips in Horizontal Row */
-  .wk-chips { width: 224px; display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
-  .wk-chip {
-    padding: 2px 7px; border-radius: var(--r-cell);
-    font-size: 11px; font-weight: 700; white-space: nowrap;
+  .wk-pick-pill {
+    width: 110px; flex-shrink: 0; text-align: center;
+    padding: 4px 8px; border-radius: var(--r-cell);
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
     background: var(--surface-subtle); border: 1px solid var(--line-strong); color: var(--ink);
   }
-  .wk-chip.ou { background: var(--home-tint); border-color: rgba(29, 78, 216, 0.28); color: var(--home); }
-  .wk-chip.kg { background: var(--good-tint); border-color: rgba(21, 128, 61, 0.28); color: var(--good); }
+  .wk-pick-pill.ms { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
+  .wk-pick-pill.dc { background: var(--home-tint); border-color: rgba(29, 78, 216, 0.32); color: var(--home); }
+  .wk-pick-pill.ou { background: var(--surface-subtle); border-color: var(--line-strong); color: var(--ink); }
 
   .mrow-act-pill {
+    width: 82px; justify-content: center;
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 5px 11px; border-radius: var(--r-cell);
-    background: var(--ink); color: var(--ink-inverse);
-    font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    padding: 5px 10px; border-radius: var(--r-cell);
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+    font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
   }
   .risk-pill {
     display: inline-flex; align-items: center; gap: 3px;
@@ -733,59 +748,46 @@
   #view-cockpit.mode-detail .btn-back-week { display: inline-flex; }
   #view-cockpit.mode-detail #cockpit-rail-title { display: none; }
 
-  /* CREATIVE VISUAL SCORE STRETCH ("OLASILIĞIN UZAMASI") IN ANALYSIS HERO */
-  .hero-stretch-wrap {
-    display: flex; align-items: center; justify-content: center; gap: 6px;
+  .hero-picks-inline {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+    margin-top: 2px;
   }
-  .hs-side { display: flex; align-items: center; gap: 4px; }
-  .hs-main {
-    min-width: 34px; height: 42px; padding: 0 8px; border-radius: 8px;
-    display: grid; place-items: center;
-    font-size: 26px; font-weight: 700; line-height: 1; color: var(--ink);
-    background: var(--surface-subtle); border: 1.5px solid var(--line-strong);
+  .hpi-tag {
+    padding: 2px 8px; border-radius: var(--r-cell);
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+    background: var(--surface-subtle); border: 1px solid var(--line-strong); color: var(--ink);
   }
-  .hs-side.h .hs-main { border-color: var(--home); background: var(--home-tint); color: var(--home); }
-  .hs-side.a .hs-main { border-color: var(--away); background: var(--away-tint); color: var(--away); }
-  .hs-pull-box { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; }
-  .hs-pull-bar {
-    height: 7px; border-radius: 99px; background: var(--surface-active);
-    position: relative; overflow: hidden;
-  }
-  .hs-pull-bar > i {
-    display: block; height: 100%; border-radius: 99px;
-    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .hs-side.h .hs-pull-bar > i { background: linear-gradient(90deg, var(--home), rgba(29, 78, 216, 0.16)); }
-  .hs-side.a .hs-pull-bar > i { background: linear-gradient(90deg, rgba(194, 65, 12, 0.16), var(--away)); margin-left: auto; }
-  .hs-pull-lbl { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-  .hs-spectrum {
-    display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px;
-  }
-  .hs-sp-team { display: inline-flex; align-items: center; gap: 2px; }
-  .hs-sp-cell {
-    display: flex; flex-direction: column; align-items: center; gap: 1px;
-    width: 24px;
-  }
-  .hs-sp-pill {
-    width: 100%; height: 4px; border-radius: 99px; background: var(--surface-active); overflow: hidden;
-  }
-  .hs-sp-pill > i { display: block; height: 100%; border-radius: 99px; }
-  .hs-sp-team.h .hs-sp-pill > i { background: var(--home); }
-  .hs-sp-team.a .hs-sp-pill > i { background: var(--away); }
-  .hs-sp-cell span { font-size: 9px; color: var(--muted); font-weight: 600; line-height: 1; }
-  .hs-sp-cell.on span { color: var(--ink); font-weight: 700; }
+  .hpi-tag.dc { background: var(--home-tint); border-color: rgba(29, 78, 216, 0.30); color: var(--home); }
+  .hpi-tag.ms { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
 
-  @media (max-width: 1180px) and (min-width: 961px) {
-    .wk-chips { display: none; }
+  @media (max-width: 1100px) and (min-width: 961px) {
+    .wk-ch-act, .mrow-act-pill { display: none; }
   }
   @media (max-width: 960px) {
+    .wk-col-hd { display: none !important; }
     .mrow-browse-extra { display: none !important; }
+    #panel-matches .rail-filter { padding: 8px; }
+    #panel-matches .rail-filter .seg-fill {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+      width: 100%; max-width: 100%;
+    }
+    #panel-matches .rail-filter .seg-btn {
+      padding: 0 2px; font-size: 11px; height: 32px; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .wk-lg-hdr { padding: 8px 10px; }
+    .wk-time-div { padding: 3px 10px; }
     #view-cockpit .mrow { padding: 9px 10px; gap: 8px; }
-    .wk-tcol { width: 46px; padding-right: 6px; }
-    .wk-1x2 { grid-template-columns: repeat(3, 28px); gap: 3px; }
-    .hs-main { min-width: 28px; height: 34px; font-size: 20px; }
-    .hs-pull-box { min-width: 28px; }
-    .hs-spectrum { gap: 6px; }
+    .wk-tcol { width: 44px; padding-right: 6px; }
+    .wk-tcol b { font-size: 11px; }
+    .wk-tname { font-size: 13px; }
+    .wk-1x2 { grid-template-columns: repeat(3, 26px); gap: 3px; }
+    .wk-pbox { height: 26px; }
+    .wk-pbox b { font-size: 10.5px; }
+    .wk-mob-picks {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 2px;
+    }
+    .wk-mob-picks .hpi-tag { font-size: 10px; padding: 1px 5px; }
     .mob-detail-back {
       display: none; align-items: center; gap: 6px;
       padding: 8px 12px; border-radius: var(--r-cell);
@@ -793,6 +795,28 @@
       font-size: var(--t-12); font-weight: 700; cursor: pointer; width: fit-content;
     }
     #view-cockpit.mode-detail .mob-detail-back { display: inline-flex; }
+    /* Strict mobile overflow lock across all views */
+    header, main, .panel, .cockpit, .center-stack, .right-panel, .match-rail, .home-wrap, .site-footer {
+      max-width: 100%; overflow-x: clip;
+    }
+    .hl-left { min-width: 0; }
+    .hero-top { gap: 6px; }
+    .hero-center { padding: 0 2px; max-width: 126px; }
+    .hero-tname { font-size: 14px; }
+    .hero-score { font-size: 22px; }
+    .hero-picks-inline { flex-direction: column; gap: 3px; }
+    .hero-picks-inline .hpi-tag { font-size: 10px; padding: 1px 6px; }
+    .hero-foot { flex-direction: column; align-items: stretch; }
+    .hero-btns { width: 100%; }
+  }
+  @media (max-width: 420px) {
+    header { padding: 0 8px; gap: 6px; }
+    .brand { gap: 6px; }
+    .brand-mark { width: 28px; height: 28px; }
+    .brand-name { font-size: 15px; letter-spacing: 0.1em; }
+    .hdr-update { padding: 4px 6px; font-size: 11px; }
+    #hdr-update-txt { max-width: 84px; }
+    .lang-seg .seg-btn { padding: 0 5px; min-width: 24px; font-size: 11px; }
   }
   .mob-detail-back { display: none; }
   @media (prefers-reduced-motion: reduce) {
@@ -1966,8 +1990,9 @@
       background: var(--surface); border-radius: var(--r-panel) var(--r-panel) 0 0;
       padding: var(--s2); gap: var(--s2); flex-direction: column; align-items: stretch;
     }
-    .pitch-ctrls { flex-wrap: nowrap; justify-content: space-between; gap: var(--s1); width: 100%; }
-    .pitch-ctrls .btn-sm { flex: 1; height: 32px; padding: 0 var(--s2); font-size: var(--t-12); gap: 3px; }
+    .pitch-ctrls { flex-wrap: nowrap; justify-content: space-between; gap: 4px; width: 100%; min-width: 0; }
+    .pitch-ctrls .btn-sm { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 4px; font-size: 11px; gap: 2px; overflow: hidden; }
+    .pitch-ctrls .btn-sm .ms { font-size: 14px; }
     .pitch-stage { display: block; flex: none; }
     .sp-board { display: none; }
     .pitch-body { flex: none; display: block; width: 100%; max-width: 100%; }
@@ -1990,9 +2015,9 @@
     .mmp-btn.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
 
     .match-hero { padding: var(--s3); gap: var(--s2); }
-    .hero-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--s2); align-items: start; }
-    .hero-tname { font-size: var(--t-16); white-space: normal; }
-    .hero-score { font-size: var(--t-28); }
+    .hero-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: start; }
+    .hero-tname { font-size: 14px; white-space: normal; }
+    .hero-score { font-size: 22px; }
     .hero-xg { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
     .hero-meta-row { flex-direction: column; align-items: flex-start; gap: var(--s1); }
     .hero-team.away .hero-meta-row { align-items: flex-end; }
@@ -2196,6 +2221,15 @@
             <button class="seg-btn" onclick="filterMatches('por.1', this)">POR</button>
             <button class="seg-btn" onclick="filterMatches('bel.1', this)">BEL</button>
           </div>
+        </div>
+        <div class="wk-col-hd" aria-hidden="true">
+          <span class="wk-ch-time">Saat</span>
+          <span class="wk-ch-match">Karşılaşma</span>
+          <span class="wk-ch-1x2">1 · X · 2</span>
+          <span class="wk-ch-sc">Skor</span>
+          <span class="wk-ch-p1">Ana Tahmin</span>
+          <span class="wk-ch-p2">Alt / Üst</span>
+          <span class="wk-ch-act"></span>
         </div>
         <div id="match-list" class="match-rows scroll-y"></div>
         <div class="rail-foot">
@@ -2768,7 +2802,8 @@ function applyStaticI18n() {
 
   setTxt('#panel-matches .panel-title', L('Haftanın Maçları', 'Weekly Fixtures'));
   const fBtns = document.querySelectorAll('#panel-matches .rail-filter .seg-btn');
-  if (fBtns.length >= 5) fBtns[4].textContent = L('Tümü', 'All');
+  if (fBtns.length >= 1) fBtns[0].textContent = L('Tümü', 'All');
+  if (fBtns.length >= 5) fBtns[4].textContent = 'POR';
 
   const pBtns = document.querySelectorAll('.match-hero .prob-top-row .seg-btn');
   if (pBtns.length >= 3) {
@@ -3790,13 +3825,18 @@ function evalMatchResultState(m) {
   if (predStr && predStr === actualStr) {
     return { cls: 'res-exact', tagCls: 'exact', scoreTxt: `${sh}–${sa}`, label: L('Tam Skor ✓', 'Exact ✓') };
   }
-  const actualSide = sh > sa ? 0 : (sh === sa ? 1 : 2);
-  const probs = [Number(m.Hyb1 || 0), Number(m.HybX || 0), Number(m.Hyb2 || 0)];
-  let favSide = 0;
-  if (probs[1] > probs[favSide]) favSide = 1;
-  if (probs[2] > probs[favSide]) favSide = 2;
-  if (actualSide === favSide) {
+  const actualCode = sh > sa ? '1' : (sh === sa ? 'X' : '2');
+  const pp = m.primary_pick;
+  if (pp && pp.kind === 'dc' && pp.code && pp.code.includes(actualCode)) {
+    return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L(`ÇŞ ${pp.code} ✓`, `DC ${pp.code} ✓`) };
+  }
+  if (pp && pp.kind === 'ms' && pp.code === actualCode) {
     return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L('Taraf ✓', 'Side ✓') };
+  }
+  if (!pp) {
+    const probs = [Number(m.Hyb1 || 0), Number(m.HybX || 0), Number(m.Hyb2 || 0)];
+    const favCode = probs[0] >= probs[1] && probs[0] >= probs[2] ? '1' : (probs[1] >= probs[2] ? 'X' : '2');
+    if (actualCode === favCode) return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L('Taraf ✓', 'Side ✓') };
   }
   return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
 }
@@ -3883,19 +3923,12 @@ function renderMatchList() {
       const tTop = ev ? ev.scoreTxt : kp.hhmm;
       const tBot = ev ? ev.label.replace(' ✓', '') : kp.day;
       const tCls = ev ? (ev.tagCls === 'miss' ? 'miss' : 'done') : '';
-      const ss = m.score_stretch;
       const predSc = m.predicted_score ? String(m.predicted_score).replace('-', '–') : '1–1';
-      const stretchHtml = ss ? `
-        <div class="wk-stretch" title="${L('Olasılık uzaması (2 gollük pencere)', 'Goal probability stretch window')}">
-          <span class="wst-ghost">${ss.h_pull}</span>
-          <span class="wst-wire h"><i style="width:${Math.round(Math.max(25, ss.h_ratio * 100))}%"></i></span>
-          <span class="wst-num h">${ss.h_main}</span>
-          <span class="wst-sep">–</span>
-          <span class="wst-num a">${ss.a_main}</span>
-          <span class="wst-wire a"><i style="width:${Math.round(Math.max(25, ss.a_ratio * 100))}%"></i></span>
-          <span class="wst-ghost">${ss.a_pull}</span>
-        </div>` : `<div class="wk-stretch"><span class="wst-num">${predSc}</span></div>`;
-      const chipsHtml = (m.rec_chips || []).slice(0, 2).map(c => `<span class="wk-chip ${c.k || ''}">${L(c.tr, c.en)}</span>`).join('') || `<span class="wk-chip">${L('Tahmin', 'Pred')} ${predSc}</span>`;
+      const pp = m.primary_pick;
+      const sp = m.secondary_pick;
+      const p1Txt = pp ? L(pp.tr, pp.en) : `${L('MS', 'Pick')} ${p1>=p2?'1':'2'}`;
+      const p1Cls = pp ? pp.kind : 'ms';
+      const p2Txt = sp ? L(sp.tr, sp.en) : `2,5 ${m.Over25>=50?L('Üst','O'):L('Alt','U')}`;
       const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : (m.is_sportoto ? `#${m.sportoto_no} Toto` : shortLg(m.league));
       htmlParts.push(`
         <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, true)">
@@ -3904,6 +3937,7 @@ function renderMatchList() {
             <span class="wk-trow"><span class="wk-dot h"></span><span class="wk-tname">${m.home}</span></span>
             <span class="wk-trow"><span class="wk-dot a"></span><span class="wk-tname">${m.away}</span></span>
             <span class="wk-tsub"><span>${resSub}</span>${riskPill}</span>
+            <span class="wk-mob-picks"><span class="hpi-tag ${p1Cls}">${p1Txt}</span><span class="hpi-tag">${p2Txt}</span></span>
           </div>
           <div class="wk-1x2" aria-label="1 X 2 yüzdeleri">
             <span class="wk-pbox ${p1===mx?'fav':''}"><small>1</small><b>${p1}</b></span>
@@ -3911,9 +3945,10 @@ function renderMatchList() {
             <span class="wk-pbox ${p2===mx?'fav':''}"><small>2</small><b>${p2}</b></span>
           </div>
           <div class="mrow-browse-extra">
-            ${stretchHtml}
-            <div class="wk-chips">${chipsHtml}</div>
-            <span class="mrow-act-pill">${L('Analiz', 'Analyze')} <span class="ms" style="font-size:14px">arrow_forward</span></span>
+            <span class="wk-score-plain">${predSc}</span>
+            <span class="wk-pick-pill ${p1Cls}">${p1Txt}</span>
+            <span class="wk-pick-pill ou">${p2Txt}</span>
+            <span class="mrow-act-pill">${L('Analiz', 'Detail')} <span class="ms" style="font-size:14px">arrow_forward</span></span>
           </div>
         </button>`);
     });
@@ -4005,49 +4040,16 @@ function toggleKademe() {
 
 /* ===== MATCH HEADER ===== */
 function renderHero() {
-  const { match: m, home_tactics: ht, away_tactics: at, finishing_summary: fs, predicted_score, score_stretch: ss } = CURRENT_DETAIL;
+  const { match: m, home_tactics: ht, away_tactics: at, finishing_summary: fs, predicted_score, primary_pick: pp, secondary_pick: sp } = CURRENT_DETAIL;
   const fsq = arr => arr.map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
   const hExp = fs ? fs.home_fin_xg : m.H_xG;
   const aExp = fs ? fs.away_fin_xg : m.A_xG;
   const scTxt = (predicted_score || '1-1').replace('-', ' – ');
-
-  let centerScoreHtml = `<div id="hero-score" class="hero-score">${scTxt}</div>`;
-  let spectrumHtml = '';
-  if (ss) {
-    const hW = Math.round(Math.max(18, ss.h_ratio * 46));
-    const aW = Math.round(Math.max(18, ss.a_ratio * 46));
-    const hMaxP = Math.max(...(ss.h_probs || [1]));
-    const aMaxP = Math.max(...(ss.a_probs || [1]));
-    const mkSpec = (arr, mainG, cls) => (arr || []).map((v, i) => {
-      const lbl = i === 3 ? '3+' : String(i);
-      const isMain = (i === Math.min(3, mainG));
-      return `<span class="hs-sp-cell ${isMain ? 'on' : ''}" title="${lbl} ${L('gol', 'goals')}: %${v}"><span class="hs-sp-pill"><i style="width:${Math.round((v / Math.max(hMaxP, aMaxP, 1)) * 100)}%"></i></span><span>${lbl}</span></span>`;
-    }).join('');
-    centerScoreHtml = `
-      <div id="hero-score" class="hero-stretch-wrap" title="${L('Sayı, en olası golü; uzayan çubuk ise bir sonraki en yüksek gol ihtimaline çekimi gösterir.', 'Capsule shows primary goal; stretching bar pulls toward the next likeliest adjacent goal.')}">
-        <div class="hs-side h">
-          <div class="hs-pull-box">
-            <span class="hs-pull-lbl">${ss.h_pull} (%${Math.round(ss.h_pull_pct)})</span>
-            <span class="hs-pull-bar" style="width:${hW}px"><i style="width:100%"></i></span>
-          </div>
-          <span class="hs-main">${ss.h_main}</span>
-        </div>
-        <span style="font-size:18px;font-weight:700;color:var(--muted)">–</span>
-        <div class="hs-side a">
-          <span class="hs-main">${ss.a_main}</span>
-          <div class="hs-pull-box">
-            <span class="hs-pull-lbl">${ss.a_pull} (%${Math.round(ss.a_pull_pct)})</span>
-            <span class="hs-pull-bar" style="width:${aW}px"><i style="width:100%"></i></span>
-          </div>
-        </div>
-      </div>`;
-    spectrumHtml = `
-      <div class="hs-spectrum">
-        <span class="hs-sp-team h">${mkSpec(ss.h_probs, ss.h_main, 'h')}</span>
-        <span style="width:1px;height:12px;background:var(--line-strong)"></span>
-        <span class="hs-sp-team a">${mkSpec(ss.a_probs, ss.a_main, 'a')}</span>
-      </div>`;
-  }
+  const picksInline = (pp || sp) ? `
+    <div class="hero-picks-inline">
+      ${pp ? `<span class="hpi-tag ${pp.kind}">${L(pp.tr, pp.en)}</span>` : ''}
+      ${sp ? `<span class="hpi-tag">${L(sp.tr, sp.en)}</span>` : ''}
+    </div>` : '';
 
   document.getElementById('hero-top').innerHTML = `
     <div class="hero-team">
@@ -4061,9 +4063,9 @@ function renderHero() {
       </div>
     </div>
     <div class="hero-center">
-      ${centerScoreHtml}
-      ${spectrumHtml}
+      <div id="hero-score" class="hero-score">${scTxt}</div>
       <div id="hero-xg" class="hero-xg"><span class="xg-lbl">${L('Beklenen gol', 'Expected goals')}</span><span class="xg-val">${fmtNum(hExp)} – ${fmtNum(aExp)}</span></div>
+      ${picksInline}
     </div>
     <div class="hero-team away">
       <div class="hero-tname-row">

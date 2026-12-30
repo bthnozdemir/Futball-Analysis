@@ -419,8 +419,11 @@ class RenderApp:
             det_m = self.bundle["match_details"].get(m["id"], {})
             if det_m.get("predicted_score"):
                 m["predicted_score"] = det_m["predicted_score"]
+            if det_m.get("primary_pick"):
+                m["primary_pick"] = det_m["primary_pick"]
+            if det_m.get("secondary_pick"):
+                m["secondary_pick"] = det_m["secondary_pick"]
             if det_m.get("score_stretch"):
-                m["score_stretch"] = det_m["score_stretch"]
                 m["btts_pct"] = det_m["score_stretch"].get("btts_pct")
             if det_m.get("rec_chips") is not None:
                 m["rec_chips"] = det_m["rec_chips"]
