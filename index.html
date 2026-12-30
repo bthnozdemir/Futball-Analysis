@@ -1890,6 +1890,13 @@
   }
   .toto-tbl tbody tr.row-locked { background: var(--home-tint); }
   .toto-tbl tbody tr.row-locked td:first-child { box-shadow: inset 3px 0 0 var(--home); color: var(--home); font-weight: 700; }
+  .toto-z00-pill {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 1px 6px; border-radius: 99px; margin-left: 4px;
+    font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+    background: rgba(20, 32, 27, 0.08); color: var(--ink);
+    border: 1px solid var(--line-strong); white-space: nowrap;
+  }
   .pick-btn.on.locked-cell { background: var(--home); border-color: var(--home); color: var(--ink-inverse); }
   .btn-lock-clear {
     border-color: var(--home); color: var(--home); background: var(--home-tint);
@@ -9756,6 +9763,26 @@ function copyFromPrevCol(c) {
   renderCouponStudio();
 }
 
+function applyZ00DrawLift(hyb, p00Pct) {
+  let h1 = Number(hyb[0] || 33.3), hx = Number(hyb[1] || 33.4), h2 = Number(hyb[2] || 33.3);
+  const tot = h1 + hx + h2;
+  if (tot <= 0) return { hyb: [33.3, 33.4, 33.3], boost: 0 };
+  h1 = (h1 / tot) * 100; hx = (hx / tot) * 100; h2 = (h2 / tot) * 100;
+  const p00 = Number(p00Pct || 0);
+  const boostRaw = p00 >= 10.5 ? 3.0 : (p00 >= 9.0 ? 1.8 : 0.0);
+  if (boostRaw <= 0) return { hyb: [Number(h1.toFixed(1)), Number(hx.toFixed(1)), Number(h2.toFixed(1))], boost: 0 };
+  const newHx = Math.min(36.0, hx + boostRaw);
+  const d = Math.max(0, newHx - hx);
+  if (d <= 0) return { hyb: [Number(h1.toFixed(1)), Number(hx.toFixed(1)), Number(h2.toFixed(1))], boost: 0 };
+  const rem = Math.max(1e-6, h1 + h2);
+  const newH1 = h1 - d * (h1 / rem);
+  const newH2 = 100.0 - newH1 - newHx;
+  return {
+    hyb: [Number(newH1.toFixed(1)), Number(newHx.toFixed(1)), Number(newH2.toFixed(1))],
+    boost: Number(d.toFixed(1)),
+  };
+}
+
 async function runTotoOpt() {
   const stObj = (OV && OV.sportoto) ? OV.sportoto : {};
   const raw = stObj.matches || [];
@@ -9773,12 +9800,17 @@ async function runTotoOpt() {
   }
   if (vs) vs.classList.remove('mode-pending');
   TOTO_ROWS = raw.map(m => {
-    const hyb = [m.Hyb1, m.HybX, m.Hyb2], mkt = [m.Mkt1, m.MktX, m.Mkt2], q = m.toto_q || [33, 33, 34];
+    const srcM = (Array.isArray(MATCHES) && MATCHES.length) ? MATCHES.find(x => x.id === m.id) : null;
+    const p00 = Number((m.p00_ctx_pct != null ? m.p00_ctx_pct : (srcM && srcM.p00_ctx_pct)) || 0);
+    const lifted = applyZ00DrawLift([m.Hyb1, m.HybX, m.Hyb2], p00);
+    const hyb = lifted.hyb, mkt = [m.Mkt1, m.MktX, m.Mkt2], q = m.toto_q || [33, 33, 34];
     const ord = [0, 1, 2].sort((a, b) => hyb[b] - hyb[a]);
     const dpTot = Number(m.dp_total || 0);
     return {
       id: m.id || `st_${String(m.no).padStart(2, '0')}`,
       no: m.no, lg: shortLg(m.league), home: m.home, away: m.away, hyb, mkt, q,
+      p00_ctx_pct: p00,
+      z00_boost: lifted.boost,
       favIdx: ord[0], p1: hyb[ord[0]],
       dp_total: dpTot,
       upset_risk: Boolean(m.upset_risk != null ? m.upset_risk : dpTot <= -2.5),
@@ -9896,7 +9928,7 @@ function renderCouponStudio() {
       <div class="mt-teams" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
         <span class="mt-t">${r.home}</span>
         <span class="mt-t">${r.away}</span>
-        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}</span>
+        <span class="mt-sub">${r.lg} · Model ${Math.round(r.hyb[0])}/${Math.round(r.hyb[1])}/${Math.round(r.hyb[2])}${r.z00_boost > 0 ? `<span class="toto-z00-pill" title="${L(`0-0 Kilit Ağı (${fmtPct(r.p00_ctx_pct, 1)}): X ağırlığı +${fmtNum(r.z00_boost, 1)}p artırıldı`, `0-0 Deadlock (${fmtPct(r.p00_ctx_pct, 1)}): Draw weight +${fmtNum(r.z00_boost, 1)}pp`)}">0-0 +${fmtNum(r.z00_boost, 1)}p X</span>` : ''}</span>
         <div class="mob-lock-row ${lck > 0 ? 'has-lock' : ''}" onclick="event.stopPropagation()">
           <span class="mob-lock-lbl"><span class="ms">${lck > 0 ? 'lock' : 'lock_open'}</span>${lck > 0 ? L('Kilitli', 'Locked') : L('Kilitle', 'Lock')}</span>
           ${mkMobLock(1,'1')}${mkMobLock(2,'X')}${mkMobLock(4,'2')}
@@ -9969,9 +10001,9 @@ function renderCouponStudio() {
     return `<tr class="${lck > 0 ? 'row-locked' : ''}">
       <td class="td-left rsec-sub">${r.no}</td>
       <td class="td-left">
-        <button class="match-link" onclick="switchView('cockpit',{push:false});selectMatch('${stId}',true,true)">
+        <button class="match-link" onclick="switchView('cockpit',{push:false});selectMatch('${r.id || stId}',true,true)">
           <span>${r.home} – ${r.away}</span>
-          <span class="match-lg">${r.lg}</span>
+          <span class="match-lg">${r.lg}${r.z00_boost > 0 ? `<span class="toto-z00-pill" title="${L(`0-0 Kilit Ağı (${fmtPct(r.p00_ctx_pct, 1)}): Planlayıcı beraberlik (X) ağırlığını +${fmtNum(r.z00_boost, 1)}p artırdı`, `0-0 Deadlock (${fmtPct(r.p00_ctx_pct, 1)}): Planner boosted Draw (X) by +${fmtNum(r.z00_boost, 1)}pp`)}">0-0 +${fmtNum(r.z00_boost, 1)}p X</span>` : ''}</span>
         </button>
       </td>
       <td class="col-div"><div class="tri-nums">
