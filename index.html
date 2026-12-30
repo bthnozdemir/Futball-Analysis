@@ -6965,7 +6965,7 @@ function toggleKademe() {
 /* ===== MATCH HEADER ===== */
 function renderHero() {
   const { match: m, home_tactics: ht, away_tactics: at, finishing_summary: fs, predicted_score, primary_pick: pp, secondary_pick: sp } = CURRENT_DETAIL;
-  const fsq = arr => arr.map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
+  const fsq = arr => (Array.isArray(arr) ? arr : String(arr || '').split(/[-\s,]+/).filter(Boolean)).map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
   const hExp = fs ? fs.home_fin_xg : m.H_xG;
   const aExp = fs ? fs.away_fin_xg : m.A_xG;
   const scTxt = (predicted_score || '1-1').replace('-', ' – ');
@@ -10527,7 +10527,7 @@ function renderLivePage() {
 
   const hForm = det ? det.home_tactics.primary_formation : '4-4-2';
   const aForm = det ? det.away_tactics.primary_formation : '4-4-2';
-  const fsq = arr => (arr || []).map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
+  const fsq = arr => (Array.isArray(arr) ? arr : String(arr || '').split(/[-\s,]+/).filter(Boolean)).map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
   const rcs = (n) => n > 0 ? Array.from({ length: n }, () => ' <span class="lc-rc"></span>').join('') : '';
 
   const clockCls = m.state === 'in' ? 'in' : (m.state === 'post' ? 'post' : '');

@@ -306,8 +306,8 @@ def _build_tactics_and_duels(h_name: str, a_name: str, h_id: str, a_id: str, h_m
         style = "Yüksek baskı ve topa hakim oyun" if poss >= 54 else ("Hızlı geçiş ve direkt hücum" if xg_f >= 1.55 else "Kompakt savunma ve kontrollü geçiş")
         return {
             "team_id": tid, "team_name": tname, "is_home": is_h,
-            "primary_formation": form, "formations_dist": {form: 100.0},
-            "recent_form": meta.get("form_str") or "G-B-G-M-B",
+            "primary_formation": form, "formations_dist": [{"formation": form, "count": 10, "pct": 100.0}],
+            "recent_form": [c for c in str(meta.get("form_str") or "G-B-G-M-B").replace(" ", "").split("-") if c][:5],
             "style_tr": style,
             "stats": {
                 "possession_pct": poss, "npxg_for": round(xg_f * 0.90, 2), "npxg_against": round(xg_a * 0.90, 2),

@@ -379,6 +379,20 @@ def ticket_hit_probs_under(ch: np.ndarray, p_builder: np.ndarray, p_eval: np.nda
 class RenderApp:
     def __init__(self):
         self.bundle = json.loads((BASE_DIR / "deploy_bundle.json").read_text(encoding="utf-8"))
+        # Sanitize tactics schemas across all 9 leagues (guarantees recent_form & formations_dist are lists!)
+        for det in (self.bundle.get("match_details") or {}).values():
+            for tk in ("home_tactics", "away_tactics"):
+                t = det.get(tk)
+                if not isinstance(t, dict):
+                    continue
+                rf = t.get("recent_form")
+                if isinstance(rf, str):
+                    t["recent_form"] = [c for c in re.split(r"[-\s,]+", rf.strip()) if c][:5]
+                elif not isinstance(rf, list):
+                    t["recent_form"] = []
+                fd = t.get("formations_dist")
+                if isinstance(fd, dict):
+                    t["formations_dist"] = [{"formation": str(k), "count": 10, "pct": float(v)} for k, v in fd.items()]
         self.html_bytes = (BASE_DIR / "index.html").read_bytes()
         h = self.bundle["hazard"]
         self.phase_names = h["phase_names"]
@@ -1868,9 +1882,14 @@ class RenderApp:
 
         sh, sa, xh, xa, rh, ra = 0, 0, 0.0, 0.0, 0, 0
         events, blocks = [], []
-        for idx, iv in enumerate(detail["sim_10min"]["intervals"]):
+        ivs = detail["sim_10min"]["intervals"]
+        n_ivs = max(1, len(ivs))
+        step_m = 90.0 / n_ivs
+        mid_idx = max(1, (n_ivs // 2) - 1)
+        late_idx = int(round(n_ivs * 0.6))
+        for idx, iv in enumerate(ivs):
             lh, la = float(iv["exp_h"]), float(iv["exp_a"])
-            if idx >= 6:
+            if idx >= late_idx:
                 if sh < sa:
                     lh *= 1.15
                 elif sa < sh:
@@ -1888,18 +1907,22 @@ class RenderApp:
             xa += la * float(rng.uniform(0.65, 1.35)) + ga * 0.22
 
             bev = []
-            lo_m, hi_m = TEN_MIN_STARTS[idx] + 1, min(90, TEN_MIN_ENDS[idx])
+            if n_ivs == len(TEN_MIN_STARTS):
+                lo_m, hi_m = TEN_MIN_STARTS[idx] + 1, min(90, TEN_MIN_ENDS[idx])
+            else:
+                lo_m = max(1, int(round(idx * step_m)) + 1)
+                hi_m = min(90, max(lo_m, int(round((idx + 1) * step_m))))
             for _ in range(gh):
                 sh += 1
                 mn = int(rng.integers(lo_m, max(lo_m + 1, hi_m + 1)))
-                ms = f"45+{int(rng.integers(1, 5))}'" if (idx == 4 and mn >= 45) else (f"90+{int(rng.integers(1, 6))}'" if (idx == 9 and mn >= 90) else f"{mn}'")
+                ms = f"45+{int(rng.integers(1, 5))}'" if (idx == mid_idx and mn >= 45) else (f"90+{int(rng.integers(1, 6))}'" if (idx == n_ivs - 1 and mn >= 90) else f"{mn}'")
                 sc = pick_scorer(h_xi)
                 ast = pick_assist(h_xi, sc)
                 bev.append({"min_sort": mn, "minute": ms, "team": "home", "type": "goal", "text": f"GOL! {sc} ({m['home']}) · Asist: {ast}", "score": f"{sh}-{sa}"})
             for _ in range(ga):
                 sa += 1
                 mn = int(rng.integers(lo_m, max(lo_m + 1, hi_m + 1)))
-                ms = f"45+{int(rng.integers(1, 5))}'" if (idx == 4 and mn >= 45) else (f"90+{int(rng.integers(1, 6))}'" if (idx == 9 and mn >= 90) else f"{mn}'")
+                ms = f"45+{int(rng.integers(1, 5))}'" if (idx == mid_idx and mn >= 45) else (f"90+{int(rng.integers(1, 6))}'" if (idx == n_ivs - 1 and mn >= 90) else f"{mn}'")
                 sc = pick_scorer(a_xi)
                 ast = pick_assist(a_xi, sc)
                 bev.append({"min_sort": mn, "minute": ms, "team": "away", "type": "goal", "text": f"GOL! {sc} ({m['away']}) · Asist: {ast}", "score": f"{sh}-{sa}"})
