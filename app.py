@@ -389,6 +389,9 @@ class RenderApp:
         self._yest_cache: dict[str, tuple[float, list[dict]]] = {}
         self._results_cache_path = BASE_DIR / "live_results_cache.json"
         self._tracked_results: dict[str, dict] = self._load_results_cache()
+        self._save_lock_path = BASE_DIR / "admin_save_lock.json"
+        self._save_lock_lock = threading.Lock()
+        self._save_lock_state: dict = self._load_save_lock_state()
         self._odds_lock = threading.Lock()
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
@@ -1432,26 +1435,75 @@ class RenderApp:
             "under_v6": {k: round(v * 100, 3) if k == "p_15" else round(v * 100, 2) if k.startswith("p_") else round(v, 2) for k, v in pb_v6.items()},
         }
 
-    def get_auth_config(self) -> dict:
+    def _load_save_lock_state(self) -> dict:
+        default_st = {"locked": False, "updated_at": "", "updated_by": "default_open"}
+        try:
+            if self._save_lock_path.exists():
+                obj = json.loads(self._save_lock_path.read_text(encoding="utf-8"))
+                if isinstance(obj, dict) and "locked" in obj:
+                    return {
+                        "locked": bool(obj.get("locked", False)),
+                        "updated_at": str(obj.get("updated_at") or ""),
+                        "updated_by": str(obj.get("updated_by") or ""),
+                    }
+        except Exception:
+            pass
+        return default_st
+
+    def _resolve_supabase_env(self) -> tuple[str, str]:
         sb_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
-        # Auto-normalize if user pasted Supabase Dashboard URL instead of Project API URL
         m_dash = re.search(r"supabase\.com/dashboard/project/([a-z0-9]+)", sb_url, flags=re.IGNORECASE)
         if m_dash:
             sb_url = f"https://{m_dash.group(1)}.supabase.co"
         sb_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+        return sb_url, sb_key
+
+    def set_manual_save_lock(self, locked: bool, auth_header: str) -> tuple[dict, int]:
+        sb_url, sb_key = self._resolve_supabase_env()
+        if sb_url and sb_key:
+            tok = ""
+            if auth_header and auth_header.lower().startswith("bearer "):
+                tok = auth_header[7:].strip()
+            if not tok:
+                return {"error": "missing_token"}, 401
+            try:
+                req = urllib.request.Request(
+                    f"{sb_url}/auth/v1/user",
+                    headers={"Authorization": f"Bearer {tok}", "apikey": sb_key, "User-Agent": "ICTUSFootball/1.0"},
+                )
+                with urllib.request.urlopen(req, timeout=6) as resp:
+                    u = json.loads(resp.read().decode("utf-8"))
+                email = str(u.get("email") or "").strip().lower()
+                if email != "bthnson@gmail.com":
+                    return {"error": "forbidden"}, 403
+            except Exception as exc:
+                return {"error": f"auth_verify_failed: {exc}"}, 401
+        now_str = datetime.now(TRT_TZ).strftime("%d.%m.%Y %H:%M")
+        new_st = {"locked": bool(locked), "updated_at": now_str, "updated_by": "bthnson@gmail.com"}
+        with self._save_lock_lock:
+            self._save_lock_state = new_st
+            try:
+                self._save_lock_path.write_text(json.dumps(new_st, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
+        return {"ok": True, "save_locked": new_st["locked"], "save_lock_updated_at": now_str}, 200
+
+    def get_auth_config(self) -> dict:
+        sb_url, sb_key = self._resolve_supabase_env()
         wlbl = str(self.bundle.get("week_label") or "Hafta 25")
         st_matches = [m for m in self.bundle.get("matches", []) if m.get("is_sportoto")]
         ko_list = sorted(str(m.get("kickoff_utc") or "").strip() for m in st_matches if m.get("kickoff_utc"))
         first_ko_full = ko_list[0] if ko_list else ""
         first_ko_date = first_ko_full[:10]
-        save_locked = False
         first_ko_trt = ""
         if first_ko_full:
             dt_trt = self._to_trt_dt(first_ko_full)
             if dt_trt:
                 mo_tr = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"][dt_trt.month - 1]
                 first_ko_trt = f"{dt_trt.day} {mo_tr} {dt_trt.strftime('%H:%M')}"
-                save_locked = datetime.now(TRT_TZ) >= dt_trt
+        with self._save_lock_lock:
+            save_locked = bool(self._save_lock_state.get("locked", False))
+            save_lock_updated_at = str(self._save_lock_state.get("updated_at") or "")
         m_wk = re.search(r"(\d+)\.\s*hafta|hafta\s*(\d+)", wlbl.lower())
         wk_part = f"hafta_{m_wk.group(1) or m_wk.group(2)}" if m_wk else "hafta"
         week_key = f"{first_ko_date}_{wk_part}" if first_ko_date else wk_part
@@ -1465,6 +1517,8 @@ class RenderApp:
             "first_kickoff_utc": first_ko_full,
             "first_kickoff_trt": first_ko_trt,
             "save_locked": save_locked,
+            "save_lock_updated_at": save_lock_updated_at,
+            "save_lock_manual": True,
         }
 
 
@@ -1559,6 +1613,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(APP.live_recalc(body))
         elif path == "/api/sportoto_optimize":
             self._json(APP.sportoto_optimize(body))
+        elif path == "/api/admin/save_lock":
+            res, code = APP.set_manual_save_lock(bool(body.get("locked", False)), self.headers.get("Authorization", ""))
+            self._json(res, status=code)
         else:
             self._json({"error": "not found"}, 404)
 

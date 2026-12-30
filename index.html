@@ -2819,6 +2819,28 @@
   }
   .adm-user-link:hover { color: var(--ink); }
   .pmatrix-tbl tr.adm-row-sel td { background: var(--home-tint); }
+  .adm-lock-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 14px 16px; border-radius: var(--r-panel);
+    border: 1.5px solid var(--line-strong); background: var(--surface);
+  }
+  .adm-lock-card.open { border-color: rgba(21, 128, 61, 0.42); background: var(--good-tint); }
+  .adm-lock-card.locked { border-color: rgba(185, 28, 28, 0.42); background: var(--bad-tint); }
+  .adm-lock-info { display: flex; flex-direction: column; gap: 4px; }
+  .adm-lock-pill {
+    display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+    font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px;
+  }
+  .adm-lock-pill.open { background: var(--good); color: #FFFFFF; }
+  .adm-lock-pill.locked { background: var(--bad); color: #FFFFFF; }
+  .adm-lock-btn {
+    height: 40px; padding: 0 16px; border-radius: var(--r-cell); border: none; cursor: pointer;
+    font-size: 13px; font-weight: 700; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  }
+  .adm-lock-btn.to-lock { background: var(--bad); color: #FFFFFF; }
+  .adm-lock-btn.to-open { background: var(--good); color: #FFFFFF; }
+  .adm-lock-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
   @media (max-width: 960px) {
     .gate-form-grid { grid-template-columns: 1fr; }
@@ -4267,6 +4289,7 @@ function switchView(name, opts = {}) {
   updateViewTitle(valid);
 
   if (valid !== 'sportoto' && typeof TOUR_ACTIVE !== 'undefined' && TOUR_ACTIVE) endTotoTour(false);
+  if (valid === 'sportoto' && typeof refreshAuthConfigState === 'function') refreshAuthConfigState();
   if (valid === 'live') enterLiveView();
   else stopLivePolling();
   if (valid === 'plans') enterPlansView();
@@ -5241,8 +5264,17 @@ async function enterAdminView() {
   await loadAdminData();
 }
 
+async function refreshAuthConfigState() {
+  try {
+    const fresh = await fetch('/api/auth_config').then(r => r.json());
+    if (fresh && typeof fresh === 'object') AUTH_CFG = fresh;
+  } catch (_) {}
+  updateSavePlanButtons();
+}
+
 async function loadAdminData() {
   if (!isAdminUser()) return;
+  await refreshAuthConfigState();
   if (SB_CLIENT && !CURRENT_USER.isDemo) {
     try {
       const [pRes, plRes] = await Promise.all([
@@ -5257,6 +5289,45 @@ async function loadAdminData() {
     ADMIN_PLANS = SAVED_PLANS.slice();
   }
   renderAdminView(false);
+}
+
+let ADMIN_LOCK_BUSY = false;
+async function toggleAdminSaveLock() {
+  if (!isAdminUser() || ADMIN_LOCK_BUSY) return;
+  const nextLocked = !isWeeklySaveLocked();
+  ADMIN_LOCK_BUSY = true;
+  renderAdminView(false);
+  try {
+    let tok = '';
+    if (SB_CLIENT && !CURRENT_USER.isDemo) {
+      const { data } = await SB_CLIENT.auth.getSession();
+      tok = data && data.session ? (data.session.access_token || '') : '';
+    }
+    const resp = await fetch('/api/admin/save_lock', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(tok ? { 'Authorization': 'Bearer ' + tok } : {}),
+      },
+      body: JSON.stringify({ locked: nextLocked }),
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      showSimpleToast('Kilit durumu değiştirilemedi: ' + (res.error || resp.status));
+    } else {
+      AUTH_CFG.save_locked = Boolean(res.save_locked);
+      AUTH_CFG.save_lock_updated_at = res.save_lock_updated_at || '';
+      updateSavePlanButtons();
+      showSimpleToast(AUTH_CFG.save_locked
+        ? 'Tahmin kaydı kilitlendi! Üyeler artık yeni tahmin kaydedemez.'
+        : 'Tahmin kaydı açıldı! Tüm üyeler haftalık tahminini kaydedebilir ve güncelleyebilir.');
+    }
+  } catch (e) {
+    showSimpleToast('Bağlantı hatası: ' + (e && e.message ? e.message : ''));
+  } finally {
+    ADMIN_LOCK_BUSY = false;
+    renderAdminView(false);
+  }
 }
 
 let ADMIN_INSPECT_UID = null;
@@ -5280,10 +5351,6 @@ function inspectAdminUser(uid, wk = null) {
 }
 
 function isWeeklySaveLocked() {
-  if (AUTH_CFG && AUTH_CFG.first_kickoff_utc) {
-    const t = Date.parse(AUTH_CFG.first_kickoff_utc);
-    if (!isNaN(t)) return Date.now() >= t;
-  }
   return Boolean(AUTH_CFG && AUTH_CFG.save_locked);
 }
 
@@ -5418,6 +5485,7 @@ function renderAdminView(loading = false) {
     }
   }
 
+  const saveLockedNow = isWeeklySaveLocked();
   root.innerHTML = `
     <div class="plans-top">
       <div class="plans-top-l">
@@ -5429,9 +5497,30 @@ function renderAdminView(loading = false) {
       </div>
     </div>
 
+    <div class="adm-lock-card ${saveLockedNow ? 'locked' : 'open'}">
+      <div class="adm-lock-info">
+        <span class="adm-lock-pill ${saveLockedNow ? 'locked' : 'open'}">
+          <span class="ms" style="font-size:15px">${saveLockedNow ? 'lock' : 'lock_open'}</span>
+          ${saveLockedNow ? 'Tahmin Kaydı KİLİTLİ' : 'Tahmin Kaydı AÇIK'}
+        </span>
+        <div style="font-size:13px;font-weight:600;color:var(--ink)">
+          ${saveLockedNow
+            ? 'Üyeler şu an yeni haftalık tahmin kaydedemez veya mevcut tahminini güncelleyemez.'
+            : 'Tüm üyeler şu an haftalık kolon planını kaydedebilir ve dilediği kadar güncelleyebilir.'}
+        </div>
+        <div class="rsec-sub">
+          Manuel Yönetici Kontrolü${AUTH_CFG.save_lock_updated_at ? ` · Son işlem: ${AUTH_CFG.save_lock_updated_at}` : ''}${AUTH_CFG.first_kickoff_trt ? ` · Haftanın ilk maçı: ${AUTH_CFG.first_kickoff_trt}` : ''}
+        </div>
+      </div>
+      <button type="button" id="adm-toggle-lock-btn" class="adm-lock-btn ${saveLockedNow ? 'to-open' : 'to-lock'}" ${ADMIN_LOCK_BUSY ? 'disabled' : ''} onclick="toggleAdminSaveLock()">
+        <span class="ms" style="font-size:18px">${saveLockedNow ? 'lock_open' : 'lock'}</span>
+        <span>${ADMIN_LOCK_BUSY ? 'Güncelleniyor...' : (saveLockedNow ? 'Tahmin Kaydını Aç' : 'Tahmin Kaydını Kilitle')}</span>
+      </button>
+    </div>
+
     <div class="plans-kpis">
       <div class="pkpi home"><span>Toplam Üye</span><b>${roster.length}</b><small>KVKK & 18+ onaylı</small></div>
-      <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>Kilit: ${AUTH_CFG.first_kickoff_trt || '-'}</small></div>
+      <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>Durum: ${saveLockedNow ? 'Kilitli' : 'Kayıt Açık'}</small></div>
       <div class="pkpi"><span>Toplam Kayıtlı Plan</span><b>${ADMIN_PLANS.length}</b><small>Kişi başı haftada 1 hak</small></div>
       <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
     </div>
@@ -5497,7 +5586,6 @@ function updateSavePlanButtons() {
   const wkPlan = hasCurrentWeekPlan();
   const locked = isWeeklySaveLocked();
   const canEdit = !locked || isAdminUser();
-  const koTxt = AUTH_CFG.first_kickoff_trt ? ` · ${AUTH_CFG.first_kickoff_trt}` : '';
   const btn = document.getElementById('btn-save-plan');
   const txt = document.getElementById('btn-save-plan-txt');
   if (btn && txt) {
@@ -5505,15 +5593,15 @@ function updateSavePlanButtons() {
     btn.disabled = Boolean(locked && !canEdit && !wkPlan);
     if (locked && !canEdit) {
       txt.textContent = wkPlan
-        ? L('İlk Maç Başladı · Takibe Git', 'Kickoff Passed · Track')
-        : L('İlk Maç Başladı (Kayıt Kapalı)', 'Kickoff Passed (Locked)');
+        ? L('Kayıt Kilitli · Takibe Git', 'Locked · Track Plan')
+        : L('Tahmin Kaydı Kilitli', 'Prediction Saving Locked');
     } else if (wkPlan) {
       txt.textContent = locked && isAdminUser()
-        ? L('Planı Güncelle (Admin Test)', 'Update Plan (Admin)')
-        : L(`Planı Güncelle${koTxt}`, `Update Plan${koTxt}`);
+        ? L('Planı Güncelle (Admin)', 'Update Plan (Admin)')
+        : L('Haftalık Planı Güncelle', 'Update Weekly Plan');
     } else {
       txt.textContent = locked && isAdminUser()
-        ? L('Planı Kaydet (Admin Test)', 'Save Plan (Admin)')
+        ? L('Planı Kaydet (Admin)', 'Save Plan (Admin)')
         : L('Haftalık Planı Kaydet (1/1)', 'Save Weekly Plan (1/1)');
     }
   }
@@ -5524,7 +5612,7 @@ function updateSavePlanButtons() {
     if (locked && !canEdit) {
       mBtn.innerHTML = wkPlan
         ? `<span class="ms" style="font-size:15px">bookmark_added</span> ${L('Takibe Git', 'Track')}`
-        : `<span class="ms" style="font-size:15px">lock</span> ${L('Kapalı', 'Locked')}`;
+        : `<span class="ms" style="font-size:15px">lock</span> ${L('Kilitli', 'Locked')}`;
     } else {
       mBtn.innerHTML = wkPlan
         ? `<span class="ms" style="font-size:15px">sync</span> ${L('Güncelle', 'Update')}`
@@ -5535,6 +5623,7 @@ function updateSavePlanButtons() {
 
 async function saveCurrentWeeklyPlan() {
   if (!CURRENT_USER) { showLegalGate(false); return; }
+  await refreshAuthConfigState();
   const existing = hasCurrentWeekPlan();
   const locked = isWeeklySaveLocked();
   if (locked && !isAdminUser()) {
@@ -5542,7 +5631,7 @@ async function saveCurrentWeeklyPlan() {
       ACTIVE_PLAN_ID = existing.id;
       switchView('plans');
     } else {
-      showSimpleToast(L('İlk Spor Toto maçı başladığı için bu haftanın kayıt süresi kapandı', 'First Spor Toto match has kicked off; weekly saving is locked'));
+      showSimpleToast(L('Tahmin kaydı şu an yönetici tarafından kilitli', 'Prediction saving is currently locked by admin'));
     }
     return;
   }
@@ -5612,8 +5701,9 @@ async function saveCurrentWeeklyPlan() {
 
 async function deleteSavedPlan(planId) {
   if (!planId || !CURRENT_USER) return;
+  await refreshAuthConfigState();
   if (isWeeklySaveLocked() && !isAdminUser()) {
-    showSimpleToast(L('İlk maç başladığı için kayıtlı plan silinemez', 'Cannot delete plan after first match kickoff'));
+    showSimpleToast(L('Tahmin kaydı yönetici tarafından kilitlendiği için silinemez', 'Cannot delete plan while saving is locked'));
     return;
   }
   if (!window.confirm(L('Bu haftanın kayıtlı planını silmek istiyor musun?', 'Delete this saved weekly plan?'))) return;
