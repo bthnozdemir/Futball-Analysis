@@ -3267,12 +3267,12 @@
           <span class="wk-ch-match">Karşılaşma</span>
           <span class="wk-ch-xg">Beklenen xG</span>
           <span class="wk-ch-1x2">1 · X · 2</span>
-          <span class="wk-ch-sc wk-ch-metric"><span id="wk-acc-sc" class="wk-ch-acc"></span><span id="wk-acc-sc-sub" class="wk-ch-acc-sub"></span><span id="wk-ch-sc-lbl">AI Skor Tahmini</span></span>
-          <span class="wk-ch-p1 wk-ch-metric"><span id="wk-acc-p1" class="wk-ch-acc"></span><span id="wk-acc-p1-sub" class="wk-ch-acc-sub"></span><span id="wk-ch-p1-lbl">Ana Tahmin</span></span>
-          <span class="wk-ch-p2 wk-ch-metric"><span id="wk-acc-p2" class="wk-ch-acc"></span><span id="wk-acc-p2-sub" class="wk-ch-acc-sub"></span><span id="wk-ch-p2-lbl">Alt / Üst</span></span>
+          <span class="wk-ch-sc wk-ch-metric"><span id="wk-acc-sc" class="wk-ch-acc special-only"></span><span id="wk-acc-sc-sub" class="wk-ch-acc-sub special-only"></span><span id="wk-ch-sc-lbl">AI Skor Tahmini</span></span>
+          <span class="wk-ch-p1 wk-ch-metric"><span id="wk-acc-p1" class="wk-ch-acc special-only"></span><span id="wk-acc-p1-sub" class="wk-ch-acc-sub special-only"></span><span id="wk-ch-p1-lbl">Ana Tahmin</span></span>
+          <span class="wk-ch-p2 wk-ch-metric"><span id="wk-acc-p2" class="wk-ch-acc special-only"></span><span id="wk-acc-p2-sub" class="wk-ch-acc-sub special-only"></span><span id="wk-ch-p2-lbl">Alt / Üst</span></span>
           <span class="wk-ch-act"></span>
         </div>
-        <div id="wk-fin-acc-mob" class="wk-fin-acc-mob" aria-label="Model tutturma oranları"></div>
+        <div id="wk-fin-acc-mob" class="wk-fin-acc-mob special-only" aria-label="Model tutturma oranları"></div>
         <div id="match-list" class="match-rows scroll-y"></div>
         <div class="rail-foot">
           <span>Precision in Every Play.</span>
@@ -7280,10 +7280,10 @@ function updateWeeklyHeaderAccuracy(rows) {
   const p2Sub = document.getElementById('wk-acc-p2-sub');
   const mobEl = document.getElementById('wk-fin-acc-mob');
   const acc = evalFinishedColumnAccuracy(rows);
-  const show = WEEKLY_STATUS_FILTER === 'finished' && acc.n > 0;
+  const show = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS) && WEEKLY_STATUS_FILTER === 'finished' && acc.n > 0;
   if (!show) {
-    [scEl, p1El, p2El].forEach(el => { if (el) { el.className = 'wk-ch-acc'; el.textContent = ''; el.removeAttribute('title'); } });
-    [scSub, p1Sub, p2Sub].forEach(el => { if (el) { el.className = 'wk-ch-acc-sub'; el.textContent = ''; } });
+    [scEl, p1El, p2El].forEach(el => { if (el) { el.className = 'wk-ch-acc special-only'; el.textContent = ''; el.removeAttribute('title'); } });
+    [scSub, p1Sub, p2Sub].forEach(el => { if (el) { el.className = 'wk-ch-acc-sub special-only'; el.textContent = ''; } });
     if (mobEl) { mobEl.classList.remove('show'); mobEl.innerHTML = ''; }
     return;
   }
@@ -7295,12 +7295,12 @@ function updateWeeklyHeaderAccuracy(rows) {
   const setBadge = (el, subEl, hits, denom, pct, isScore, subTxt, tipTxt) => {
     if (el) {
       const t = tierOf(pct, isScore);
-      el.className = `wk-ch-acc show ${t}`;
+      el.className = `wk-ch-acc special-only show ${t}`;
       el.textContent = pct === null ? L(`Pas (0/${acc.n})`, `Pass (0/${acc.n})`) : `${fmtAccPct(pct)} (${hits}/${denom})`;
       el.title = tipTxt;
     }
     if (subEl) {
-      subEl.className = 'wk-ch-acc-sub show';
+      subEl.className = 'wk-ch-acc-sub special-only show';
       subEl.textContent = subTxt;
     }
   };
