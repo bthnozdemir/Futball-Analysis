@@ -557,18 +557,77 @@
   }
   .cockpit > * { min-width: 0; min-height: 0; }
 
-  /* REAL SLIDE-SHOW CURTAIN MORPH: BROWSE (FULL-WIDTH HARMONIZED TABLE) <-> DETAIL (348px RAIL + ANALYSIS) */
+  /* REAL SLIDE-SHOW CURTAIN MORPH: BROWSE (CENTERED EDITORIAL TABLE + DUAL IAB 160x600 SPONSOR RAILS) <-> DETAIL (348px RAIL + ANALYSIS) */
+  .wk-browse-stage {
+    display: flex; align-items: stretch; justify-content: center; gap: 16px;
+    width: 100%; height: 100%; min-width: 0; min-height: 0;
+    transition: gap 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .wk-ad-rail {
+    display: none; flex-shrink: 0; width: 160px;
+    align-items: center; justify-content: center;
+    overflow: hidden; opacity: 1;
+    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  }
+  .wk-ad-slot {
+    width: 160px; height: min(600px, calc(100vh - 104px));
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    padding: 14px 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    text-align: center; user-select: none;
+  }
+  .wk-ad-badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    color: var(--muted); text-transform: uppercase;
+    padding: 2px 7px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+  }
+  .wk-ad-body {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .wk-ad-ico {
+    width: 44px; height: 44px; border-radius: var(--r-panel);
+    display: grid; place-items: center;
+    border: 1px solid var(--line-strong); background: var(--surface-subtle); color: var(--ink);
+  }
+  .wk-ad-left .wk-ad-ico { color: var(--warn); border-color: rgba(161, 98, 7, 0.32); background: var(--warn-tint); }
+  .wk-ad-right .wk-ad-ico { color: var(--ink); border-color: var(--line-strong); background: var(--surface-subtle); }
+  .wk-ad-ico .ms { font-size: 22px; }
+  .wk-ad-line { width: 28px; height: 3px; border-radius: 99px; background: var(--line-strong); }
+  .wk-ad-left .wk-ad-line { background: var(--good); }
+  .wk-ad-right .wk-ad-line { background: var(--ink); }
+  .wk-ad-title { font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: 0.01em; }
+  .wk-ad-dim { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .wk-ad-code {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted);
+    padding: 2px 8px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+  }
+
+  @media (min-width: 1360px) {
+    #view-cockpit.mode-browse .wk-ad-rail { display: flex; }
+  }
+  @media (min-width: 1720px) {
+    .wk-browse-stage { gap: 24px; }
+  }
+
   @media (min-width: 961px) {
     #view-cockpit.mode-browse .cockpit {
       grid-template-columns: minmax(0, 1fr) 0fr 0fr;
       gap: 0px;
     }
     #view-cockpit.mode-browse #panel-matches {
-      max-width: 100%; width: 100%; margin: 0;
+      flex: 1 1 auto; max-width: 1160px; width: 100%; margin: 0;
       transition: max-width 420ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+    #view-cockpit.mode-detail .wk-browse-stage { gap: 0; justify-content: flex-start; }
+    #view-cockpit.mode-detail .wk-ad-rail {
+      display: none; width: 0; opacity: 0; pointer-events: none;
+    }
     #view-cockpit.mode-detail #panel-matches {
-      max-width: 348px; width: 100%; margin: 0;
+      flex: 1 1 auto; max-width: 348px; width: 100%; margin: 0;
       transition: max-width 420ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     #view-cockpit .center-stack,
@@ -592,6 +651,8 @@
     }
   }
   @media (max-width: 960px) {
+    .wk-browse-stage { display: block; width: 100%; height: auto; }
+    .wk-ad-rail { display: none !important; }
     #view-cockpit.mode-browse .center-stack,
     #view-cockpit.mode-browse .right-panel { display: none; }
     #view-cockpit.mode-browse .match-rail { display: flex; }
@@ -2253,8 +2314,22 @@
   <section id="view-cockpit" class="view mode-browse">
     <div class="cockpit">
 
-      <!-- MATCH LIST (FULL-WIDTH HORIZONTAL GRID IN BROWSE MODE, 332px LEFT RAIL IN DETAIL MODE) -->
-      <aside id="panel-matches" class="panel match-rail">
+      <!-- BROWSE STAGE: DUAL NON-INTRUSIVE IAB 160x600 SPONSOR RAILS + CENTERED WEEKLY TABLE (FOLDS INTO 348px RAIL IN DETAIL MODE) -->
+      <div class="wk-browse-stage">
+        <aside class="wk-ad-rail wk-ad-left" aria-label="Sponsor">
+          <div class="wk-ad-slot">
+            <span class="wk-ad-badge">Sponsor</span>
+            <div class="wk-ad-body">
+              <div class="wk-ad-ico"><span class="ms">campaign</span></div>
+              <div class="wk-ad-line"></div>
+              <span class="wk-ad-title">Sponsor</span>
+              <span class="wk-ad-dim">160 × 600</span>
+            </div>
+            <span class="wk-ad-code">28</span>
+          </div>
+        </aside>
+
+        <aside id="panel-matches" class="panel match-rail">
         <div class="panel-hd">
           <div style="display:flex;align-items:center;gap:8px;min-width:0">
             <button id="btn-back-week" class="btn-back-week" onclick="setCockpitMode('browse', true)">
@@ -2289,7 +2364,21 @@
           <span>Precision in Every Play.</span>
           <span>28 · 1903</span>
         </div>
-      </aside>
+        </aside>
+
+        <aside class="wk-ad-rail wk-ad-right" aria-label="Sponsor">
+          <div class="wk-ad-slot">
+            <span class="wk-ad-badge">Sponsor</span>
+            <div class="wk-ad-body">
+              <div class="wk-ad-ico"><span class="ms">campaign</span></div>
+              <div class="wk-ad-line"></div>
+              <span class="wk-ad-title">Sponsor</span>
+              <span class="wk-ad-dim">160 × 600</span>
+            </div>
+            <span class="wk-ad-code">1903</span>
+          </div>
+        </aside>
+      </div>
 
       <!-- CENTER COLUMN: HERO + FULL-WIDTH PITCH + 5-MIN TEMPO -->
       <div class="center-stack">
