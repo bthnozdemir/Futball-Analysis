@@ -30,7 +30,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   /* ===== 1. DESIGN TOKENS (ONLY PLACE WHERE HEX / SPACING / RADIUS ARE DEFINED) ===== */
   :root {
@@ -3001,8 +3000,32 @@
   .adm-lock-btn.to-lock { background: var(--bad); color: #FFFFFF; }
   .adm-lock-btn.to-open { background: var(--good); color: #FFFFFF; }
   .adm-lock-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
+  /* TWO-MODE ARCHITECTURE: Public Clean Mode (default) vs Admin-Approved Special Mode */
+  body:not(.special-mode) .special-only { display: none !important; }
+  .adm-perm-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 28px; padding: 0 9px; border-radius: var(--r-cell);
+    font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    border: 1px solid var(--line-strong); background: var(--surface-subtle); color: var(--muted);
+    transition: all .14s var(--ease);
+  }
+  .adm-perm-btn.on { background: var(--good-tint); border-color: rgba(21,128,61,0.45); color: var(--good); }
+  .adm-perm-btn.off:hover { border-color: var(--ink); color: var(--ink); }
+  .adm-perm-btn .ms { font-size: 14px; }
+  .adm-env-sync {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-radius: var(--r-panel);
+    background: var(--home-tint); border: 1px solid rgba(29,78,216,0.22); font-size: 12px; color: var(--ink);
+  }
+  .prof-login-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 32px; padding: 0 11px; border-radius: var(--r-cell);
+    border: 1px solid var(--ink); background: var(--ink); color: var(--ink-inverse);
+    font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .prof-login-btn:hover { opacity: 0.88; }
   @media (max-width: 960px) {
+    body:not(.special-mode) .mob-nav { grid-template-columns: repeat(3, 1fr); }
     .gate-form-grid { grid-template-columns: 1fr; }
     .gate-scroll-box { height: 150px; }
     .adm-search { width: 100%; }
@@ -3071,9 +3094,9 @@
     <div class="seg hdr-nav" role="tablist">
       <button id="nav-home" class="seg-btn active" role="tab" onclick="switchView('home')">Ana Sayfa</button>
       <button id="nav-cockpit" class="seg-btn" role="tab" onclick="openWeeklyMatches()">Haftanın Maçları</button>
-      <button id="nav-sportoto" class="seg-btn" role="tab" onclick="switchView('sportoto')">Kolon Planlayıcı</button>
+      <button id="nav-sportoto" class="seg-btn special-only" role="tab" onclick="switchView('sportoto')">15'li Planlayıcı</button>
       <button id="nav-live" class="seg-btn" role="tab" onclick="switchView('live')">Canlı Maç</button>
-      <button id="nav-plans" class="seg-btn" role="tab" onclick="switchView('plans')">Planlarım</button>
+      <button id="nav-plans" class="seg-btn special-only" role="tab" onclick="switchView('plans')">Planlarım</button>
       <button id="nav-admin" class="seg-btn" role="tab" style="display:none" onclick="switchView('admin')">Admin</button>
     </div>
   </div>
@@ -3083,12 +3106,15 @@
       <button id="lang-tr" class="seg-btn active" onclick="setLang('tr')">TR</button>
       <button id="lang-en" class="seg-btn" onclick="setLang('en')">EN</button>
     </div>
-    <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son manuel oran, kadro ve model güncellemelerini gör">
+    <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son veri, kadro ve model güncellemelerini gör">
       <span class="update-dot"></span>
       <span id="hdr-update-txt">Son güncelleme 15:25</span>
     </button>
-    <div id="hdr-profile-wrap" class="prof-wrap">
-      <button id="hdr-prof-btn" class="prof-btn" onclick="toggleProfileMenu(event)" aria-label="Profil">
+    <div id="hdr-profile-wrap" class="prof-wrap show">
+      <button id="hdr-login-btn" class="prof-login-btn" onclick="openOptionalLoginGate()">
+        <span class="ms" style="font-size:15px">login</span><span id="hdr-login-lbl">Giriş Yap</span>
+      </button>
+      <button id="hdr-prof-btn" class="prof-btn" style="display:none" onclick="toggleProfileMenu(event)" aria-label="Profil">
         <span id="hdr-prof-av" class="prof-av">?</span>
         <span id="hdr-prof-name" class="prof-name">Profil</span>
       </button>
@@ -3102,7 +3128,7 @@
     <article style="max-width:880px;margin:24px auto;padding:24px;background:#FFFFFF;border:1px solid #DDE3E0;border-radius:10px;line-height:1.65">
       <h1>ICTUS Football: Bağımsız Futbol Veri Bilimi ve Eğlence Amaçlı Simülasyon Platformu</h1>
       <p>ICTUS Football; Türkiye Süper Lig, Premier League, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Liga Portugal ve Belçika Pro League karşılaşmalarını beklenen gol (xG), çift yönlü lig güç grafiği, 6 fazlı Markov maç akışı ve Bayesian 0-0 bağlam ağı ile analiz eden bağımsız bir spor istatistiği platformudur.</p>
-      <p>Sitedeki tüm yapay zeka skor simülasyonları, olasılık dağılımları ve kolon planlayıcı çıktıları yalnızca eğlence, bilgilendirme ve istatistiksel inceleme amaçlıdır. ICTUS Football bahis oynatmaz, aracılık etmez ve sonuç garantisi vermez.</p>
+      <p>Sitedeki tüm yapay zeka skor simülasyonları ve olasılık dağılımları yalnızca eğlence, bilgilendirme ve spor veri bilimi amaçlıdır. ICTUS Football bahis oynatmaz, aracılık etmez ve sonuç garantisi vermez.</p>
       <p>
         <a href="/hakkimizda">Hakkımızda ve Metodoloji</a> ·
         <a href="/gizlilik-politikasi">Gizlilik Politikası ve KVKK</a> ·
@@ -3141,7 +3167,7 @@
         <div class="rail-filter">
           <div class="seg seg-fill">
             <button class="seg-btn active" onclick="filterMatches('all', this)">Tümü</button>
-            <button class="seg-btn" onclick="filterMatches('sportoto', this)">Toto</button>
+            <button class="seg-btn special-only" onclick="filterMatches('sportoto', this)">15'li Liste</button>
             <button class="seg-btn" onclick="filterMatches('tur.1', this)">TR</button>
             <button class="seg-btn" onclick="filterMatches('eng.1', this)">PL</button>
             <button class="seg-btn" onclick="filterMatches('esp.1', this)">ESP</button>
@@ -3233,14 +3259,14 @@
           </div>
 
           <div class="pitch-stage">
-            <aside class="sp-board sp-left" aria-label="Sponsor">
-              <span class="sp-tag">Sponsor</span>
+            <aside class="sp-board sp-left" aria-label="ICTUS Analytics">
+              <span class="sp-tag">ICTUS</span>
               <div class="sp-brand">
                 <div class="sp-emblem">
-                  <span class="ms" style="font-size:22px">campaign</span>
+                  <span class="ms" style="font-size:22px">analytics</span>
                 </div>
                 <div class="sp-stripe"></div>
-                <span class="sp-name">Sponsor</span>
+                <span class="sp-name">xG DATA</span>
               </div>
               <span class="sp-code">28</span>
             </aside>
@@ -3250,14 +3276,14 @@
               <div id="xg-pop" class="xg-pop"></div>
             </div>
 
-            <aside class="sp-board sp-right" aria-label="Sponsor">
-              <span class="sp-tag">Sponsor</span>
+            <aside class="sp-board sp-right" aria-label="ICTUS Analytics">
+              <span class="sp-tag">ICTUS</span>
               <div class="sp-brand">
                 <div class="sp-emblem">
-                  <span class="ms" style="font-size:22px">campaign</span>
+                  <span class="ms" style="font-size:22px">insights</span>
                 </div>
                 <div class="sp-stripe"></div>
-                <span class="sp-name">Sponsor</span>
+                <span class="sp-name">U4b AI</span>
               </div>
               <span class="sp-code">1903</span>
             </aside>
@@ -3328,8 +3354,8 @@
     <!-- OFFICIAL BULLETIN PENDING CARD (ZERO FAKE MATCHES!) -->
     <div id="toto-pending-box" class="toto-pending-card">
       <div class="toto-pending-ico"><span class="ms">schedule</span></div>
-      <h2 id="toto-pending-title">Yeni Haftanın Resmi Bülteni Çok Yakında Yüklenecek</h2>
-      <p id="toto-pending-desc">Önceki haftanın tüm karşılaşmaları tamamlandı. Resmi 15 maçlık yeni hafta programı açıklandığında sistem otomatik olarak doğrulayıp 5 blok kolon planlayıcıyı devreye alacaktır.</p>
+      <h2 id="toto-pending-title">Yeni Haftanın 15 Maçlık Listesi Çok Yakında Yüklenecek</h2>
+      <p id="toto-pending-desc">Önceki haftanın tüm karşılaşmaları tamamlandı. Yeni haftanın 15 maçlık programı hazır olduğunda burada görüntülenecektir.</p>
       <div class="toto-pending-acts">
         <button type="button" class="btn btn-primary" onclick="openWeeklyMatches()"><span class="ms">event_note</span> Haftanın Maçlarına Git</button>
         <button type="button" class="btn btn-secondary" onclick="switchView('plans')"><span class="ms">bookmark</span> Kayıtlı Planlarım</button>
@@ -3768,13 +3794,13 @@
   <button id="mnav-list" class="mob-nbtn" onclick="mobSwitch('list')">
     <span class="ms">format_list_bulleted</span><span id="mnav-list-lbl">Maçlar</span>
   </button>
-  <button id="mnav-sportoto" class="mob-nbtn" onclick="mobSwitch('sportoto')">
+  <button id="mnav-sportoto" class="mob-nbtn special-only" onclick="mobSwitch('sportoto')">
     <span class="ms">grid_view</span><span id="mnav-sportoto-lbl">Planlayıcı</span>
   </button>
   <button id="mnav-live" class="mob-nbtn" onclick="mobSwitch('live')">
     <span class="ms">sensors</span><span id="mnav-live-lbl">Canlı</span>
   </button>
-  <button id="mnav-plans" class="mob-nbtn" onclick="mobSwitch('plans')">
+  <button id="mnav-plans" class="mob-nbtn special-only" onclick="mobSwitch('plans')">
     <span class="ms">bookmark_added</span><span id="mnav-plans-lbl">Planlarım</span>
   </button>
 </nav>
@@ -3865,7 +3891,8 @@ function applyStaticI18n() {
   document.title = L('ICTUS Football · İstatistiksel Futbol Analizi', 'ICTUS Football · Predictive Football Analytics');
   setTxt('#nav-home', L('Ana Sayfa', 'Home'));
   setTxt('#nav-cockpit', L('Haftanın Maçları', 'Weekly Matches'));
-  setTxt('#nav-sportoto', L('Kolon Planlayıcı', 'Column Planner'));
+  setTxt('#nav-sportoto', L("15'li Planlayıcı", '15-Match Planner'));
+  setTxt('#hdr-login-lbl', L('Giriş Yap', 'Sign In'));
   setTxt('#nav-live', L('Canlı Maç', 'Live Match'));
   setTxt('#nav-plans', L('Planlarım', 'My Plans'));
   setTxt('#mnav-home-lbl', L('Ana Sayfa', 'Home'));
@@ -4002,21 +4029,22 @@ const AD_HEX_SVG = `<svg width="16" height="16" viewBox="0 0 32 32" fill="none">
 
 function renderHouseAds() {
   document.body.classList.remove('mob-anchor-closed');
+  const spOn = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
 
   const leftSkyHtml = `
     <div class="wk-ad-slot theme-dark">
       <div class="ad-head">
-        <span class="ad-tag">SPONSOR</span>
+        <span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')}</span>
         <span class="ad-tag">160×600</span>
       </div>
       <div class="ad-sky-body">
         <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
         <div>
           <div class="ad-sky-title">${L('Canlı Maç Nabzı', 'Live Match Pulse')}</div>
-          <div class="ad-sky-desc" style="margin-top:6px">${L('10 saniyede bir güncellenen 5 dakikalık Markov olasılık ve anlık skor takibi.', 'Real-time 5-minute Markov win odds and live momentum updated every 10s.')}</div>
+          <div class="ad-sky-desc" style="margin-top:6px">${L('Canlı maçlarda anlık baskı sahası, 5 dakikalık Markov olasılık ve gol takibi.', 'Real-time field pressure, 5-minute Markov probabilities and live event tracking.')}</div>
         </div>
         <div class="ad-sky-art">
-          <div class="ad-sky-kpi"><span style="color:#4ADE80">● CANLI</span><span>10 sn</span></div>
+          <div class="ad-sky-kpi"><span style="color:#4ADE80">● CANLI</span><span>15 sn</span></div>
           <svg viewBox="0 0 120 68" fill="none" width="100%">
             <rect x="2" y="2" width="116" height="64" rx="4" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
             <line x1="60" y1="2" x2="60" y2="66" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
@@ -4030,17 +4058,17 @@ function renderHouseAds() {
       <div class="ad-sky-foot"><span>IAB 160×600</span><span>28</span></div>
     </div>`;
 
-  const rightSkyHtml = `
+  const rightSkyHtml = spOn ? `
     <div class="wk-ad-slot theme-light">
       <div class="ad-head">
-        <span class="ad-tag">SPONSOR</span>
+        <span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')}</span>
         <span class="ad-tag">160×600</span>
       </div>
       <div class="ad-sky-body">
         <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
         <div>
-          <div class="ad-sky-title">${L('5 Blok Kolon Planlayıcı', '5-Block Column Planner')}</div>
-          <div class="ad-sky-desc" style="margin-top:6px">${L('Tekrarsız yöneylem dağılımı ve kendi tahminini kilitleme motoru.', 'Zero-duplicate OR optimization with custom user pick locking.')}</div>
+          <div class="ad-sky-title">${L("15'li Planlayıcı", '15-Match Planner')}</div>
+          <div class="ad-sky-desc" style="margin-top:6px">${L('5 blok tekrarsız yöneylem dağılımı ve özel kilit motoru.', '5-block zero-duplicate OR optimization with pick locking.')}</div>
         </div>
         <div class="ad-sky-art">
           <div class="ad-sky-kpi"><span>${L('12+ Kapsama', '12+ Lift')}</span><span style="color:var(--good)">+%19</span></div>
@@ -4053,6 +4081,31 @@ function renderHouseAds() {
           </div>
         </div>
         <button class="ad-sky-cta" onclick="switchView('sportoto')">${L('Planlayıcıyı Aç', 'Open Planner')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
+      </div>
+      <div class="ad-sky-foot"><span>IAB 160×600</span><span>1903</span></div>
+    </div>` : `
+    <div class="wk-ad-slot theme-light">
+      <div class="ad-head">
+        <span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')}</span>
+        <span class="ad-tag">160×600</span>
+      </div>
+      <div class="ad-sky-body">
+        <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
+        <div>
+          <div class="ad-sky-title">${L('9 Avrupa Ligi xG Analizi', '9-League xG Analytics')}</div>
+          <div class="ad-sky-desc" style="margin-top:6px">${L('Süper Lig, Premier Lig, La Liga, Bundesliga ve 5 lig daha tek ekranda.', 'Super Lig, EPL, La Liga, Bundesliga and 5 more leagues in one view.')}</div>
+        </div>
+        <div class="ad-sky-art">
+          <div class="ad-sky-kpi"><span>${L('Haftalık', 'Weekly')}</span><span style="color:var(--home)">90+</span></div>
+          <div class="ad-sky-bars">
+            <span style="height:48%;background:var(--line-strong)"></span>
+            <span style="height:62%;background:var(--line-strong)"></span>
+            <span style="height:76%;background:var(--home)"></span>
+            <span style="height:88%;background:var(--home)"></span>
+            <span style="height:100%;background:var(--good)"></span>
+          </div>
+        </div>
+        <button class="ad-sky-cta" onclick="openWeeklyMatches()">${L('Maçları İncele', 'Explore Fixtures')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
       </div>
       <div class="ad-sky-foot"><span>IAB 160×600</span><span>1903</span></div>
     </div>`;
@@ -4073,7 +4126,7 @@ function renderHouseAds() {
         <div class="ad-lb-left">
           <span class="ad-hex" style="width:36px;height:36px;background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span>
           <div class="ad-lb-copy">
-            <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 728×90</span></div>
+            <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
             <div class="ad-lb-title">${L('2D Stadyum ve 5 Dakikalık Maç Simülasyonu', '2D Stadium & 5-Minute Match Simulation')}</div>
             <div class="ad-lb-sub">${L('Her maçın dakika dakika gol temposunu, 1v1 eşleşmelerini ve kadro eksiklerini incele.', 'Explore 5-minute goal tempo, 1v1 player matchups and confirmed squad absences.')}</div>
           </div>
@@ -4084,17 +4137,28 @@ function renderHouseAds() {
 
   const liveCenterAd = document.getElementById('live-ad-center');
   if (liveCenterAd) {
-    liveCenterAd.innerHTML = `
+    liveCenterAd.innerHTML = spOn ? `
       <div class="ad-lb theme-dark">
         <div class="ad-lb-left">
           <span class="ad-hex" style="width:34px;height:34px">${AD_HEX_SVG}</span>
           <div class="ad-lb-copy">
-            <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 728×90</span></div>
-            <div class="ad-lb-title">${L('5 Blok Tekrarsız Kolon Planlayıcı & Canlı Takip', '5-Block Unique Column Planner & Live Tracker')}</div>
+            <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
+            <div class="ad-lb-title">${L("5 Blok Tekrarsız 15'li Planlayıcı & Canlı Takip", '5-Block Unique 15-Match Planner & Live Tracker')}</div>
             <div class="ad-lb-sub">${L('Haftanın maçlarını kilitle, optimize et ve canlı skorlarla anlık takip et.', 'Lock weekly picks, optimize 5 blocks and follow live match progress.')}</div>
           </div>
         </div>
         <button class="ad-lb-btn" onclick="switchView('sportoto')">${L('Planlayıcı', 'Planner')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
+      </div>` : `
+      <div class="ad-lb theme-dark">
+        <div class="ad-lb-left">
+          <span class="ad-hex" style="width:34px;height:34px">${AD_HEX_SVG}</span>
+          <div class="ad-lb-copy">
+            <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
+            <div class="ad-lb-title">${L('9 Avrupa Ligi · 2D Taktik Stadyum & Beklenen Gol (xG)', '9 European Leagues · 2D Tactical Stadium & xG')}</div>
+            <div class="ad-lb-sub">${L('Her maçın 5 dakikalık gol temposunu, dizilişlerini ve 0-0 kilit sinyallerini ücretsiz incele.', 'Explore 5-minute goal tempo, formations and 0-0 context signals free of charge.')}</div>
+          </div>
+        </div>
+        <button class="ad-lb-btn" onclick="openWeeklyMatches()">${L('Maçları Aç', 'Open Matches')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
       </div>`;
   }
 
@@ -4104,16 +4168,16 @@ function renderHouseAds() {
       <div class="ad-rect">
         <div class="ad-rect-top">
           <div class="ad-sky-brand"><span class="ad-hex">${AD_HEX_SVG}</span><span class="ad-sky-bname">ICTUS</span></div>
-          <span class="ad-tag">SPONSOR · 300×250</span>
+          <span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 300×250</span>
         </div>
         <div>
           <div class="ad-rect-title">${L('Veriyle Oku, Skorla Gör.', 'Read the Match Through Data.')}</div>
-          <div class="ad-rect-desc" style="margin-top:4px">${L('9 Avrupa ligi, 80+ haftalık maç ve 5.600+ maçlık kör sezon testiyle kalibre edilen U4b olasılık motoru.', '9 European leagues, 80+ weekly fixtures calibrated on a 5,600+ match blind out-of-sample backtest.')}</div>
+          <div class="ad-rect-desc" style="margin-top:4px">${L('9 Avrupa ligi ve 5.600+ maçlık kör sezon testiyle kalibre edilen U4b olasılık simülasyon motoru.', 'U4b probability simulation engine calibrated on 9 European leagues and 5,600+ blind matches.')}</div>
         </div>
         <div class="ad-rect-kpis">
-          <div class="ad-rect-k"><b>%98,6</b><span>${L('Piyasa Güveni', 'Edge Conf.')}</span></div>
-          <div class="ad-rect-k"><b>+%19</b><span>${L('5 Blok Artış', '5-Block Lift')}</span></div>
-          <div class="ad-rect-k"><b>9 Lig</b><span>${L('Otomatik', 'Automated')}</span></div>
+          <div class="ad-rect-k"><b>9 Lig</b><span>${L('Avrupa & TR', 'EU & TR')}</span></div>
+          <div class="ad-rect-k"><b>90+</b><span>${L('Haftalık Maç', 'Weekly')}</span></div>
+          <div class="ad-rect-k"><b>5.600+</b><span>${L('Kör Test', 'Backtest')}</span></div>
         </div>
         <button class="ad-sky-cta" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
       </div>`;
@@ -4126,8 +4190,8 @@ function renderHouseAds() {
         <div class="mob-ad-info" onclick="openWeeklyMatches()">
           <span class="ad-hex" style="width:28px;height:28px;background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span>
           <div class="mob-ad-txt">
-            <b>${L('ICTUS · Haftanın 35 Maçı', 'ICTUS · 35 Weekly Fixtures')}</b>
-            <span>${L('SPONSOR · 320×50 · MS, ÇŞ ve 5 dk Simülasyon', 'SPONSOR · 320×50 · Odds, DC & 5-Min Sim')}</span>
+            <b>${L('ICTUS · Haftanın 90+ Maçı', 'ICTUS · 90+ Weekly Fixtures')}</b>
+            <span>${L('ÖNE ÇIKAN · 9 Lig xG & 5 dk Simülasyon', 'FEATURED · 9-League xG & 5-Min Sim')}</span>
           </div>
         </div>
         <button class="mob-ad-go" onclick="openWeeklyMatches()">${L('Aç', 'Open')}</button>
@@ -4140,26 +4204,27 @@ function renderHomePage() {
   renderHouseAds();
   const root = document.getElementById('home-root');
   if (!root) return;
+  const spOn = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
   const stats = [
     {
-      ico: 'verified', cls: 'good', val: L('%98,6', '98.6%'),
-      lbl: L('Küresel Piyasayı Geçme Güveni', 'Global Market Edge Confidence'),
-      desc: L('724 maçlık kör sezon testinde küresel piyasa kapanış olasılıklarını istatistiksel olarak geride bıraktı.', 'Outperformed global closing market probabilities in a strict 724-match blind out-of-sample test across 4 leagues.')
-    },
-    {
-      ico: 'trending_up', cls: 'good', val: L('+%19', '+19%'),
-      lbl: L('5 Blok 12+ Kapsama Avantajı', '5-Block 12+ Coverage Lift'),
-      desc: L('Aynı 100 kolonu tek blok yerine 5 tekrarsız bloğa bölerek 12+ kapsama olasılığını %17,3 seviyesinden %20,6 seviyesine taşır.', 'Splitting the same 100 columns across 5 unique blocks lifts 12+ coverage odds from 17.3% to 20.6%.')
+      ico: 'public', cls: 'good', val: L('9 Lig', '9 Leagues'),
+      lbl: L('9 Avrupa Ligi Tek Ekranda', '9 European Leagues'),
+      desc: L('Haftalık 90+ karşılaşma: Süper Lig, Premier Lig, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika.', '90+ weekly fixtures across Super Lig, EPL, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium.')
     },
     {
       ico: 'sports_score', cls: 'home', val: L('%31,6', '31.6%'),
-      lbl: L('İlk 3 Skor İsabeti', 'Top-3 Exact Score Hit Rate'),
-      desc: L('Klasik 1-0 / 1-1 tuzağını kırarak ilk 3 skor isabetini %29,0 düzeyinden %31,6 düzeyine çıkardı (2+ farklarda %100 güven).', 'Breaks the classic 1-0 / 1-1 median trap, lifting Top-3 exact score hits from 29.0% to 31.6% (100% confidence on 2+ margins).')
+      lbl: L('İlk 3 Skor Kapsaması', 'Top-3 Score Coverage'),
+      desc: L('Klasik 1-1 medyan eğilimini aşan U4b motoru, geçmiş kör testlerde ilk 3 olası skor kapsamını %29,0 düzeyinden %31,6 düzeyine taşıdı.', 'The hybrid U4b model moved Top-3 score coverage from 29.0% to 31.6% in historical out-of-sample tests.')
     },
     {
-      ico: 'database', cls: '', val: L('3.837', '3,837'),
-      lbl: L('9 Lig Gerçek Maç Testi', '9-League Verified Matches'),
-      desc: L('Süper Lig, Premier Lig, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika liglerinde 5.600+ kör maçla test edildi.', 'Zero-leakage backtested across Super Lig, EPL, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium over 5,600+ blind matches.')
+      ico: 'database', cls: 'good', val: L('5.600+', '5,600+'),
+      lbl: L('Geriye Dönük Kör Doğrulama', 'Blind Backtest Dataset'),
+      desc: L('Tüm 9 ligde sıfır veri sızıntısıyla (kronolojik olarak ayrılmış) geçmiş sezon verileri üzerinde test edildi.', 'Verified chronologically with zero data leakage on completed historical seasons across all 9 leagues.')
+    },
+    {
+      ico: 'bolt', cls: '', val: L('2D Canlı', '2D Live'),
+      lbl: L('5 Dakikalık Akış & Maç Nabzı', '5-Min Flow & Live Pulse'),
+      desc: L('Kadro eksikleri, taktik dizilişler, kırmızı kart etkisi ve maç anında güncellenen olasılık simülasyonu.', 'Squad absences, formations, red-card impact and real-time probability updates during matches.')
     }
   ];
 
@@ -4182,31 +4247,31 @@ function renderHomePage() {
     {
       ico: 'groups',
       t: L('Kadro, Kaleci ve Akışı Birleştirir', 'Blends Lineups, GKs & Market Flow'),
-      b: L('Sakat stoperi, cezalı as oyuncuyu, kalecinin kurtarış formunu ve küresel olasılık hareketlerini tek modelde birleştirir. Toplum yığılmalarını işaretler.', 'Combines starting XI absences, goalkeeper shot-stopping form and global probability shifts into one model while flagging overcrowded public consensus.')
+      b: L('Sakat stoperi, cezalı as oyuncuyu, kalecinin kurtarış formunu ve dinamik piyasa olasılık hareketlerini tek modelde birleştirir.', 'Combines starting XI absences, goalkeeper shot-stopping form and dynamic market probability shifts into one model.')
     },
-    {
+    ...(spOn ? [{
       ico: 'lock',
       t: L('5 Bloğa Dağıtır, Kilitlerine Uyar', 'Optimizes 5 Blocks Around Your Locks'),
-      b: L('Seçtiğin kolon sayısını tekrarsız 5 bloğa bölerek birbirinin açığını kapatır. Kendi tercihlerini kilitle, kalan kolonları sistem senin için en verimli şekilde dağıtsın.', 'Allocates your column count across 5 unique blocks with zero wasted duplicates. Lock any of your own picks and let ICTUS optimize the rest.')
-    }
+      b: L('Seçtiğin kombinasyon sayısını tekrarsız 5 bloğa bölerek birbirinin açığını kapatır. Kendi tercihlerini kilitle, kalan blokları sistem optimize etsin.', 'Allocates your combinations across 5 unique blocks with zero duplicates. Lock any picks and let ICTUS optimize the rest.')
+    }] : [])
   ];
 
   const cmpRows = [
     [
       L('Model Kaynağı', 'Forecast Engine'),
-      L('Son 5 maç skoru veya ham puan tablosu yorumu', 'Surface-level last-5 results or basic standings'),
-      L('%85 küresel piyasa olasılığı + %15 dört ligli istatistik motoru + kadro verisi', '85% global market probability + 15% 4-league statistical engine + squad data')
+      L('Son 5 maç skoru veya ham puan tablosu', 'Surface-level last-5 results or basic standings'),
+      L('9 ligli U4b istatistik motoru + dinamik piyasa akışı + kadro verisi', '9-league U4b statistical engine + dynamic market flow + squad data')
     ],
     [
       L('Skor Modellemesi', 'Scoreline Model'),
-      L('Maçların çoğuna standart 1-1 veya 2-1 yazar', 'Defaults to generic 1-1 or 2-1 across fixtures'),
+      L('Tek tip medyan skor eğilimi (1-1 / 1-0)', 'Uniform median scoreline bias (1-1 / 1-0)'),
       L('2+ fark açılma olasılığını ve 0-0 kilit riskini her maç için ayrı hesaplar', 'Separately models 2+ margin blowouts and 0-0 deadlock risk per fixture')
     ],
-    [
-      L('Kolon Planlayıcı', 'Column Planner'),
-      L('Tek blok liste; kapsama ve toplum dağılımı hesabı yok', 'Single flat list with no coverage or consensus math'),
-      L('5 blok tekrarsız dağılım, Verimli Nokta tarayıcı ve Kendi Tahminini Kilitle', '5-block unique coverage, Best Efficiency finder and custom User Pick Locking')
-    ]
+    ...(spOn ? [[
+      L("15'li Planlayıcı", '15-Match Planner'),
+      L('Tek blok liste; kapsama hesabı yok', 'Single flat list with no coverage math'),
+      L('5 blok tekrarsız dağılım, Verimli Nokta ve özel kilit motoru', '5-block unique coverage, Best Efficiency and custom Pick Locking')
+    ]] : [])
   ];
 
   root.innerHTML = `
@@ -4214,7 +4279,7 @@ function renderHomePage() {
       <div class="home-hero-copy">
         <span class="home-eyebrow"><span class="ms" style="font-size:15px">verified</span>${L('9 Lig · 5.600+ Maçlık Kör Test · ICTUS U4b', '9 Leagues · 5,600+ Match Blind Test · ICTUS U4b')}</span>
         <h1 class="home-h1">${L('Futbolu skor tabelasıyla değil, gerçek oyun gücüyle oku.', 'Read football by true match power, not just the scoreboard.')}</h1>
-        <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve küresel olasılık hareketlerini istatistiksel modelle birleştirir, 5 dakikalık maç akışını simüle eder ve 15 maçlık listeler için kombinasyon dağılımını optimize eder.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and global probability shifts in a statistical engine, simulates 5-minute match tempo and optimizes 5-block combination coverage.')}</p>
+        <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve dinamik olasılık hareketlerini istatistiksel modelle birleştirir, 2D stadyumda 5 dakikalık maç akışını simüle eder.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and dynamic probability shifts in a statistical engine and simulates 5-minute match tempo on a 2D pitch.')}</p>
         <div class="home-cta-row">
           <button class="home-cta-btn" onclick="openWeeklyMatches()">
             <span>${L('Haftanın Maçları', 'Weekly Matches')}</span>
@@ -4229,7 +4294,7 @@ function renderHomePage() {
 
       <div class="home-visual" aria-label="${L('ICTUS Saha ve Dağılım Önizleme', 'ICTUS Pitch and Distribution Preview')}">
         <div class="hv-top">
-          <span>${L('Taktik Saha & 5 Blok Kapsama Önizlemesi', 'Tactical Pitch & 5-Block Coverage Preview')}</span>
+          <span>${spOn ? L('Taktik Saha & 5 Blok Kapsama Önizlemesi', 'Tactical Pitch & 5-Block Coverage Preview') : L('Taktik Saha & 5 dk Akış Önizlemesi', 'Tactical Pitch & 5-Min Flow Preview')}</span>
           <span style="color:var(--good)">ICTUS v6.5</span>
         </div>
         <div class="hv-pitch-box">
@@ -4267,6 +4332,7 @@ function renderHomePage() {
           </svg>
         </div>
         <div class="hv-coupon-box">
+          ${spOn ? `
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
             <span>${L('Aynı 100 Kolonla 12+ Kapsama İhtimali', '12+ Coverage Probability at Same 100 Columns')}</span>
             <span style="color:var(--good)">${L('+%19 daha yüksek', '+19% higher')}</span>
@@ -4278,7 +4344,19 @@ function renderHomePage() {
           <div class="hv-bar-row">
             <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('ICTUS 5 Blok Tekrarsız Dağılım', 'ICTUS 5-Block Unique Coverage')}</span><b style="color:var(--good)">${L('%20,6 (+3,3 puan)', '20.6% (+3.3 pp)')}</b></div>
             <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:88%"></div></div>
+          </div>` : `
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
+            <span>${L('9 Lig U4b Olasılık ve Skor Kalibrasyonu', '9-League U4b Score & Flow Calibration')}</span>
+            <span style="color:var(--good)">${L('Kör Test Verisi', 'Backtest Data')}</span>
           </div>
+          <div class="hv-bar-row">
+            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('Klasik Medyan Skor Yaklaşımı (İlk 3)', 'Classic Median Scoreline (Top-3)')}</span><b>${L('%29,0', '29.0%')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:72%"></div></div>
+          </div>
+          <div class="hv-bar-row">
+            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('ICTUS U4b Hibrit Motor (İlk 3)', 'ICTUS U4b Hybrid Engine (Top-3)')}</span><b style="color:var(--good)">${L('%31,6 (+2,6 puan)', '31.6% (+2.6 pp)')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:84%"></div></div>
+          </div>`}
         </div>
       </div>
     </section>
@@ -4311,14 +4389,14 @@ function renderHomePage() {
       </div>
     </section>
 
-    <div class="ad-lb-wrap" aria-label="Sponsor">
+    <div class="ad-lb-wrap" aria-label="Öne Çıkan">
       <div class="ad-lb theme-dark">
         <div class="ad-lb-left">
           <span class="ad-hex" style="width:36px;height:36px">${AD_HEX_SVG}</span>
           <div class="ad-lb-copy">
-            <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 728×90</span></div>
-            <div class="ad-lb-title">${L('Haftanın 35 Maçı Tek Ekranda: Skor, Çifte Şans ve Alt / Üst', 'All 35 Weekly Fixtures: Score, Double Chance & Over / Under')}</div>
-            <div class="ad-lb-sub">${L('Premier League, Championship, Liga Portugal ve Pro League canlı olasılık analizleri.', 'Premier League, Championship, Liga Portugal and Pro League probability forecasts.')}</div>
+            <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
+            <div class="ad-lb-title">${L('Haftanın 90+ Maçı Tek Ekranda: AI Skor, Çifte Şans ve Alt / Üst', 'All 90+ Weekly Fixtures: AI Score, Double Chance & Over / Under')}</div>
+            <div class="ad-lb-sub">${L('Süper Lig, Premier Lig, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika.', 'Super Lig, EPL, La Liga, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium.')}</div>
           </div>
         </div>
         <button class="ad-lb-btn" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:15px">arrow_forward</span></button>
@@ -4327,14 +4405,14 @@ function renderHomePage() {
 
     <section class="home-sec">
       <div class="home-sec-hd">
-        <h2 class="home-h2">${L('Sıradan Analizlerden Farkı Ne?', 'How Is ICTUS Different?')}</h2>
+        <h2 class="home-h2">${L('Metodoloji Farkı Nedir?', 'What Sets the Model Apart?')}</h2>
       </div>
       <div class="home-cmp-panel">
         <table class="home-cmp-tbl">
           <thead>
             <tr>
               <th style="width:22%">${L('Karşılaştırma', 'Category')}</th>
-              <th style="width:36%">${L('Sıradan Yorum Siteleri', 'Typical Preview Sites')}</th>
+              <th style="width:36%">${L('Geleneksel İstatistik Yaklaşımı', 'Traditional Stats Approach')}</th>
               <th class="hc-ictus-th" style="width:42%">ICTUS Football</th>
             </tr>
           </thead>
@@ -4355,7 +4433,7 @@ function renderHomePage() {
         <div class="hstat-ico" style="flex-shrink:0"><span class="ms">shield</span></div>
         <div class="hl-text">
           <strong>${L('Bağımsız Futbol Veri Bilimi, Eğlence ve Sorumluluk Reddi', 'Independent Sports Analytics, Entertainment & Disclaimer')}</strong>
-          <span>${L('Bu platformda yer alan tüm yapay zeka skor simülasyonları, olasılık dağılımları ve kolon planlayıcı çıktıları yalnızca eğlence, spor veri bilimi ve bilgilendirme amaçlı üretilir; bahis tavsiyesi değildir ve gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, aracılık etmez, hiçbir bahis sitesiyle bağlantılı değildir.', 'All AI score simulations, probability analyses and column planner outputs on this platform are generated strictly for entertainment, sports data science and informational purposes; they are not betting advice and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or affiliate with any betting operator.')}</span>
+          <span>${L('Bu platformda yer alan tüm yapay zeka skor simülasyonları ve olasılık dağılımları yalnızca eğlence, spor veri bilimi ve bilgilendirme amaçlı üretilir; bahis tavsiyesi değildir ve gerçek sonuçları garanti etmez. ICTUS Football bahis oynatmaz, aracılık etmez, hiçbir bahis sitesiyle bağlantılı değildir.', 'All AI score simulations and probability analyses on this platform are generated strictly for entertainment, sports data science and informational purposes; they are not betting advice and do not guarantee real outcomes. ICTUS Football does not accept bets, broker wagers, or affiliate with any betting operator.')}</span>
         </div>
       </div>
       <button class="btn btn-secondary" onclick="openLegalModal()"><span class="ms">gavel</span> ${L('Kullanım Koşullarını Oku', 'Read Full Legal Terms')}</button>
@@ -4373,7 +4451,7 @@ function getLegalSections() {
     ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
     ['6. General Audience & Optional Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail profile to save weekly column plans is subject to standard Google account terms and acceptance of our Privacy Policy.'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
-    ['8. Privacy, Cookies, Google AdSense & KVKK / GDPR', 'Third-party vendors, including Google, may use cookies to serve ads based on a user\'s prior visits to this website or other websites. Users may opt out of personalized advertising via Google My Ad Center (myadcenter.google.com) or aboutads.info. When you sign in with Google (Gmail), only your display name, Gmail address, avatar, city/district and saved plans are stored securely via Supabase with Row Level Security. Full details are published at /gizlilik-politikasi.']
+    ['8. Privacy, Cross-Border Cloud Infrastructure, Cookies & KVKK / GDPR', 'Public analytics require zero account and zero personal data. If you voluntarily sign in with Google (Gmail), authentication and storage use cloud providers located abroad: Supabase Inc. (AWS), Google LLC (OAuth) and Render Services Inc., protected by HTTPS/TLS and Row Level Security. City/district is completely optional. Administrators may view account records strictly for support, security and optional mode permissions. Google AdSense cookies may be opted out at myadcenter.google.com or aboutads.info. Full policy: /gizlilik-politikasi.']
   ] : [
     ['1. Hizmetin Niteliği (Yalnızca Eğlence ve Spor Veri Analizi)', 'ICTUS Football; yalnızca eğlence, bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir futbol veri bilimi platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
     ['2. Yapay Zeka Skor Simülasyonu ve Olasılık Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), yapay zeka skor simülasyonları, 5 dakikalık maç akışları ve kolon planlayıcı çıktıları geçmiş verilere dayalı istatistiksel modeller (Elo, PageRank, Markov akışı, Bayesian 0-0 ağı) tarafından yalnızca eğlence ve istatistiksel analiz amacıyla otomatik üretilir. Bahis veya finansal tavsiye değildir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
@@ -4382,7 +4460,7 @@ function getLegalSections() {
     ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
     ['6. Genel İzleyici Kapsamı ve Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve haftalık plan kaydetmek için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları\'nın onaylanması yeterlidir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
-    ['8. Gizlilik, Çerezler, Google AdSense ve KVKK Aydınlatma Metni', 'Google dahil üçüncü taraf tedarikçiler, kullanıcının bu siteye veya diğer sitelere yaptığı önceki ziyaretlere dayalı reklam sunmak için çerez kullanabilir; kişiselleştirilmiş reklamları Google Reklam Ayarları (myadcenter.google.com) veya aboutads.info üzerinden kapatabilirsiniz. Google (Gmail) ile üye olduğunuzda yalnızca ad soyad, e-posta, profil fotoğrafı, beyan ettiğiniz şehir/ilçe ve kayıtlı planlarınız Supabase RLS korumasıyla saklanır. Ayrıntılı metin /gizlilik-politikasi sayfasında yayımlanmıştır.']
+    ['8. Gizlilik, Yurt Dışı Aktarım (KVKK m. 9), Çerezler ve AdSense', 'Genel maç analizleri üye olmadan tamamen anonim incelenebilir. İsteğe bağlı Google (Gmail) üyeliğinde ad soyad, e-posta ve profil fotoğrafınız yurt dışında yerleşik bulut sağlayıcılar (Supabase Inc., Google LLC, Render Services Inc.) üzerinde HTTPS/TLS ve RLS korumasıyla işlenir; şehir/ilçe alanı tamamen isteğe bağlıdır. Yönetici yalnızca teknik destek, güvenlik ve özel mod yetkilendirmesi için kayıtları görebilir. Google reklam çerezleri myadcenter.google.com veya aboutads.info üzerinden kapatılabilir. Tam metin: /gizlilik-politikasi.']
   ];
 }
 
@@ -4596,7 +4674,11 @@ function openWeeklyMatches() {
 }
 
 function switchView(name, opts = {}) {
-  const valid = VIEW_PATHS[name] ? name : 'home';
+  let valid = VIEW_PATHS[name] ? name : 'home';
+  // Server-enforced Two-Mode Route Guard: unapproved/public visitors only see clean analytics!
+  if ((valid === 'sportoto' || valid === 'plans') && !(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS)) {
+    valid = 'cockpit';
+  }
   const push = opts.push !== false;
   const doScroll = opts.scroll !== false;
   CURRENT_VIEW = valid;
@@ -4673,7 +4755,7 @@ function renderChangesRevision(idx) {
   document.querySelectorAll('#chg-tabs .chg-tab').forEach((b, i) => b.classList.toggle('active', i === ACTIVE_CHANGE_REV));
   const hdEl = document.getElementById('chg-hd');
   if (hdEl) {
-    hdEl.innerHTML = `<span>${rev.headline || 'Oran ve kadro özeti'}</span><span class="rsec-sub">${rev.items.length} kayıt · maça tıkla</span>`;
+    hdEl.innerHTML = `<span>${rev.headline || 'Model ve kadro özeti'}</span><span class="rsec-sub">${rev.items.length} kayıt · maça tıkla</span>`;
   }
   const clsOf = t => t === 'steam' ? 'good' : (t === 'drift' ? 'warn' : (t === 'injury' ? 'bad' : ''));
   const listEl = document.getElementById('chg-list');
@@ -5003,9 +5085,16 @@ function declineLegalGate() {
   renderLegalGate(true);
 }
 
+function openOptionalLoginGate() {
+  AUTH_ERR_MSG = '';
+  GATE_DECLINED = false;
+  showLegalGate(false);
+}
+
 function renderLegalGate(declined = false) {
   const card = document.getElementById('legal-gate-card');
   if (!card) return;
+  const closeBtnHtml = !CURRENT_USER ? `<button type="button" class="icon-close" onclick="hideLegalGate()" aria-label="Kapat" style="width:30px;height:30px"><span class="ms" style="font-size:18px">close</span></button>` : '';
   const topBar = `
     <div class="gate-top">
       <div class="gate-brand">
@@ -5019,9 +5108,12 @@ function renderLegalGate(declined = false) {
         </span>
         <span class="brand-name" style="font-size:18px">ICTUS</span>
       </div>
-      <div class="seg lang-seg" role="group" aria-label="Language">
-        <button class="seg-btn ${LANG === 'tr' ? 'active' : ''}" onclick="setLang('tr')">TR</button>
-        <button class="seg-btn ${LANG === 'en' ? 'active' : ''}" onclick="setLang('en')">EN</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="seg lang-seg" role="group" aria-label="Language">
+          <button class="seg-btn ${LANG === 'tr' ? 'active' : ''}" onclick="setLang('tr')">TR</button>
+          <button class="seg-btn ${LANG === 'en' ? 'active' : ''}" onclick="setLang('en')">EN</button>
+        </div>
+        ${closeBtnHtml}
       </div>
     </div>`;
 
@@ -5047,8 +5139,8 @@ function renderLegalGate(declined = false) {
   // STAGE 1: NOT SIGNED IN -> CLEAN GMAIL LOGIN SCREEN
   if (!CURRENT_USER) {
     const pts = [
-      ['analytics', L('9 lig, 80+ haftalık maç ve 5.600+ maçlık kör testle kalibre edilmiş istatistiksel analiz platformu.', 'Statistical analytics across 9 leagues and 80+ weekly fixtures calibrated on 5,600+ blind matches.')],
-      ['bookmark_added', L('Haftada 1 kez kolon planını profiline kaydet, maçlar oynanırken her bloğun kaç bildiğini ve 12+ olasılığını canlı takip et.', 'Save 1 weekly column plan to your profile and track live hit counts and 12+ odds block by block.')],
+      ['analytics', L('9 lig, 90+ haftalık maç ve 5.600+ maçlık kör testle kalibre edilmiş istatistiksel analiz platformu.', 'Statistical analytics across 9 leagues and 90+ weekly fixtures calibrated on 5,600+ blind matches.')],
+      ['person', L('Üye olmadan tüm analizlere anonim erişebilirsin; isteğe bağlı Gmail profili ile tercihlerini güvenle saklayabilirsin.', 'Browse all analytics anonymously without signing in; optionally sign in with Gmail to save preferences securely.')],
       ['shield', L('Bağımsız futbol veri bilimi ve eğlence platformudur; bahis oynatmaz, aracılık etmez, sonuç garantisi vermez.', 'Independent football data science and entertainment platform; no wagering, referrals or guaranteed outcomes.')]
     ];
     card.innerHTML = `
@@ -5095,15 +5187,15 @@ function renderLegalGate(declined = false) {
     </div>
     <div class="gate-form-grid">
       <div class="gate-field">
-        <label for="onb-city">${L('Şehir (İl)', 'City')}</label>
+        <label for="onb-city">${L('Şehir (İsteğe Bağlı)', 'City (Optional)')}</label>
         <select id="onb-city" class="gate-select" onchange="onOnboardingFieldChange()">
-          <option value="">${L('Şehir seçiniz...', 'Select city...')}</option>
+          <option value="">${L('Belirtmek istemiyorum', 'Prefer not to say')}</option>
           ${TR_CITIES.map(c => `<option value="${c}" ${ONB_CITY === c ? 'selected' : ''}>${c}</option>`).join('')}
         </select>
       </div>
       <div class="gate-field">
-        <label for="onb-district">${L('İlçe', 'District')}</label>
-        <input id="onb-district" type="text" class="gate-input" maxlength="48" value="${ONB_DISTRICT}" placeholder="${L('Örn: Kadıköy, Çankaya...', 'e.g. Kadıköy, Çankaya...')}" oninput="onOnboardingFieldChange()" />
+        <label for="onb-district">${L('İlçe (İsteğe Bağlı)', 'District (Optional)')}</label>
+        <input id="onb-district" type="text" class="gate-input" maxlength="48" value="${escHtml(ONB_DISTRICT)}" placeholder="${L('Boş bırakılabilir', 'Optional')}" oninput="onOnboardingFieldChange()" />
       </div>
     </div>
     <div class="gate-scroll-wrap">
@@ -5120,11 +5212,11 @@ function renderLegalGate(declined = false) {
     <div class="gate-checks">
       <label id="gate-lbl-terms" class="gate-chk ${GATE_CHK_TERMS ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
         <input id="gate-inp-terms" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_TERMS ? 'checked' : ''} onchange="toggleGateCheck('terms', this.checked)" />
-        <span>${L('Yukarıdaki Kullanım Koşulları, istatistiksel model feragatnamesi ve KVKK Aydınlatma Metni\'ni (şehir/ilçe bilgisi dahil) okuduğumu ve kabul ettiğimi onaylıyorum.', 'I have read and accept the Terms of Use, statistical disclaimer and KVKK Privacy Notice above.')}</span>
+        <span>${L('Kullanım Koşulları ile tüm analiz ve simülasyonların yalnızca eğlence ve spor veri bilimi amaçlı olduğunu (bahis tavsiyesi olmadığını) kabul ediyorum.', 'I accept the Terms of Use and acknowledge all analyses and simulations are strictly for entertainment and sports data science.')}</span>
       </label>
       <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
         <input id="gate-inp-age" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
-        <span>${L('Sitedeki yapay zeka skor simülasyonlarının ve olasılık analizlerinin yalnızca eğlence ve istatistiksel inceleme amaçlı olduğunu, bahis tavsiyesi olmadığını kabul ediyorum.', 'I acknowledge that all AI score simulations and probability analyses are solely for entertainment and statistical research, not betting advice.')}</span>
+        <span>${L('KVKK Aydınlatma Metni\'ni okudum; isteğe bağlı Gmail üyeliğimde verilerimin yurt dışı bulut altyapısında (Supabase, Google, Render) güvenli biçimde işlenmesi hakkında bilgilendirildim.', 'I have read the Privacy Notice and acknowledge my optional Gmail account data is processed securely via Supabase, Google and Render cloud infrastructure.')}</span>
       </label>
     </div>
     ${errBox}
@@ -5164,6 +5256,10 @@ let PLANS_POLL_TIMER = null;
 let PLANS_LAST_REFRESH = '';
 let ADMIN_PROFILES = [];
 let ADMIN_PLANS = [];
+let ADMIN_SPECIAL_EMAILS = new Set();
+let ADMIN_SPECIAL_ENV_SYNC = '';
+let ADMIN_PERM_BUSY_EMAIL = '';
+let HAS_SPECIAL_ACCESS = false;
 let ADMIN_TAB = 'plans';
 let ADMIN_SEARCH = '';
 let ADMIN_INSPECT_PLAN_ID = null;
@@ -5172,10 +5268,83 @@ function isAdminUser() {
   return Boolean(CURRENT_USER && String(CURRENT_USER.email || '').trim().toLowerCase() === ADMIN_EMAIL);
 }
 
+function setSpecialAccessState(allowed) {
+  HAS_SPECIAL_ACCESS = Boolean(allowed);
+  document.body.classList.toggle('special-mode', HAS_SPECIAL_ACCESS);
+  if (!HAS_SPECIAL_ACCESS && (CURRENT_VIEW === 'sportoto' || CURRENT_VIEW === 'plans')) {
+    switchView('cockpit', { push: false, scroll: false });
+  }
+  if (!HAS_SPECIAL_ACCESS && CURRENT_FILTER === 'sportoto') {
+    CURRENT_FILTER = 'all';
+    const firstSeg = document.querySelector('#panel-matches .rail-filter .seg-btn');
+    if (firstSeg) {
+      firstSeg.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      firstSeg.classList.add('active');
+    }
+  }
+  renderHomePage();
+  if (MATCHES.length) renderMatchList();
+  renderProfileHeader();
+}
+
+async function syncSpecialAccess() {
+  if (!CURRENT_USER) {
+    setSpecialAccessState(false);
+    return false;
+  }
+  if (isAdminUser()) {
+    setSpecialAccessState(true);
+    return true;
+  }
+  if (CURRENT_USER.isDemo || !SB_CLIENT) {
+    setSpecialAccessState(false);
+    return false;
+  }
+  try {
+    const { data } = await SB_CLIENT.auth.getSession();
+    const tok = data && data.session ? (data.session.access_token || '') : '';
+    if (!tok) {
+      setSpecialAccessState(false);
+      return false;
+    }
+    const resp = await fetch('/api/my_access', { headers: { 'Authorization': 'Bearer ' + tok } });
+    const res = await resp.json();
+    const ok = Boolean(res && res.allowed);
+    if (ok) {
+      try {
+        const spResp = await fetch('/api/special_bundle', { headers: { 'Authorization': 'Bearer ' + tok } });
+        if (spResp.ok) {
+          const spData = await spResp.json();
+          if (spData && spData.ok) {
+            if (!OV) OV = {};
+            OV.sportoto = spData.sportoto || { status: 'pending_bulletin', matches: [] };
+            const flags = spData.flags || {};
+            MATCHES.forEach(m => {
+              const fl = flags[m.id];
+              if (fl) {
+                m.is_sportoto = true;
+                m.sportoto_no = fl.sportoto_no;
+                m.toto_q = fl.toto_q;
+                m.pq_fav = fl.pq_fav;
+              } else {
+                m.is_sportoto = false;
+                m.sportoto_no = null;
+              }
+            });
+          }
+        }
+      } catch (_) {}
+    }
+    setSpecialAccessState(ok);
+    return ok;
+  } catch (_) {
+    setSpecialAccessState(false);
+    return false;
+  }
+}
+
 function _canSubmitOnboarding() {
-  const c = (document.getElementById('onb-city')?.value || ONB_CITY || '').trim();
-  const d = (document.getElementById('onb-district')?.value || ONB_DISTRICT || '').trim();
-  return Boolean(GATE_SCROLLED_END && GATE_CHK_TERMS && GATE_CHK_AGE && c.length >= 2 && d.length >= 2);
+  return Boolean(GATE_SCROLLED_END && GATE_CHK_TERMS && GATE_CHK_AGE);
 }
 
 function _syncOnboardingSubmitBtn() {
@@ -5246,7 +5415,7 @@ async function loadUserProfile() {
         .select('*')
         .eq('user_id', CURRENT_USER.id)
         .maybeSingle();
-      if (!error && data && data.city && data.district) {
+      if (!error && data && (data.terms_accepted_at || data.user_id)) {
         USER_PROFILE = data;
       }
     } catch (_) {}
@@ -5255,7 +5424,7 @@ async function loadUserProfile() {
       const raw = localStorage.getItem('ictus_demo_profile');
       if (raw) {
         const p = JSON.parse(raw);
-        if (p && p.city && p.district) USER_PROFILE = p;
+        if (p && (p.terms_accepted_at || p.user_id)) USER_PROFILE = p;
       }
     } catch (_) {}
   }
@@ -5300,8 +5469,12 @@ async function submitUserOnboarding() {
     }
     saveLegalConsent();
     hideLegalGate();
+    await syncSpecialAccess();
     renderProfileHeader();
-    await loadSavedPlans();
+    if (HAS_SPECIAL_ACCESS) {
+      await loadSavedPlans();
+      runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+    }
     if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
   } finally {
     if (btn) btn.disabled = false;
@@ -5335,7 +5508,11 @@ async function initAuthSystem() {
           await loadUserProfile();
           if (USER_PROFILE) {
             hideLegalGate();
-            await loadSavedPlans();
+            await syncSpecialAccess();
+            if (HAS_SPECIAL_ACCESS) {
+              await loadSavedPlans();
+              runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+            }
             if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
           } else {
             showLegalGate(false);
@@ -5346,9 +5523,9 @@ async function initAuthSystem() {
         USER_PROFILE = null;
         SAVED_PLANS = [];
         GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
-        renderProfileHeader();
+        setSpecialAccessState(false);
+        hideLegalGate();
         updateSavePlanButtons();
-        showLegalGate(false);
       }
     });
   } else {
@@ -5360,18 +5537,25 @@ async function initAuthSystem() {
 
   if (CURRENT_USER) {
     await loadUserProfile();
-    renderProfileHeader();
     if (USER_PROFILE) {
       hideLegalGate();
-      await loadSavedPlans();
+      await syncSpecialAccess();
+      if (HAS_SPECIAL_ACCESS) {
+        await loadSavedPlans();
+        runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+      }
       if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
     } else {
       GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+      setSpecialAccessState(false);
       showLegalGate(false);
     }
-  } else {
     renderProfileHeader();
-    showLegalGate(false);
+  } else {
+    // Public Clean Mode: ZERO login wall! Everyone can browse 9-league analytics anonymously!
+    setSpecialAccessState(false);
+    hideLegalGate();
+    renderProfileHeader();
   }
 }
 
@@ -5412,7 +5596,11 @@ async function handleGoogleGISResponse(response) {
         renderProfileHeader();
         if (USER_PROFILE) {
           hideLegalGate();
-          await loadSavedPlans();
+          await syncSpecialAccess();
+          if (HAS_SPECIAL_ACCESS) {
+            await loadSavedPlans();
+            runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+          }
           if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
         } else {
           showLegalGate(false);
@@ -5429,7 +5617,16 @@ async function mountGoogleGISButton() {
   const wrap = document.getElementById('gis-btn-wrap');
   if (!wrap || !AUTH_CFG.google_client_id) return;
   if (!(window.google && window.google.accounts && window.google.accounts.id)) {
-    if (GIS_RETRY_CNT < 20) {
+    // Lazy-load Google Identity Services ONLY when the user voluntarily opens the sign-in modal!
+    if (!document.getElementById('gis-sdk-script')) {
+      const sc = document.createElement('script');
+      sc.id = 'gis-sdk-script';
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true;
+      sc.defer = true;
+      document.head.appendChild(sc);
+    }
+    if (GIS_RETRY_CNT < 25) {
       GIS_RETRY_CNT++;
       setTimeout(mountGoogleGISButton, 200);
     } else {
@@ -5481,17 +5678,7 @@ async function signInWithGoogle() {
 }
 
 async function signInLocalDemo() {
-  CURRENT_USER = { id: 'demo_admin', name: 'Batuhan Özdemir', email: ADMIN_EMAIL, avatar: '', isDemo: true };
-  try { localStorage.setItem('ictus_demo_user', JSON.stringify(CURRENT_USER)); } catch (_) {}
-  await loadUserProfile();
-  renderProfileHeader();
-  if (USER_PROFILE) {
-    hideLegalGate();
-    await loadSavedPlans();
-  } else {
-    GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
-    showLegalGate(false);
-  }
+  showSimpleToast(L('Giriş servisi şu an yapılandırılmamış.', 'Authentication service is not configured.'));
 }
 
 async function signOutUser() {
@@ -5506,9 +5693,10 @@ async function signOutUser() {
   ACTIVE_PLAN_ID = null;
   GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
   ONB_CITY = ''; ONB_DISTRICT = '';
-  renderProfileHeader();
+  setSpecialAccessState(false);
+  hideLegalGate();
   updateSavePlanButtons();
-  showLegalGate(false);
+  if (CURRENT_VIEW === 'admin') switchView('home', { push: false });
 }
 
 function hasCurrentWeekPlan() {
@@ -5518,20 +5706,25 @@ function hasCurrentWeekPlan() {
 
 function renderProfileHeader() {
   const wrap = document.getElementById('hdr-profile-wrap');
+  const loginBtn = document.getElementById('hdr-login-btn');
+  const profBtn = document.getElementById('hdr-prof-btn');
   const avEl = document.getElementById('hdr-prof-av');
   const nmEl = document.getElementById('hdr-prof-name');
   const menuEl = document.getElementById('hdr-prof-menu');
   const navAdm = document.getElementById('nav-admin');
   if (navAdm) navAdm.style.display = isAdminUser() ? '' : 'none';
   if (!wrap || !avEl || !nmEl || !menuEl) return;
+  wrap.classList.add('show');
   if (!CURRENT_USER) {
-    wrap.classList.remove('show');
+    if (loginBtn) loginBtn.style.display = 'inline-flex';
+    if (profBtn) profBtn.style.display = 'none';
     menuEl.classList.remove('open');
     return;
   }
-  wrap.classList.add('show');
+  if (loginBtn) loginBtn.style.display = 'none';
+  if (profBtn) profBtn.style.display = 'inline-flex';
   const ini = _initialsOf(CURRENT_USER.name);
-  const avHtml = CURRENT_USER.avatar ? `<img src="${CURRENT_USER.avatar}" alt="${CURRENT_USER.name}" referrerpolicy="no-referrer" />` : ini;
+  const avHtml = CURRENT_USER.avatar ? `<img src="${CURRENT_USER.avatar}" alt="${escHtml(CURRENT_USER.name)}" referrerpolicy="no-referrer" />` : ini;
   avEl.innerHTML = avHtml;
   nmEl.textContent = CURRENT_USER.name.split(/\s+/)[0] || CURRENT_USER.name;
 
@@ -5541,18 +5734,19 @@ function renderProfileHeader() {
     <div class="pm-user">
       <span class="prof-av">${avHtml}</span>
       <div class="pm-uinfo">
-        <b>${CURRENT_USER.name} ${isAdminUser() ? '<span class="adm-badge">ADMIN</span>' : ''}</b>
-        <span>${CURRENT_USER.email}</span>
-        ${locTxt ? `<span style="color:var(--ink);font-weight:600;margin-top:2px">${locTxt}</span>` : ''}
+        <b>${escHtml(CURRENT_USER.name)} ${isAdminUser() ? '<span class="adm-badge">ADMIN</span>' : ''}</b>
+        <span>${escHtml(CURRENT_USER.email)}</span>
+        ${locTxt ? `<span style="color:var(--ink);font-weight:600;margin-top:2px">${escHtml(locTxt)}</span>` : ''}
       </div>
     </div>
-    <div class="pm-quota ${wkPlan ? 'used' : ''}">
-      <span>${L('Haftalık Kayıt Hakkı', 'Weekly Save Quota')}</span>
-      <b>${wkPlan ? L('Kaydedildi ✓', 'Saved ✓') : L('1 / 1 Hazır', '1 / 1 Ready')}</b>
-    </div>
-    <button class="btn btn-primary btn-sm" style="width:100%" onclick="closeProfileMenu();switchView('plans')">
-      <span class="ms" style="font-size:16px">bookmark_added</span> ${L('Planlarım ve Canlı Takip', 'My Plans & Live Tracker')}
-    </button>
+    ${HAS_SPECIAL_ACCESS ? `
+      <div class="pm-quota ${wkPlan ? 'used' : ''}">
+        <span>${L('Haftalık Kayıt Hakkı', 'Weekly Save Quota')}</span>
+        <b>${wkPlan ? L('Kaydedildi ✓', 'Saved ✓') : L('1 / 1 Hazır', '1 / 1 Ready')}</b>
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:100%" onclick="closeProfileMenu();switchView('plans')">
+        <span class="ms" style="font-size:16px">bookmark_added</span> ${L('Planlarım ve Canlı Takip', 'My Plans & Live Tracker')}
+      </button>` : ''}
     ${isAdminUser() ? `
       <button class="btn btn-secondary btn-sm" style="width:100%;border-color:var(--ink)" onclick="closeProfileMenu();switchView('admin')">
         <span class="ms" style="font-size:16px">admin_panel_settings</span> Admin Paneli
@@ -5622,18 +5816,67 @@ async function loadAdminData() {
   await refreshAuthConfigState();
   if (SB_CLIENT && !CURRENT_USER.isDemo) {
     try {
-      const [pRes, plRes] = await Promise.all([
+      const { data: sData } = await SB_CLIENT.auth.getSession();
+      const tok = sData && sData.session ? (sData.session.access_token || '') : '';
+      const [pRes, plRes, spRes] = await Promise.all([
         SB_CLIENT.from('user_profiles').select('*').order('created_at', { ascending: false }),
         SB_CLIENT.from('saved_plans').select('*').order('created_at', { ascending: false }),
+        tok ? fetch('/api/admin/special_access', { headers: { 'Authorization': 'Bearer ' + tok } }).then(r => r.json()).catch(() => null) : Promise.resolve(null),
       ]);
       if (!pRes.error && Array.isArray(pRes.data)) ADMIN_PROFILES = pRes.data;
       if (!plRes.error && Array.isArray(plRes.data)) ADMIN_PLANS = plRes.data;
+      if (spRes && spRes.ok && Array.isArray(spRes.emails)) {
+        ADMIN_SPECIAL_EMAILS = new Set(spRes.emails.map(e => String(e).toLowerCase()));
+        ADMIN_SPECIAL_ENV_SYNC = String(spRes.env_sync || '');
+      }
     } catch (_) {}
   } else {
     ADMIN_PROFILES = USER_PROFILE ? [USER_PROFILE] : [];
     ADMIN_PLANS = SAVED_PLANS.slice();
   }
   renderAdminView(false);
+}
+
+async function toggleAdminSpecialAccess(targetEmail, nextAllowed) {
+  if (!isAdminUser()) return;
+  const eLow = String(targetEmail || '').trim().toLowerCase();
+  if (!eLow || eLow === ADMIN_EMAIL) return;
+  ADMIN_PERM_BUSY_EMAIL = eLow;
+  renderAdminView(false);
+  try {
+    let tok = '';
+    if (SB_CLIENT && !CURRENT_USER.isDemo) {
+      const { data } = await SB_CLIENT.auth.getSession();
+      tok = data && data.session ? (data.session.access_token || '') : '';
+    }
+    const resp = await fetch('/api/admin/special_access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(tok ? { 'Authorization': 'Bearer ' + tok } : {}) },
+      body: JSON.stringify({ email: eLow, allowed: Boolean(nextAllowed) }),
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      showSimpleToast('Özel mod izni güncellenemedi: ' + (res.error || resp.status));
+    } else {
+      ADMIN_SPECIAL_EMAILS = new Set((res.emails || []).map(x => String(x).toLowerCase()));
+      ADMIN_SPECIAL_ENV_SYNC = String(res.env_sync || '');
+      showSimpleToast(nextAllowed ? `${eLow} için Özel Mod açıldı ✓` : `${eLow} için Özel Mod kapatıldı`);
+    }
+  } catch (e) {
+    showSimpleToast('Bağlantı hatası');
+  } finally {
+    ADMIN_PERM_BUSY_EMAIL = '';
+    renderAdminView(false);
+  }
+}
+
+function copySpecialAccessEnv() {
+  const txt = `SPECIAL_ACCESS_EMAILS=${ADMIN_SPECIAL_ENV_SYNC}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      showSimpleToast('Render env değeri kopyalandı ✓');
+    }).catch(() => {});
+  }
 }
 
 let ADMIN_LOCK_BUSY = false;
@@ -5785,7 +6028,7 @@ function renderAdminView(loading = false) {
                   <select class="plans-sel" onchange="inspectAdminUser('${rec.uid}', this.value)">
                     ${rec.uPlans.map(p => `<option value="${p.week_key}" ${p.week_key === iPlan.week_key ? 'selected' : ''}>${p.week_label} (${fmtInt(p.total_cols)} kolon)</option>`).join('')}
                   </select>` : ''}
-                <button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${rec.uid}', '${iPlan.week_key}')"><span class="ms">open_in_new</span> Kupon Penceresi</button>
+                <button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${rec.uid}', '${iPlan.week_key}')"><span class="ms">open_in_new</span> Plan Penceresi</button>
                 <button class="btn btn-secondary btn-sm" onclick="inspectAdminUser(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
               </div>
             </div>
@@ -5877,8 +6120,13 @@ function renderAdminView(loading = false) {
       <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
     </div>
 
+    <div class="adm-env-sync">
+      <span><strong>Özel Mod (15'li Planlayıcı) İzinli Arkadaşlar:</strong> ${ADMIN_SPECIAL_EMAILS.size} kişi · Genel ziyaretçilere tamamen gizlidir, yalnızca Admin ve aşağıdan izin verdiğin üyeler görür.</span>
+      ${ADMIN_SPECIAL_ENV_SYNC ? `<button type="button" class="btn btn-secondary btn-sm" onclick="copySpecialAccessEnv()"><span class="ms" style="font-size:15px">content_copy</span> Render Env Kopyala</button>` : ''}
+    </div>
+
     <div class="adm-bar">
-      <div style="font-size:14px;font-weight:700;color:var(--ink)">Tüm Üyeler ve Kayıtlı Tahminleri (${filteredRoster.length})</div>
+      <div style="font-size:14px;font-weight:700;color:var(--ink)">Tüm Üyeler ve Kayıtlı Planları (${filteredRoster.length})</div>
       <input type="text" class="adm-search" value="${escHtml(ADMIN_SEARCH)}" placeholder="İsim, Gmail, şehir veya ilçe ara..." oninput="setAdminSearch(this.value)" />
     </div>
 
@@ -5892,11 +6140,12 @@ function renderAdminView(loading = false) {
               <tr>
                 <th class="tl">Üye (İsme Tıkla)</th>
                 <th class="tl">Şehir / İlçe</th>
-                <th class="tl">Haftalık Tahmin</th>
+                <th>Özel Mod İzni</th>
+                <th class="tl">Haftalık Plan</th>
                 <th>En İyi Blok</th>
                 <th>Canlı 12+</th>
                 <th>Son Güncelleme</th>
-                <th>Kupon</th>
+                <th>Plan</th>
                 <th>KVKK Onay</th>
               </tr>
             </thead>
@@ -5915,15 +6164,23 @@ function renderAdminView(loading = false) {
                   p12Html = `<strong>${fmtPct(ev.unionOdds.p12, 1)}</strong>`;
                   planHtml = `<strong>${fmtInt(curPlan.total_cols)} kolon</strong> <span class="rsec-sub">· ${actCnt} blok · ${getModeLabel(curPlan.strategy_mode)}</span>`;
                   updTxt = _fmtDateTr(curPlan.created_at);
-                  popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${uid}', '${curPlan.week_key || ''}')" title="Küçük dinamik kupon penceresinde aç"><span class="ms">open_in_new</span> ${actCnt}'li Aç</button>`;
                 }
                 const selCls = ADMIN_INSPECT_UID === uid ? 'adm-row-sel' : '';
                 const safeUid = escHtml(uid);
                 const safeWk = escHtml(curPlan ? (curPlan.week_key || '') : '');
+                const eLow = String(pr.email || '').trim().toLowerCase();
+                const isRowAdmin = eLow === ADMIN_EMAIL;
+                const hasSp = isRowAdmin || ADMIN_SPECIAL_EMAILS.has(eLow);
+                const busy = ADMIN_PERM_BUSY_EMAIL === eLow;
+                const permHtml = isRowAdmin
+                  ? `<span class="adm-badge">Yönetici</span>`
+                  : `<button type="button" class="adm-perm-btn ${hasSp ? 'on' : 'off'}" ${busy ? 'disabled' : ''} onclick="toggleAdminSpecialAccess('${escHtml(eLow)}', ${!hasSp})">
+                      <span class="ms">${hasSp ? 'check_circle' : 'lock'}</span>${busy ? '...' : (hasSp ? 'AÇIK' : 'Kapalı')}
+                    </button>`;
                 if (curPlan) {
                   const ev2 = evaluateSavedPlanLive(curPlan);
                   const actCnt2 = ev2.blocks.filter(b => b.cols > 0).length || ev2.blocks.length;
-                  popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${safeUid}', '${safeWk}')" title="Küçük dinamik kupon penceresinde aç"><span class="ms">open_in_new</span> ${actCnt2}'li Aç</button>`;
+                  popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${safeUid}', '${safeWk}')" title="Küçük dinamik plan penceresinde aç"><span class="ms">open_in_new</span> ${actCnt2}'li Aç</button>`;
                 }
                 return `<tr class="${selCls}">
                   <td class="tl">
@@ -5931,6 +6188,7 @@ function renderAdminView(loading = false) {
                     <div class="rsec-sub">${escHtml(pr.email || uid.slice(0, 8))}</div>
                   </td>
                   <td class="tl">${pr.city ? `<strong>${escHtml(pr.city)}</strong> <span class="rsec-sub">/ ${escHtml(pr.district || '-')}</span>` : '<span class="rsec-sub">-</span>'}</td>
+                  <td>${permHtml}</td>
                   <td class="tl">${planHtml}</td>
                   <td>${bestHtml}</td>
                   <td>${p12Html}</td>
@@ -5938,7 +6196,7 @@ function renderAdminView(loading = false) {
                   <td>${popHtml}</td>
                   <td class="rsec-sub">${_fmtDateTr(pr.terms_accepted_at || pr.created_at)}</td>
                 </tr>`;
-              }).join('') : `<tr><td colspan="8" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
+              }).join('') : `<tr><td colspan="9" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
             </tbody>
           </table>
         </div>`}
@@ -5951,7 +6209,7 @@ let ADMIN_PLAN_FLOAT_WIN = null;
 function _mountAdminPlanPopup(win, prof, plan, ev, blocks) {
   const doc = win.document;
   doc.open();
-  doc.write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>ICTUS Kupon</title></head><body></body></html>');
+  doc.write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>ICTUS Plan</title></head><body></body></html>');
   doc.close();
 
   const cBg = tok('--bg'), cSurf = tok('--surface'), cSub = tok('--surface-subtle');
@@ -5998,7 +6256,7 @@ function _mountAdminPlanPopup(win, prof, plan, ev, blocks) {
 
   const memberName = prof.full_name || prof.email || 'Üye';
   const cityBit = prof.city ? ` · ${prof.city}` : '';
-  doc.title = `${memberName} · ${nCols} Blok Kupon`;
+  doc.title = `${memberName} · ${nCols} Blok Plan`;
 
   const doneSet = new Set();
 
@@ -6085,7 +6343,7 @@ async function openAdminPlanPopup(uid, weekKey = '') {
   const uPlans = ADMIN_PLANS.filter(p => p.user_id === uid);
   const plan = (weekKey ? uPlans.find(p => p.week_key === weekKey) : null) || uPlans[0];
   if (!plan) {
-    showSimpleToast('Bu üyenin kayıtlı kuponu bulunamadı');
+    showSimpleToast('Bu üyenin kayıtlı planı bulunamadı');
     return;
   }
   const ev = evaluateSavedPlanLive(plan);
@@ -6649,8 +6907,10 @@ async function init() {
         selectMatch(startId, false, false).catch(() => {});
       }
     }
-    Promise.allSettled([authPromise, liveWarmPromise]).then(() => updateSavePlanButtons());
-    runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+    Promise.allSettled([authPromise, liveWarmPromise]).then(() => {
+      updateSavePlanButtons();
+      if (HAS_SPECIAL_ACCESS) runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+    });
   } catch (err) {
     document.getElementById('hero-short-verdict').textContent = L('Veriler yüklenemedi. Lütfen sayfayı yenileyin.', 'Failed to load data. Please refresh the page.');
     const ldr = document.getElementById('app-loader');
@@ -6796,8 +7056,8 @@ function renderMatchList() {
     document.getElementById('match-list').innerHTML = `
       <div class="live-rail-empty" style="padding:44px 18px;gap:12px">
         <span class="ms" style="font-size:32px;color:var(--home)">schedule</span>
-        <strong style="font-size:15px;color:var(--ink)">${L(`Hafta ${stWk} Resmi Spor Toto Bülteni Çok Yakında Yüklenecek`, `Week ${stWk} Official 15-Match Bulletin Coming Very Soon`)}</strong>
-        <span style="max-width:420px;line-height:1.5">${L('Önceki hafta tamamlandı. Yeni resmi 15 maç açıklandığında burada otomatik olarak listelenecektir; bu sırada 9 ligin tüm maçlarını Tümü sekmesinden inceleyebilirsiniz.', 'Previous week completed. Official fixtures will appear here once published; meanwhile explore all 9 leagues in the All tab.')}</span>
+        <strong style="font-size:15px;color:var(--ink)">${L(`Hafta ${stWk} 15 Maçlık Haftalık Liste Çok Yakında Yüklenecek`, `Week ${stWk} 15-Match Weekly List Coming Very Soon`)}</strong>
+        <span style="max-width:420px;line-height:1.5">${L('Önceki hafta tamamlandı. Yeni 15 maçlık liste hazır olduğunda burada görüntülenecektir; bu sırada 9 ligin tüm maçlarını Tümü sekmesinden inceleyebilirsiniz.', 'Previous week completed. The next 15-match list will appear here once ready; meanwhile explore all 9 leagues in the All tab.')}</span>
         <button type="button" class="btn btn-primary btn-sm" onclick="filterMatches('all', document.querySelector('#panel-matches .rail-filter .seg-btn'))">${L('Tüm 9 Ligi Göster', 'Show All 9 Leagues')}</button>
       </div>`;
     return;
@@ -6861,7 +7121,7 @@ function renderMatchList() {
       const ev = evalMatchResultState(m);
       // NEVER show upset risk or pre-match AI confidence pills on finished matches!
       const showRisk = Boolean(m.upset_risk && !ev);
-      const riskPill = showRisk ? `<span class="risk-pill" title="${L('Açılıştan -2,5p üzeri oran gevşemesi', 'Opening drift >= 2.5p')}">${L('Sürpriz Riski', 'Risk')}</span>` : '';
+      const riskPill = showRisk ? `<span class="risk-pill" title="${L('Açılıştan -2,5p üzeri olasılık değişimi', 'Opening probability shift >= 2.5p')}">${L('Sürpriz Riski', 'Risk')}</span>` : '';
       const aiC = !ev ? computeAiConfidenceMeta(m) : null;
       const confMini = aiC ? `<span class="ai-conf-mini ${aiC.cls}" title="${aiC.tip}">${aiC.shortLbl}</span>` : '';
       const divMini = (aiC && aiC.divTag) ? `<span class="ai-div-pill" title="${aiC.divNote}">${aiC.divTag}</span>` : '';
@@ -6884,7 +7144,7 @@ function renderMatchList() {
       const p2Part = splitPick(p2Raw);
       const p2Chip = `<span class="wk-chip pick-ou"><b>${p2Part.lbl}</b>${p2Part.pct ? `<span>${p2Part.pct}</span>` : ''}</span>`;
       const xgTxt = `${fmtNum(m.H_xG || 1.2, 2)} – ${fmtNum(m.A_xG || 1.1, 2)}`;
-      const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : (m.is_sportoto ? `#${m.sportoto_no} Toto` : shortLg(m.league));
+      const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : ((HAS_SPECIAL_ACCESS && m.is_sportoto) ? `#${m.sportoto_no} Liste` : shortLg(m.league));
       htmlParts.push(`
         <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, true)">
           <div class="wk-main-row">
@@ -6920,8 +7180,8 @@ function renderMatchList() {
             <div class="ad-lb-left">
               <span class="ad-hex" style="width:32px;height:32px;background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span>
               <div class="ad-lb-copy">
-                <div class="ad-lb-top"><span class="ad-tag">SPONSOR · 320×100</span></div>
-                <div class="ad-lb-title">${L('Canlı Maç Nabzı · 10 sn Canlı Akış', 'Live Match Pulse · 10s Updates')}</div>
+                <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 320×100</span></div>
+                <div class="ad-lb-title">${L('Canlı Maç Nabzı · 15 sn Canlı Akış', 'Live Match Pulse · 15s Updates')}</div>
                 <div class="ad-lb-sub">${L('Anlık 1X2, KG, Alt/Üst ve gol olasılıkları', 'Live 1X2, BTTS, O/U and goal odds')}</div>
               </div>
             </div>
@@ -6936,7 +7196,7 @@ function renderMatchList() {
     const ev = evalMatchResultState(m);
     return `
     <button class="mmp-btn ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" onclick="selectMatch('${m.id}', true, false)">
-      ${m.is_sportoto ? `${m.sportoto_no}. ` : ''}${m.home.split(' ')[0]} ${ev ? ev.scoreTxt : '–'} ${m.away.split(' ')[0]}
+      ${(HAS_SPECIAL_ACCESS && m.is_sportoto) ? `${m.sportoto_no}. ` : ''}${m.home.split(' ')[0]} ${ev ? ev.scoreTxt : '–'} ${m.away.split(' ')[0]}
     </button>`;
   }).join('');
 }
@@ -7235,33 +7495,33 @@ function buildArchitecturalStadiumSVG(G, pfx = '') {
 
   if (G.vert) {
     s += `<rect x="${G.X0 + 36}" y="${G.Y0 - 34}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.2"/>`;
-    s += `<text x="${cx}" y="${G.Y0 - 20}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">SPONSOR · 28</text>`;
+    s += `<text x="${cx}" y="${G.Y0 - 20}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">ICTUS · xG</text>`;
     s += `<rect x="${G.X0 + 36}" y="${G.Y1 + 14}" width="${fw - 72}" height="20" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.2"/>`;
-    s += `<text x="${cx}" y="${G.Y1 + 28}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">SPONSOR · 1903</text>`;
+    s += `<text x="${cx}" y="${G.Y1 + 28}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.2">ICTUS · 1903</text>`;
     s += `<rect x="${G.X0 - 13}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
     s += `<rect x="${G.X1 + 5}" y="${G.Y0 + 84}" width="8" height="${fh - 168}" rx="2" fill="${cLedBg}"/>`;
   } else {
     s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="1.3"/>`;
     s += `<rect x="${G.X0 - 36}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cLedGold}"/>`;
-    s += `<text x="${G.X0 - 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(-90 ${G.X0 - 21} ${cy})">SPONSOR · 28</text>`;
+    s += `<text x="${G.X0 - 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(-90 ${G.X0 - 21} ${cy})">ICTUS · 28</text>`;
     s += `<rect x="${G.X1 + 14}" y="${G.Y0 + 52}" width="22" height="${fh - 104}" rx="3" fill="${cLedBg}" stroke="${cInv}" stroke-width="1.3"/>`;
     s += `<rect x="${G.X1 + 32}" y="${G.Y0 + 52}" width="4" height="${fh - 104}" rx="1" fill="${cInv}"/>`;
-    s += `<text x="${G.X1 + 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(90 ${G.X1 + 21} ${cy})">SPONSOR · 1903</text>`;
+    s += `<text x="${G.X1 + 21}" y="${cy}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="2.6" transform="rotate(90 ${G.X1 + 21} ${cy})">ICTUS · 1903</text>`;
     const segW = (fw - 140) / 3, tY = G.Y0 - 19;
     s += `<rect x="${G.X0 + 54}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLedGold}" stroke-width="0.9"/>`;
-    s += `<text x="${G.X0 + 54 + segW / 2}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">SPONSOR</text>`;
+    s += `<text x="${G.X0 + 54 + segW / 2}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">xG DATA</text>`;
     s += `<rect x="${G.X0 + 70 + segW}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cLineS}" stroke-width="0.9"/>`;
     s += `<text x="${G.X0 + 70 + segW * 1.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">ICTUS · SAHA</text>`;
     s += `<rect x="${G.X0 + 86 + segW * 2}" y="${tY}" width="${segW}" height="15" rx="2" fill="${cLedBg}" stroke="${cInv}" stroke-width="0.9"/>`;
-    s += `<text x="${G.X0 + 86 + segW * 2.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">SPONSOR</text>`;
+    s += `<text x="${G.X0 + 86 + segW * 2.5}" y="${tY + 11.5}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="700" letter-spacing="1.8">U4b AI</text>`;
     const bY = G.Y1 + 5;
     s += `<rect x="${G.X0 + 54}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
-    s += `<text x="${G.X0 + 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">SPONSOR</text>`;
+    s += `<text x="${G.X0 + 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">ICTUS ANALYTICS</text>`;
     s += `<rect x="${cx - 118}" y="${bY}" width="84" height="14" rx="2" fill="${cRoof}" stroke="${cHome}" stroke-width="1.6"/>`;
     s += `<rect x="${cx + 34}" y="${bY}" width="84" height="14" rx="2" fill="${cRoof}" stroke="${cAway}" stroke-width="1.6"/>`;
     s += `<rect x="${cx - 14}" y="${bY}" width="28" height="14" rx="2" fill="${cTierB}"/>`;
     s += `<rect x="${G.X1 - 264}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
-    s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">SPONSOR</text>`;
+    s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">9 LEAGUES · xG</text>`;
   }
 
   s += `<rect x="${G.X0 - 4}" y="${G.Y0 - 3}" width="${fw + 8}" height="${fh + 6}" rx="4" fill="${cPitch}"/>`;
@@ -9116,7 +9376,7 @@ async function runTotoOpt() {
     }
     const wk = stObj.week ? `Hafta ${stObj.week} ` : 'Yeni Haftanın ';
     const pt = document.getElementById('toto-pending-title');
-    if (pt) pt.textContent = L(`${wk}Resmi Spor Toto Bülteni Çok Yakında Yüklenecek`, `Week ${stObj.week || ''} Official Bulletin Coming Very Soon`);
+    if (pt) pt.textContent = L(`${wk}15 Maçlık Haftalık Liste Çok Yakında Yüklenecek`, `Week ${stObj.week || ''} 15-Match List Coming Very Soon`);
     return;
   }
   if (vs) vs.classList.remove('mode-pending');
@@ -10552,7 +10812,7 @@ function renderLivePage() {
             <div class="mrow-teams">
               <span class="mrow-name">${m.home}</span>
               <span class="mrow-name">${m.away}</span>
-              <span class="mrow-sub"><span class="lr-badge ${isLive ? 'in' : ''}">${stTxt}</span>${scBit}${gTag}${m.sportoto_no ? ` · #${m.sportoto_no}` : ''}</span>
+              <span class="mrow-sub"><span class="lr-badge ${isLive ? 'in' : ''}">${stTxt}</span>${scBit}${gTag}${(HAS_SPECIAL_ACCESS && m.sportoto_no) ? ` · #${m.sportoto_no}` : ''}</span>
             </div>
             <div class="mrow-probs" aria-label="Canlı 1 X 2 yüzdeleri">
               <span class="${p1===fav?'fav':''}">${p1}</span>

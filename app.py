@@ -28,7 +28,7 @@ from auto_update_leagues import _is_sportoto_week_finished, _set_sportoto_pendin
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
 
 BASE_DIR = Path(__file__).resolve().parent
-COLUMN_PRICE_TL = 10
+ADMIN_EMAIL = "bthnson@gmail.com"
 TRT_TZ = timezone(timedelta(hours=3))
 LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1")
 LEAGUE_LABELS = {
@@ -414,6 +414,9 @@ class RenderApp:
         self._save_lock_path = BASE_DIR / "admin_save_lock.json"
         self._save_lock_lock = threading.Lock()
         self._save_lock_state: dict = self._load_save_lock_state()
+        self._special_access_path = BASE_DIR / "special_access.json"
+        self._special_access_lock = threading.Lock()
+        self._special_access_emails: set[str] = self._load_special_access_emails()
         self._odds_lock = threading.Lock()
         self._auto_odds_running: bool = False
         self._auto_odds_last_ts: float = 0.0
@@ -465,9 +468,16 @@ class RenderApp:
             if det_m.get("rec_chips") is not None:
                 m["rec_chips"] = det_m["rec_chips"]
         html_gz = gzip.compress(self.html_bytes, compresslevel=6)
-        m_raw = json.dumps({"matches": self.bundle["matches"]}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        # Public caches strip Special-Mode fields (sportoto / is_sportoto / sportoto_no / toto_q / pq_fav)
+        strip_keys = ("is_sportoto", "sportoto_no", "toto_q", "pq_fav")
+        pub_matches = [
+            {k: v for k, v in m.items() if k not in strip_keys}
+            for m in self.bundle["matches"]
+        ]
+        pub_ov = {k: v for k, v in self.bundle["overview"].items() if k != "sportoto"}
+        m_raw = json.dumps({"matches": pub_matches}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         m_gz = gzip.compress(m_raw, compresslevel=6)
-        ov_raw = json.dumps(self.bundle["overview"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        ov_raw = json.dumps(pub_ov, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         ov_gz = gzip.compress(ov_raw, compresslevel=6)
         det_cache: dict[str, tuple[bytes, bytes]] = {}
         for mid, det in self.bundle["match_details"].items():
@@ -2064,15 +2074,6 @@ class RenderApp:
         p_o25 = float(np.mean((sh + sa) >= 3))
         p_btts = float(np.mean((sh >= 1) & (sa >= 1)))
 
-        ev_cards = []
-        for label, prob, key in [("1 (Ev)", p1, "odds_1"), ("0 (Ber)", px, "odds_x"), ("2 (Dep)", p2, "odds_2"), ("Üst 2.5", p_o25, "odds_o25")]:
-            ov = body.get(key)
-            if ov not in (None, "") and float(ov) > 1.01:
-                o = float(ov)
-                ev = prob * o - 1.0
-                kq = max(0.0, (prob * (o - 1.0) - (1.0 - prob)) / (o - 1.0)) * 0.25
-                ev_cards.append({"market": label, "model_pct": round(prob * 100, 1), "odds": o, "ev_pct": round(ev * 100, 2), "q_kelly_pct": round(kq * 100, 2)})
-
         return {
             "probs_1x2": {"p1": round(p1 * 100, 1), "px": round(px * 100, 1), "p2": round(p2 * 100, 1)},
             "prob_over25": round(p_o25 * 100, 1),
@@ -2080,7 +2081,6 @@ class RenderApp:
             "exp_rem_h": round(rem_h_tot, 2),
             "exp_rem_a": round(rem_a_tot, 2),
             "phases": phase_probs,
-            "ev_cards": ev_cards,
         }
 
     def sportoto_optimize(self, body: dict) -> dict:
@@ -2090,8 +2090,8 @@ class RenderApp:
         if not matches:
             return {
                 "ok": False, "pending_bulletin": True,
-                "columns": 0, "cost_tl": 0, "n_tek": 0, "n_cifte": 0, "n_kapali": 0, "marks": [],
-                "message": str(self.bundle["overview"]["sportoto"].get("message_tr") or "Yeni haftanın resmi Spor Toto bülteni çok yakında yüklenecek."),
+                "columns": 0, "n_tek": 0, "n_cifte": 0, "n_kapali": 0, "marks": [],
+                "message": str(self.bundle["overview"]["sportoto"].get("message_tr") or "Haftalık 15 maçlık program çok yakında yüklenecek."),
             }
         p_v6 = np.array([[m["P1"], m["PX"], m["P2"]] for m in matches], dtype=float) / 100.0
         p_mkt = np.array([[m["Mkt1"], m["MktX"], m["Mkt2"]] for m in matches], dtype=float) / 100.0
@@ -2104,12 +2104,118 @@ class RenderApp:
         pb_v6 = poisson_binomial_tail_probs(ticket_hit_probs_under(ch, p_b, p_v6))
         marks = [format_mark(p_b[i], int(ch[i])) for i in range(len(matches))]
         return {
-            "columns": int(cols), "cost_tl": int(cols * COLUMN_PRICE_TL),
+            "columns": int(cols),
             "n_tek": len(matches) - n2 - n3, "n_cifte": n2, "n_kapali": n3,
             "marks": marks,
             "under_market": {k: round(v * 100, 3) if k == "p_15" else round(v * 100, 2) if k.startswith("p_") else round(v, 2) for k, v in pb_mkt.items()},
             "under_v6": {k: round(v * 100, 3) if k == "p_15" else round(v * 100, 2) if k.startswith("p_") else round(v, 2) for k, v in pb_v6.items()},
         }
+
+    def _load_special_access_emails(self) -> set[str]:
+        emails: set[str] = set()
+        env_raw = os.environ.get("SPECIAL_ACCESS_EMAILS", "").strip()
+        if env_raw:
+            for item in re.split(r"[,;\s]+", env_raw):
+                e = item.strip().lower()
+                if "@" in e:
+                    emails.add(e)
+        try:
+            if self._special_access_path.exists():
+                obj = json.loads(self._special_access_path.read_text(encoding="utf-8"))
+                if isinstance(obj, dict) and isinstance(obj.get("emails"), list):
+                    for item in obj["emails"]:
+                        e = str(item or "").strip().lower()
+                        if "@" in e:
+                            emails.add(e)
+        except Exception:
+            pass
+        return emails
+
+    def _save_special_access_emails(self):
+        try:
+            payload = {"emails": sorted(self._special_access_emails), "updated_at": datetime.now(TRT_TZ).strftime("%d.%m.%Y %H:%M")}
+            self._special_access_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _verify_supabase_jwt(self, auth_header: str) -> tuple[str | None, str, int]:
+        """Server-side fail-closed Supabase JWT verification returning verified lowercase user email."""
+        sb_url, sb_key = self._resolve_supabase_env()
+        if not (sb_url and sb_key):
+            return None, "auth_not_configured", 503
+        tok = ""
+        if auth_header and auth_header.lower().startswith("bearer "):
+            tok = auth_header[7:].strip()
+        if not tok:
+            return None, "missing_token", 401
+        try:
+            req = urllib.request.Request(
+                f"{sb_url}/auth/v1/user",
+                headers={"Authorization": f"Bearer {tok}", "apikey": sb_key, "User-Agent": "ICTUSFootball/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                u = json.loads(resp.read().decode("utf-8"))
+            email = str(u.get("email") or "").strip().lower()
+            if not email:
+                return None, "invalid_user", 401
+            return email, "", 200
+        except Exception:
+            return None, "auth_verify_failed", 401
+
+    def get_special_bundle(self, auth_header: str) -> tuple[dict, int]:
+        """Strictly fail-closed endpoint serving the 15-match weekly list ONLY to Admin or approved friends."""
+        acc, _ = self.check_user_special_access(auth_header)
+        if not acc.get("allowed"):
+            return {"error": "special_access_required"}, 403
+        st_obj = self.bundle.get("overview", {}).get("sportoto") or {"status": "pending_bulletin", "matches": []}
+        flags = {}
+        for m in self.bundle.get("matches", []):
+            if m.get("is_sportoto"):
+                flags[m["id"]] = {
+                    "is_sportoto": True,
+                    "sportoto_no": m.get("sportoto_no"),
+                    "toto_q": m.get("toto_q"),
+                    "pq_fav": m.get("pq_fav"),
+                }
+        return {"ok": True, "sportoto": st_obj, "flags": flags}, 200
+
+    def check_user_special_access(self, auth_header: str) -> tuple[dict, int]:
+        """Returns whether the authenticated caller is approved for Special Mode (Admin or allowlisted friend)."""
+        email, err, code = self._verify_supabase_jwt(auth_header)
+        if not email:
+            return {"allowed": False, "is_admin": False, "email": "", "reason": err}, 200
+        is_adm = (email == ADMIN_EMAIL)
+        with self._special_access_lock:
+            allowed = is_adm or (email in self._special_access_emails)
+        return {"allowed": allowed, "is_admin": is_adm, "email": email}, 200
+
+    def get_admin_special_access(self, auth_header: str) -> tuple[dict, int]:
+        email, err, code = self._verify_supabase_jwt(auth_header)
+        if not email:
+            return {"error": err}, code
+        if email != ADMIN_EMAIL:
+            return {"error": "forbidden"}, 403
+        with self._special_access_lock:
+            lst = sorted(self._special_access_emails)
+        return {"ok": True, "emails": lst, "env_sync": ",".join(lst)}, 200
+
+    def set_admin_special_access(self, target_email: str, allowed: bool, auth_header: str) -> tuple[dict, int]:
+        email, err, code = self._verify_supabase_jwt(auth_header)
+        if not email:
+            return {"error": err}, code
+        if email != ADMIN_EMAIL:
+            return {"error": "forbidden"}, 403
+        tgt = str(target_email or "").strip().lower()
+        if "@" not in tgt or len(tgt) > 120:
+            return {"error": "invalid_email"}, 400
+        with self._special_access_lock:
+            if allowed:
+                self._special_access_emails.add(tgt)
+            else:
+                self._special_access_emails.discard(tgt)
+            self._save_special_access_emails()
+            lst = sorted(self._special_access_emails)
+        return {"ok": True, "target_email": tgt, "allowed": bool(allowed), "emails": lst, "env_sync": ",".join(lst)}, 200
 
     def _load_save_lock_state(self) -> dict:
         default_st = {"locked": False, "updated_at": "", "updated_by": "default_open"}
@@ -2135,27 +2241,13 @@ class RenderApp:
         return sb_url, sb_key
 
     def set_manual_save_lock(self, locked: bool, auth_header: str) -> tuple[dict, int]:
-        sb_url, sb_key = self._resolve_supabase_env()
-        if sb_url and sb_key:
-            tok = ""
-            if auth_header and auth_header.lower().startswith("bearer "):
-                tok = auth_header[7:].strip()
-            if not tok:
-                return {"error": "missing_token"}, 401
-            try:
-                req = urllib.request.Request(
-                    f"{sb_url}/auth/v1/user",
-                    headers={"Authorization": f"Bearer {tok}", "apikey": sb_key, "User-Agent": "ICTUSFootball/1.0"},
-                )
-                with urllib.request.urlopen(req, timeout=6) as resp:
-                    u = json.loads(resp.read().decode("utf-8"))
-                email = str(u.get("email") or "").strip().lower()
-                if email != "bthnson@gmail.com":
-                    return {"error": "forbidden"}, 403
-            except Exception as exc:
-                return {"error": f"auth_verify_failed: {exc}"}, 401
+        email, err, code = self._verify_supabase_jwt(auth_header)
+        if not email:
+            return {"error": err}, code
+        if email != ADMIN_EMAIL:
+            return {"error": "forbidden"}, 403
         now_str = datetime.now(TRT_TZ).strftime("%d.%m.%Y %H:%M")
-        new_st = {"locked": bool(locked), "updated_at": now_str, "updated_by": "bthnson@gmail.com"}
+        new_st = {"locked": bool(locked), "updated_at": now_str, "updated_by": ADMIN_EMAIL}
         with self._save_lock_lock:
             self._save_lock_state = new_st
             try:
@@ -2257,9 +2349,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         is_spa_route = norm_path in (
             "/", "/index.html",
-            "/haftanin-maclari", "/mac-analizi", "/kolon-planlayici", "/canli-mac", "/planlarim", "/admin",
-            "/week", "/matches", "/analiz", "/kolon", "/canli", "/takip", "/profil",
-            "/analysis", "/planner", "/live", "/plans", "/tracker",
+            "/haftanin-maclari", "/mac-analizi", "/canli-mac", "/planlarim", "/admin",
+            "/week", "/matches", "/analiz", "/canli", "/takip", "/profil",
+            "/analysis", "/live", "/plans", "/tracker",
         ) or norm_path.startswith("/haftanin-maclari/") or norm_path.startswith("/mac-analizi/")
         if is_spa_route:
             with APP._cache_lock:
@@ -2272,6 +2364,15 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"status": "ok"})
         elif path == "/api/auth_config":
             self._json(APP.get_auth_config())
+        elif path == "/api/my_access":
+            res, code = APP.check_user_special_access(self.headers.get("Authorization", ""))
+            self._json(res, status=code)
+        elif path == "/api/special_bundle":
+            res, code = APP.get_special_bundle(self.headers.get("Authorization", ""))
+            self._json(res, status=code)
+        elif path == "/api/admin/special_access":
+            res, code = APP.get_admin_special_access(self.headers.get("Authorization", ""))
+            self._json(res, status=code)
         elif path == "/api/auto_refresh":
             self._json(APP.trigger_auto_odds_refresh(force=False))
         elif path == "/api/matches":
@@ -2333,10 +2434,18 @@ class Handler(BaseHTTPRequestHandler):
             self._json(APP.simulate_live(body))
         elif path == "/api/live_recalc":
             self._json(APP.live_recalc(body))
-        elif path == "/api/sportoto_optimize":
+        elif path in ("/api/sportoto_optimize", "/api/combo_optimize"):
+            # Strictly fail-closed: NEVER allow unauthenticated or unapproved callers even if env is missing!
+            acc, _ = APP.check_user_special_access(self.headers.get("Authorization", ""))
+            if not acc.get("allowed"):
+                self._json({"error": "special_access_required"}, status=403)
+                return
             self._json(APP.sportoto_optimize(body))
         elif path == "/api/admin/save_lock":
             res, code = APP.set_manual_save_lock(bool(body.get("locked", False)), self.headers.get("Authorization", ""))
+            self._json(res, status=code)
+        elif path == "/api/admin/special_access":
+            res, code = APP.set_admin_special_access(str(body.get("email") or ""), bool(body.get("allowed", False)), self.headers.get("Authorization", ""))
             self._json(res, status=code)
         else:
             self._json({"error": "not found"}, 404)

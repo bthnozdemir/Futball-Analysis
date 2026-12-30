@@ -1122,8 +1122,8 @@ def _set_sportoto_pending_if_finished(bundle: dict, matches: list[dict], details
         "season": season_str,
         "deadline_trt": "",
         "updated_trt": now_trt.strftime("%d.%m.%Y %H:%M TRT"),
-        "message_tr": f"Hafta {next_week} resmi Spor Toto bülteni çok yakında yüklenecek.",
-        "message_en": f"Week {next_week} official 15-match bulletin will be published very soon.",
+        "message_tr": f"Hafta {next_week} 15 maçlık haftalık program çok yakında yüklenecek.",
+        "message_en": f"Week {next_week} 15-match weekly fixture list will be published very soon.",
         "matches": [],
     }
     return "pending_bulletin"

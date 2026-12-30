@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .env
 *.log
+live_results_cache.json
+admin_save_lock.json
+special_access.json

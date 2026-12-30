@@ -236,7 +236,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
       <li><strong>Çift Yönlü Lig Güç Grafiği (PageRank &amp; Elo):</strong> Lig içi rakiplerin zorluk derecesi bir ağ modeliyle çözümlenir; güçlü rakiplere karşı deplasmanda alınan performanslar daha yüksek ağırlık taşır.</li>
       <li><strong>6 Fazlı Hibrit Dixon-Coles &amp; Markov Akışı:</strong> Bir maçta ilk golün ardından oyunun açılma eğilimi, kontra atak fazları ve 0-0 kilitlenme riski (Bayesian 0-0 Bağlam Ağı) gerçek maç dakika olaylarına göre kalibre edilir.</li>
       <li><strong>Kadro ve Taktik Katmanı:</strong> Açıklanan sakatlık, cezalı oyuncu, yoğun fikstür dinlenme süresi (dinlenme günü) ve kaleci kurtarış verileri her karşılaşma için modele yansıtılır.</li>
-      <li><strong>Kombinasyon Planlayıcı (Yöneylem Yaklaşımı):</strong> 15 maçlık haftalık fikstürlerde tekrarsız kapsama dağılımları üreten matematiksel küme örtme (set-covering) ve kapsama optimizasyon aracı, tamamen istatistiksel simülasyon ve eğlence amaçlı sunulur.</li>
+      <li><strong>2D Stadyum &amp; Canlı Maç Nabzı:</strong> Her karşılaşmanın 5 dakikalık gol temposu, taktik dizilişi ve canlı maç akışı görsel panellerle sunulur.</li>
     </ul>
   </article>
 
@@ -260,9 +260,12 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
     if p in ("/gizlilik-politikasi", "/privacy"):
         body = f"""
   <article class="card">
-    <h2>1. Genel Çerçeve ve Veri Sorumlusu</h2>
+    <h2>1. Genel Çerçeve ve Veri Sorumlusu (KVKK m. 10)</h2>
     <p><strong>ICTUS Football</strong> olarak ziyaretçilerimizin ve üyelerimizin gizliliğine önem veriyoruz. Bu Gizlilik ve Çerez Politikası; <strong>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong>, Avrupa Birliği <strong>Genel Veri Koruma Tüzüğü (GDPR)</strong> ve <strong>Google Yayıncı / AdSense Gizlilik Politikaları</strong> ile tam uyumlu olacak şekilde hazırlanmıştır.</p>
-    <p>Veri sorumlusu iletişim adresi: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></p>
+    <ul>
+      <li><strong>İçerik Sağlayıcı / Veri Sorumlusu:</strong> ICTUS Football Bireysel Spor Veri Analizi Projesi (Yönetici İletişim: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>)</li>
+      <li><strong>Barındırma / Yer Sağlayıcı:</strong> Render Services Inc. (Bulut Barındırma Altyapısı)</li>
+    </ul>
   </article>
 
   <article class="card">
@@ -278,15 +281,17 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
   </article>
 
   <article class="card">
-    <h2>3. Toplanan Kişisel Veriler ve İşleme Amaçları (KVKK Aydınlatma Metni)</h2>
-    <p>Sitemizi üye olmadan, hiçbir kişisel veri paylaşmadan tamamen anonim biçimde inceleyebilirsiniz. Yalnızca kendi tercihinizle <strong>Google (Gmail) ile giriş yapıp</strong> profil oluşturduğunuzda aşağıdaki sınırlı veriler işlenir:</p>
+    <h2>3. Toplanan Kişisel Veriler, İsteğe Bağlı Üyelik ve İşleme Amaçları (KVKK Aydınlatma Metni)</h2>
+    <p>Sitemizdeki tüm genel maç analizlerini, haftalık 9 lig fikstürünü, 2D stadyum görsellerini ve canlı maç nabzını <strong>üye olmadan, hiçbir kişisel veri paylaşmadan tamamen anonim biçimde</strong> inceleyebilirsiniz. Yalnızca kendi isteğinizle <strong>Google (Gmail) ile giriş yapıp</strong> profil oluşturduğunuzda aşağıdaki sınırlı veriler işlenir:</p>
     <ul>
-      <li><strong>Kimlik ve İletişim Bilgisi:</strong> Google hesabınızdan aktarılan ad-soyad, e-posta adresi ve profil fotoğrafı URL'si.</li>
-      <li><strong>Bölgesel Bilgi:</strong> Üyelik formunda kendi beyanınızla seçtiğiniz şehir ve ilçe bilgisi (anonim bölgesel kullanım istatistikleri amacıyla).</li>
-      <li><strong>Kullanıcı Plan Verisi:</strong> Kendi isteğinizle kaydettiğiniz haftalık istatistiksel kolon planları ve onay zaman damgası.</li>
+      <li><strong>Kimlik ve İletişim Bilgisi:</strong> Google hesabınızdan aktarılan ad-soyad, e-posta adresi ve profil fotoğrafı URL'si (yalnızca oturum açma ve kullanıcı profili için).</li>
+      <li><strong>Bölgesel Bilgi (Tamamen İsteğe Bağlı):</strong> Üyelik formunda kendi tercihinizle doldurabileceğiniz şehir ve ilçe bilgisi (boş bırakılabilir; girilirse yalnızca anonim bölgesel kullanım istatistikleri için işlenir).</li>
+      <li><strong>Kullanıcı Plan Verisi:</strong> Yetkili üyelerce kendi isteğiyle kaydedilen kişisel istatistik planları ve sözleşme onay zaman damgası.</li>
     </ul>
-    <h3>Veri Güvenliği ve Saklama</h3>
-    <p>Üyelik verileri <strong>Supabase</strong> altyapısında şifreli iletişim (HTTPS/TLS) ve <strong>Satır Düzeyinde Güvenlik (Row Level Security - RLS)</strong> politikalarıyla korunur. Her üye yalnızca kendi profiline ve kendi kaydettiği planlara erişebilir. Kişisel verileriniz kesinlikle üçüncü taraflara satılmaz veya izinsiz pazarlama amacıyla paylaşılmaz.</p>
+    <h3>Yurt Dışına Veri Aktarımı (KVKK Madde 9 Bilgilendirmesi)</h3>
+    <p>İsteğe bağlı Google (Gmail) üyeliği oluşturduğunuzda kimlik doğrulama ve veritabanı altyapısı için yurt dışında yerleşik bulut hizmet sağlayıcıları kullanılmaktadır: <strong>Supabase Inc. (AWS bulut altyapısı)</strong>, <strong>Google LLC (Google OAuth kimlik doğrulama)</strong> ve <strong>Render Services Inc. (uygulama sunucusu)</strong>. Bu sağlayıcılar uluslararası güvenlik standartlarına (HTTPS/TLS şifreleme, Satır Düzeyinde Güvenlik - RLS) tabidir. Kişisel verilerinizin yurt dışı bulut altyapısında işlenmesini istemiyorsanız üye olmadan tüm genel analizlerden anonim biçimde yararlanabilirsiniz.</p>
+    <h3>Veri Güvenliği ve Yönetici Erişimi (KVKK m. 12)</h3>
+    <p>Üyelik verileri <strong>Supabase</strong> altyapısında şifreli iletişim ve <strong>Satır Düzeyinde Güvenlik (RLS)</strong> politikalarıyla korunur. Normal üyeler yalnızca kendi profil ve kayıtlarına erişebilir. Sistem yöneticisi, yalnızca teknik destek, suistimal önleme ve isteğe bağlı özel mod yetkilendirme amaçlarıyla sunucu doğrulamalı (JWT) yönetim paneli üzerinden kayıtları görüntüleyebilir. Kişisel verileriniz üçüncü taraflara satılmaz ve izinsiz ticari elektronik ileti (pazarlama e-postası/SMS) gönderilmez.</p>
   </article>
 
   <article class="card">
@@ -321,7 +326,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
     <h2>1. Hizmetin Niteliği: Eğlence ve İstatistiksel Veri Analizi</h2>
     <p><strong>ICTUS Football</strong>; futbol müsabakalarına ilişkin istatistiksel veri görselleştirme, beklenen gol (xG) modellemesi, 2D taktik simülasyonu ve olasılık hesaplamaları sunan bağımsız bir <strong>bilgilendirme ve eğlence platformudur</strong>.</p>
     <div class="callout">
-      <strong>Önemli Feragatname:</strong> Sitede yer alan yapay zeka skor tahminleri, maç olasılık yüzdeleri, canlı maç nabzı ve kolon planlayıcı çıktıları <strong>yalnızca eğlence, spor veri analizi ve istatistiksel inceleme</strong> amaçlıdır. Hiçbir içerik bahis tavsiyesi, yatırım/finansal yönlendirme veya kesin sonuç garantisi niteliği taşımaz.
+      <strong>Önemli Feragatname:</strong> Sitede yer alan yapay zeka skor simülasyonları, maç olasılık yüzdeleri ve canlı maç nabzı çıktıları <strong>yalnızca eğlence, spor veri bilimi ve istatistiksel inceleme</strong> amaçlıdır. Hiçbir içerik bahis tavsiyesi, yatırım/finansal yönlendirme veya kesin sonuç garantisi niteliği taşımaz.
     </div>
   </article>
 
@@ -383,6 +388,11 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
         <strong>Hafta içi 09:00 - 18:00 (TRT)</strong>
         <p>Tüm mesajlara ortalama 24-48 iş saati içinde dönüş yapılır.</p>
       </div>
+      <div class="c-item">
+        <small>5651 m. 3 İçerik &amp; Yer Sağlayıcı Künyesi</small>
+        <strong>ICTUS Football (Bireysel Proje)</strong>
+        <p>İçerik Sağlayıcı İletişim: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> · Yer Sağlayıcı (Hosting): Render Services Inc. · Ticari yayına geçildiğinde vergi/MERSİS ve resmi tebligat bilgileri burada yayımlanır.</p>
+      </div>
     </div>
   </article>
 
@@ -425,7 +435,6 @@ def build_sitemap_xml(base_url: str) -> bytes:
         ("/", "daily", "1.0"),
         ("/haftanin-maclari", "hourly", "0.9"),
         ("/canli", "hourly", "0.9"),
-        ("/kolon-planlayici", "daily", "0.8"),
         ("/hakkimizda", "monthly", "0.7"),
         ("/gizlilik-politikasi", "monthly", "0.6"),
         ("/kullanim-kosullari", "monthly", "0.6"),
