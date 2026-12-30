@@ -818,6 +818,7 @@ class RenderApp:
                 m["top_scores_str"] = dc_out["top_scores_str"]
                 m["dp_total"] = dp_total
                 m["dp_fav"] = step_dp
+                m["upset_risk"] = bool(dp_total <= -2.5)
                 if m.get("toto_q") and len(m["toto_q"]) == 3:
                     hyb_now = [new_h1, new_hx, new_h2]
                     m["pq_fav"] = round(hyb_now[fav_i] / max(float(m["toto_q"][fav_i]), 2.0), 2)
@@ -825,7 +826,7 @@ class RenderApp:
                 if m.get("is_sportoto") and m.get("sportoto_no"):
                     sm = st_by_no.get(int(m["sportoto_no"]))
                     if sm:
-                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav"):
+                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "upset_risk"):
                             if k in m:
                                 sm[k] = m[k]
 
@@ -839,7 +840,7 @@ class RenderApp:
                     det["score_stretch"] = dc_out["score_stretch"]
                     det_m = det.get("match")
                     if det_m:
-                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "top_scores_str"):
+                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "upset_risk", "top_scores_str"):
                             if k in m:
                                 det_m[k] = m[k]
 
@@ -1839,6 +1840,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw, gz = APP._detail_pairs.get(mid, APP._default_detail_pair)
             self._send_bytes(raw, gz, "application/json; charset=utf-8")
         elif path == "/api/overview":
+            APP.maybe_trigger_stale_refresh_async()
             with APP._cache_lock:
                 raw, gz = APP._overview_pair
             self._send_bytes(raw, gz, "application/json; charset=utf-8")
