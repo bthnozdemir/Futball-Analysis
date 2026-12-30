@@ -4495,11 +4495,16 @@ function openInfoModal(kind) {
           </div>
         </div>
         <div class="msum-kpis">
-          <div class="msum-kpi ${favIdx === 0 ? 'home' : (favIdx === 2 ? 'away' : '')}"><b>${(predicted_score || '1-1').replace('-', ' – ')}</b><span>Beklenen Skor</span></div>
-          <div class="msum-kpi good"><b>%${Math.round(m.Over25)}</b><span>2,5 Üst</span></div>
-          <div class="msum-kpi warn"><b>%${fmtNum(mc.blowout2_pct || 35, 0)}</b><span>2+ Fark</span></div>
-          <div class="msum-kpi"><b>%${fmtNum(mc.p00_pct || 6, 0)}</b><span>0–0 Riski</span></div>
+          <div class="msum-kpi ${favIdx === 0 ? 'home' : (favIdx === 2 ? 'away' : '')}"><b>${(predicted_score || '1-1').replace('-', ' – ')}</b><span>${L('AI Skor Tahmini', 'AI Score Pick')}</span></div>
+          <div class="msum-kpi good"><b>%${Math.round(m.Over25)}</b><span>${L('2,5 Üst', 'Over 2.5')}</span></div>
+          <div class="msum-kpi warn"><b>%${fmtNum(mc.blowout2_pct || 35, 0)}</b><span>${L('2+ Fark', '2+ Margin')}</span></div>
+          <div class="msum-kpi ${(m.p00_ctx_pct || mc.p00_pct || 6) >= 9.5 ? 'warn' : ''}"><b>%${fmtNum(m.p00_ctx_pct != null ? m.p00_ctx_pct : (mc.p00_pct || 6), 1)}</b><span>${L('0-0 Bağlam Ağı', '0-0 Context Net')}</span></div>
         </div>
+        ${(m.z00_ctx && Array.isArray(m.z00_ctx.tags_tr) && m.z00_ctx.tags_tr.length) ? `
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:2px">
+            <span class="rsec-sub" style="font-weight:700;color:var(--ink)">${L('0-0 Sinyalleri:', '0-0 Signals:')}</span>
+            ${m.z00_ctx.tags_tr.map(t => `<span class="modal-tag">${t}</span>`).join('')}
+          </div>` : ''}
       </div>
 
       ${fs ? `<div class="msum-teams">
