@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 import numpy as np
 
@@ -446,6 +446,7 @@ class RenderApp:
         self._special_access_path = BASE_DIR / "special_access.json"
         self._special_access_lock = threading.Lock()
         self._special_access_emails: set[str] = self._load_special_access_emails()
+        self._special_db_cache: dict[str, tuple[bool, float]] = {}
         self._odds_lock = threading.Lock()
         self._auto_odds_running: bool = False
         self._auto_odds_last_ts: float = 0.0
@@ -2167,7 +2168,7 @@ class RenderApp:
             "under_v6": {k: round(v * 100, 3) if k == "p_15" else round(v * 100, 2) if k.startswith("p_") else round(v, 2) for k, v in pb_v6.items()},
         }
 
-    def _load_special_access_emails(self) -> set[str]:
+    def _env_special_access_emails(self) -> set[str]:
         emails: set[str] = set()
         env_raw = os.environ.get("SPECIAL_ACCESS_EMAILS", "").strip()
         if env_raw:
@@ -2175,6 +2176,10 @@ class RenderApp:
                 e = item.strip().lower()
                 if "@" in e:
                     emails.add(e)
+        return emails
+
+    def _load_special_access_emails(self) -> set[str]:
+        emails: set[str] = self._env_special_access_emails()
         try:
             if self._special_access_path.exists():
                 obj = json.loads(self._special_access_path.read_text(encoding="utf-8"))
@@ -2193,6 +2198,76 @@ class RenderApp:
             self._special_access_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
+
+    def _extract_bearer_token(self, auth_header: str) -> str:
+        if auth_header and auth_header.lower().startswith("bearer "):
+            return auth_header[7:].strip()
+        return ""
+
+    def _sb_rest_request(self, method: str, path_qs: str, tok: str, payload: dict | None = None, extra_headers: dict | None = None) -> tuple[int, object]:
+        sb_url, sb_key = self._resolve_supabase_env()
+        if not (sb_url and sb_key and tok):
+            return 0, None
+        headers = {
+            "apikey": sb_key,
+            "Authorization": f"Bearer {tok}",
+            "Accept": "application/json",
+            "User-Agent": "ICTUSFootball/1.0",
+        }
+        data = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(payload).encode("utf-8")
+        if extra_headers:
+            headers.update(extra_headers)
+        req = urllib.request.Request(f"{sb_url}/rest/v1/{path_qs}", data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                raw = resp.read().decode("utf-8")
+                return int(resp.status), (json.loads(raw) if raw.strip() else None)
+        except urllib.error.HTTPError as e:
+            return int(e.code), None
+        except Exception:
+            return 0, None
+
+    def _sb_fetch_all_special_grants(self, admin_tok: str) -> tuple[set[str] | None, bool]:
+        code, body = self._sb_rest_request("GET", "special_access_grants?select=email", admin_tok)
+        if code == 200 and isinstance(body, list):
+            out = set()
+            for row in body:
+                if isinstance(row, dict):
+                    em = str(row.get("email") or "").strip().lower()
+                    if "@" in em:
+                        out.add(em)
+            return out, True
+        return None, False
+
+    def _sb_check_email_special_grant(self, email: str, user_tok: str) -> tuple[bool | None, bool]:
+        code, body = self._sb_rest_request(
+            "GET",
+            f"special_access_grants?select=email&email=eq.{quote(email, safe='')}",
+            user_tok,
+        )
+        if code == 200 and isinstance(body, list):
+            return (len(body) > 0), True
+        return None, False
+
+    def _sb_upsert_special_grant(self, target_email: str, allowed: bool, admin_tok: str) -> bool:
+        if allowed:
+            code, _ = self._sb_rest_request(
+                "POST",
+                "special_access_grants",
+                admin_tok,
+                payload={"email": target_email},
+                extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+            )
+            return code in (200, 201, 204)
+        code, _ = self._sb_rest_request(
+            "DELETE",
+            f"special_access_grants?email=eq.{quote(target_email, safe='')}",
+            admin_tok,
+        )
+        return code in (200, 204)
 
     def _verify_supabase_jwt(self, auth_header: str) -> tuple[str | None, str, int]:
         """Server-side fail-closed Supabase JWT verification returning verified lowercase user email."""
@@ -2250,14 +2325,33 @@ class RenderApp:
         return {"ok": True, "sportoto": st_obj, "flags": flags}, 200
 
     def check_user_special_access(self, auth_header: str) -> tuple[dict, int]:
-        """Returns whether the authenticated caller is approved for Special Mode (Admin or allowlisted friend)."""
+        """Returns whether the authenticated caller is approved for Special Mode (Admin or persistent Supabase DB grant)."""
         email, err, code = self._verify_supabase_jwt(auth_header)
         if not email:
             return {"allowed": False, "is_admin": False, "email": "", "reason": err}, 200
         is_adm = (email == ADMIN_EMAIL)
+        if is_adm or (email in self._env_special_access_emails()):
+            return {"allowed": True, "is_admin": is_adm, "email": email}, 200
+
+        now = time.time()
         with self._special_access_lock:
-            allowed = is_adm or (email in self._special_access_emails)
-        return {"allowed": allowed, "is_admin": is_adm, "email": email}, 200
+            cached = self._special_db_cache.get(email)
+            if cached is not None and (now - cached[1]) < 20.0:
+                return {"allowed": bool(cached[0]), "is_admin": False, "email": email}, 200
+
+        tok = self._extract_bearer_token(auth_header)
+        db_allowed, db_ok = self._sb_check_email_special_grant(email, tok)
+        with self._special_access_lock:
+            if db_ok and db_allowed is not None:
+                allowed = bool(db_allowed)
+                self._special_db_cache[email] = (allowed, now)
+                if allowed:
+                    self._special_access_emails.add(email)
+                else:
+                    self._special_access_emails.discard(email)
+            else:
+                allowed = (email in self._special_access_emails)
+        return {"allowed": allowed, "is_admin": False, "email": email}, 200
 
     def get_admin_special_access(self, auth_header: str) -> tuple[dict, int]:
         email, err, code = self._verify_supabase_jwt(auth_header)
@@ -2265,9 +2359,16 @@ class RenderApp:
             return {"error": err}, code
         if email != ADMIN_EMAIL:
             return {"error": "forbidden"}, 403
+        tok = self._extract_bearer_token(auth_header)
+        db_emails, db_ok = self._sb_fetch_all_special_grants(tok)
+        env_emails = self._env_special_access_emails()
         with self._special_access_lock:
+            if db_ok and db_emails is not None:
+                self._special_access_emails = set(db_emails) | env_emails
+                self._save_special_access_emails()
+                self._special_db_cache.clear()
             lst = sorted(self._special_access_emails)
-        return {"ok": True, "emails": lst, "env_sync": ",".join(lst)}, 200
+        return {"ok": True, "emails": lst, "persistent_db": bool(db_ok), "env_sync": ",".join(lst)}, 200
 
     def set_admin_special_access(self, target_email: str, allowed: bool, auth_header: str) -> tuple[dict, int]:
         email, err, code = self._verify_supabase_jwt(auth_header)
@@ -2278,14 +2379,24 @@ class RenderApp:
         tgt = str(target_email or "").strip().lower()
         if "@" not in tgt or len(tgt) > 120:
             return {"error": "invalid_email"}, 400
+        tok = self._extract_bearer_token(auth_header)
+        db_saved = self._sb_upsert_special_grant(tgt, bool(allowed), tok)
         with self._special_access_lock:
             if allowed:
                 self._special_access_emails.add(tgt)
             else:
                 self._special_access_emails.discard(tgt)
+            self._special_db_cache.pop(tgt, None)
             self._save_special_access_emails()
             lst = sorted(self._special_access_emails)
-        return {"ok": True, "target_email": tgt, "allowed": bool(allowed), "emails": lst, "env_sync": ",".join(lst)}, 200
+        return {
+            "ok": True,
+            "target_email": tgt,
+            "allowed": bool(allowed),
+            "emails": lst,
+            "persistent_db": bool(db_saved),
+            "env_sync": ",".join(lst),
+        }, 200
 
     def _load_save_lock_state(self) -> dict:
         default_st = {"locked": False, "updated_at": "", "updated_by": "default_open"}

@@ -5351,6 +5351,7 @@ let ADMIN_PROFILES = [];
 let ADMIN_PLANS = [];
 let ADMIN_SPECIAL_EMAILS = new Set();
 let ADMIN_SPECIAL_ENV_SYNC = '';
+let ADMIN_SPECIAL_DB_OK = true;
 let ADMIN_PERM_BUSY_EMAIL = '';
 let HAS_SPECIAL_ACCESS = false;
 let SPECIAL_BUNDLE = null;
@@ -5966,6 +5967,7 @@ async function loadAdminData() {
       if (spRes && spRes.ok && Array.isArray(spRes.emails)) {
         ADMIN_SPECIAL_EMAILS = new Set(spRes.emails.map(e => String(e).toLowerCase()));
         ADMIN_SPECIAL_ENV_SYNC = String(spRes.env_sync || '');
+        ADMIN_SPECIAL_DB_OK = Boolean(spRes.persistent_db);
       }
     } catch (_) {}
   } else {
@@ -5998,13 +6000,42 @@ async function toggleAdminSpecialAccess(targetEmail, nextAllowed) {
     } else {
       ADMIN_SPECIAL_EMAILS = new Set((res.emails || []).map(x => String(x).toLowerCase()));
       ADMIN_SPECIAL_ENV_SYNC = String(res.env_sync || '');
-      showSimpleToast(nextAllowed ? `${eLow} için Özel Mod açıldı ✓` : `${eLow} için Özel Mod kapatıldı`);
+      ADMIN_SPECIAL_DB_OK = Boolean(res.persistent_db);
+      if (ADMIN_SPECIAL_DB_OK) {
+        showSimpleToast(nextAllowed ? `${eLow} için Özel Mod kalıcı olarak açıldı ✓` : `${eLow} için Özel Mod kalıcı olarak kapatıldı`);
+      } else {
+        showSimpleToast(nextAllowed ? `${eLow} için Özel Mod açıldı (kalıcılık için aşağıdaki Supabase SQL'ini 1 kez çalıştır)` : `${eLow} için Özel Mod kapatıldı`);
+      }
     }
   } catch (e) {
     showSimpleToast('Bağlantı hatası');
   } finally {
     ADMIN_PERM_BUSY_EMAIL = '';
     renderAdminView(false);
+  }
+}
+
+function getSpecialAccessDbSql() {
+  return [
+    `CREATE TABLE IF NOT EXISTS public.special_access_grants (`,
+    `  email text PRIMARY KEY,`,
+    `  granted_at timestamptz DEFAULT now()`,
+    `);`,
+    `ALTER TABLE public.special_access_grants ENABLE ROW LEVEL SECURITY;`,
+    `DROP POLICY IF EXISTS "read_own_or_admin_grants" ON public.special_access_grants;`,
+    `CREATE POLICY "read_own_or_admin_grants" ON public.special_access_grants FOR SELECT USING (lower(email) = lower(auth.jwt() ->> 'email') OR lower(auth.jwt() ->> 'email') = '${ADMIN_EMAIL}');`,
+    `DROP POLICY IF EXISTS "admin_manage_grants" ON public.special_access_grants;`,
+    `CREATE POLICY "admin_manage_grants" ON public.special_access_grants FOR ALL USING (lower(auth.jwt() ->> 'email') = '${ADMIN_EMAIL}') WITH CHECK (lower(auth.jwt() ->> 'email') = '${ADMIN_EMAIL}');`,
+    `GRANT SELECT, INSERT, UPDATE, DELETE ON public.special_access_grants TO authenticated;`,
+  ].join('\n');
+}
+
+function copySpecialAccessDbSql() {
+  const txt = getSpecialAccessDbSql();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      showSimpleToast('Kalıcı izin SQL kodu kopyalandı ✓ Supabase SQL Editor içinde 1 kez çalıştır.');
+    }).catch(() => {});
   }
 }
 
@@ -6301,9 +6332,17 @@ function renderAdminView(loading = false) {
       <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
     </div>
 
-    <div class="adm-env-sync">
-      <span><strong>Özel Mod (15'li Planlayıcı) İzinli Arkadaşlar:</strong> ${ADMIN_SPECIAL_EMAILS.size} kişi · Genel ziyaretçilere tamamen gizlidir, yalnızca Admin ve aşağıdan izin verdiğin üyeler görür.</span>
-      ${ADMIN_SPECIAL_ENV_SYNC ? `<button type="button" class="btn btn-secondary btn-sm" onclick="copySpecialAccessEnv()"><span class="ms" style="font-size:15px">content_copy</span> Render Env Kopyala</button>` : ''}
+    <div class="adm-env-sync" style="flex-direction:column;align-items:stretch;gap:8px;${ADMIN_SPECIAL_DB_OK ? 'background:rgba(22,163,74,0.06);border-color:rgba(22,163,74,0.28)' : 'background:rgba(194,65,12,0.06);border-color:rgba(194,65,12,0.28)'}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span>
+          <strong>Özel Mod (15'li Planlayıcı) İzinli Arkadaşlar:</strong> ${ADMIN_SPECIAL_EMAILS.size} kişi ·
+          ${ADMIN_SPECIAL_DB_OK
+            ? '<b style="color:#15803D">● Kalıcı Supabase DB Aktif</b> (deploy veya yeniden başlatmalarda izinler asla sıfırlanmaz)'
+            : '<b style="color:#B45309">● Geçici Bellek Modu</b> (kalıcı olması için aşağıdaki 1 kerelik Supabase SQL kodunu çalıştır)'}
+        </span>
+        ${!ADMIN_SPECIAL_DB_OK ? `<button type="button" class="btn btn-secondary btn-sm" onclick="copySpecialAccessDbSql()"><span class="ms" style="font-size:15px">content_copy</span> Kalıcı DB SQL Kopyala</button>` : ''}
+      </div>
+      ${!ADMIN_SPECIAL_DB_OK ? `<pre style="margin:0;padding:8px 10px;border-radius:6px;background:var(--ink);color:#F8FAFC;font-size:11px;overflow-x:auto;white-space:pre-wrap;word-break:break-all">${escHtml(getSpecialAccessDbSql())}</pre>` : ''}
     </div>
 
     ${oldWeekPlans.length > 0 ? `
