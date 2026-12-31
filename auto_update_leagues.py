@@ -36,10 +36,11 @@ ALL_LEAGUES = [
     ("eng.2", "Championship", "İngiltere"),
     ("por.1", "Liga Portugal", "Portekiz"),
     ("bel.1", "Pro League", "Belçika"),
+    ("ksa.1", "Saudi Pro League", "Suudi Arabistan"),
 ]
 SPORTOTO_LEAGUE_PRIORITY = {
     "tur.1": 0, "eng.1": 1, "esp.1": 2, "ita.1": 3, "ger.1": 4,
-    "fra.1": 5, "ned.1": 6, "por.1": 7, "bel.1": 8, "eng.2": 9,
+    "fra.1": 5, "ned.1": 6, "por.1": 7, "bel.1": 8, "eng.2": 9, "ksa.1": 10,
 }
 
 # Smooth zero-noise historical score prior P_AVG (calibrated on 2024-2025 train matches)

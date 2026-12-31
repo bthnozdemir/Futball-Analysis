@@ -30,7 +30,7 @@ from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, rend
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
 TRT_TZ = timezone(timedelta(hours=3))
-LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ita.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1")
+LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ita.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1", "ksa.1")
 LEAGUE_LABELS = {
     "eng.1": "Premier League",
     "eng.2": "Championship",
@@ -42,6 +42,7 @@ LEAGUE_LABELS = {
     "ned.1": "Eredivisie",
     "por.1": "Liga Portugal",
     "bel.1": "Pro League",
+    "ksa.1": "Saudi Pro League",
 }
 
 # 18 five-minute time-intensity weights (aligned with ICTUS v6.5 Markov engine)
