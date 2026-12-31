@@ -1053,6 +1053,33 @@
   .wk-chip.conf-miss b, .wk-chip.conf-miss span { color: var(--bad); }
   .wk-chip.conf-miss .cdot { background: var(--bad); }
   .wk-chip.conf-skip { opacity: 0.62; }
+  .wk-conf-legend {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 12px 8px; padding: 7px 11px;
+    border-radius: var(--r-cell);
+    background: linear-gradient(180deg, rgba(236, 253, 243, 0.72) 0%, rgba(248, 250, 249, 0.92) 100%);
+    border: 1px solid rgba(21, 128, 61, 0.22);
+    font-size: 11.5px; line-height: 1.4; color: var(--ink-soft);
+  }
+  .wk-leg-chip {
+    display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+    padding: 2px 8px; border-radius: 99px;
+    background: linear-gradient(180deg, #ECFDF3 0%, #DCFCE7 100%);
+    border: 1px solid rgba(21, 128, 61, 0.52);
+    box-shadow: 0 0 8px rgba(22, 163, 74, 0.22);
+    font-size: 11px; font-weight: 700; color: #15803D; white-space: nowrap;
+  }
+  .wk-leg-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #16A34A; box-shadow: 0 0 5px rgba(22, 163, 74, 0.75);
+  }
+  .wk-leg-txt { flex: 1; min-width: 180px; }
+  .wk-leg-txt b { color: #15803D; font-weight: 700; }
+  .split-active .wk-conf-legend { display: none; }
+  @media (max-width: 640px) {
+    .wk-conf-legend { margin: 0 10px 8px; padding: 7px 9px; font-size: 11px; gap: 6px; }
+    .wk-leg-txt { min-width: 0; }
+  }
 
   .mrow-act-pill {
     width: 84px; justify-content: center;
@@ -3291,6 +3318,10 @@
             <span class="ms" style="font-size:14px">close</span>
           </button>
         </div>
+        <div id="wk-conf-legend" class="wk-conf-legend" role="note">
+          <span class="wk-leg-chip"><span class="wk-leg-dot"></span><span id="wk-leg-badge">Yüksek Güven</span></span>
+          <span id="wk-leg-txt" class="wk-leg-txt">Model yalnızca o ligin dinamik güven eşiğini aşan tahminlere <b>yeşil</b> yakar; ana model öngörüsü olarak bu seçimler geçerlidir. Eşik altı seçimler bilgilendirme amaçlıdır (tuttuysa sade ✓ ile gösterilir).</span>
+        </div>
         <div class="wk-col-hd" aria-hidden="true">
           <span class="wk-ch-time">Saat</span>
           <span class="wk-ch-match">Karşılaşma</span>
@@ -4127,6 +4158,14 @@ function applyStaticI18n() {
   if (wkInp) wkInp.placeholder = L('Takım ara (Ev sahibi veya deplasman)...', 'Search team (Home or Away)...');
   setTxt('#wk-st-up-lbl', L('Yaklaşan', 'Upcoming'));
   setTxt('#wk-st-fin-lbl', L('Bitti', 'Finished'));
+  setTxt('#wk-leg-badge', L('Yüksek Güven', 'High Confidence'));
+  const legEl = document.getElementById('wk-leg-txt');
+  if (legEl) {
+    legEl.innerHTML = L(
+      'Model yalnızca o ligin dinamik güven eşiğini aşan tahminlere <b>yeşil</b> yakar; ana model öngörüsü olarak bu seçimler geçerlidir. Eşik altı seçimler bilgilendirme amaçlıdır (tuttuysa sade ✓ ile gösterilir).',
+      'The model highlights picks exceeding each league\'s dynamic confidence threshold in <b>green</b> as primary model selections. Picks below threshold are informational only (marked with a plain ✓ if hit).'
+    );
+  }
   setTxt('#sf-about-lnk', L('Hakkımızda', 'About'));
   setTxt('#sf-priv-lnk', L('Gizlilik & KVKK', 'Privacy & Cookies'));
   setTxt('#sf-terms-lnk', L('Kullanım Koşulları', 'Terms of Use'));
@@ -7569,8 +7608,8 @@ function renderMatchList() {
         const sh = Number((rObj && rObj.score_h) || 0), sa = Number((rObj && rObj.score_a) || 0);
         const tot = sh + sa;
         const actCode = sh > sa ? '1' : (sh === sa ? 'X' : '2');
+        const p1Hit = Boolean(pp && ((pp.kind === 'dc' && pp.code && String(pp.code).includes(actCode)) || (pp.kind === 'ms' && pp.code === actCode)));
         if (p1Conf && pp) {
-          const p1Hit = (pp.kind === 'dc' && pp.code && String(pp.code).includes(actCode)) || (pp.kind === 'ms' && pp.code === actCode);
           p1StateCls = p1Hit ? 'conf-glow' : 'conf-miss';
           p1Mark = p1Hit ? ' ✓' : ' ✗';
           p1Tip = p1Hit
@@ -7578,11 +7617,14 @@ function renderMatchList() {
             : L(`${mLgNm} dinamik eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı · Kaçtı`, `${mLgNm} dynamic threshold (${p1KindLbl} ≥ ${p1Need}%) met · Missed`);
         } else {
           p1StateCls = 'conf-skip';
-          p1Tip = L(`${mLgNm} eşiği (${p1KindLbl} ≥ %${p1Need}) altı · hesaba katılmadı`, `Below ${mLgNm} threshold (${p1KindLbl} ≥ ${p1Need}%) · excluded`);
+          p1Mark = p1Hit ? ' ✓' : '';
+          p1Tip = p1Hit
+            ? L(`${mLgNm} eşiği (${p1KindLbl} ≥ %${p1Need}) altı · Tuttu (güven hesabına katılmadı)`, `Below ${mLgNm} threshold (${p1KindLbl} ≥ ${p1Need}%) · Hit (excluded from high-conf. rate)`)
+            : L(`${mLgNm} eşiği (${p1KindLbl} ≥ %${p1Need}) altı · hesaba katılmadı`, `Below ${mLgNm} threshold (${p1KindLbl} ≥ ${p1Need}%) · excluded`);
         }
+        const sc = spCodeLow;
+        const ouHit = Boolean(sp && (sc === 'o15' ? tot >= 2 : (sc === 'u15' ? tot <= 1 : (sc === 'o25' ? tot >= 3 : (sc === 'u25' ? tot <= 2 : (sc === 'o35' ? tot >= 4 : (sc === 'u35' ? tot <= 3 : false)))))));
         if (ouConf && sp) {
-          const sc = spCodeLow;
-          const ouHit = sc === 'o15' ? tot >= 2 : (sc === 'u15' ? tot <= 1 : (sc === 'o25' ? tot >= 3 : (sc === 'u25' ? tot <= 2 : (sc === 'o35' ? tot >= 4 : (sc === 'u35' ? tot <= 3 : false)))));
           ouStateCls = ouHit ? 'conf-glow' : 'conf-miss';
           ouMark = ouHit ? ' ✓' : ' ✗';
           ouTip = ouHit
@@ -7590,7 +7632,10 @@ function renderMatchList() {
             : L(`${mLgNm} dinamik eşiği (${ouKindLbl} ≥ %${ouNeed}) aşıldı · Kaçtı`, `${mLgNm} dynamic threshold (${ouKindLbl} ≥ ${ouNeed}%) met · Missed`);
         } else {
           ouStateCls = 'conf-skip';
-          ouTip = L(`${mLgNm} eşiği (${ouKindLbl} ≥ %${ouNeed}) altı · hesaba katılmadı`, `Below ${mLgNm} threshold (${ouKindLbl} ≥ ${ouNeed}%) · excluded`);
+          ouMark = ouHit ? ' ✓' : '';
+          ouTip = ouHit
+            ? L(`${mLgNm} eşiği (${ouKindLbl} ≥ %${ouNeed}) altı · Tuttu (güven hesabına katılmadı)`, `Below ${mLgNm} threshold (${ouKindLbl} ≥ ${ouNeed}%) · Hit (excluded from high-conf. rate)`)
+            : L(`${mLgNm} eşiği (${ouKindLbl} ≥ %${ouNeed}) altı · hesaba katılmadı`, `Below ${mLgNm} threshold (${ouKindLbl} ≥ ${ouNeed}%) · excluded`);
         }
       } else {
         if (p1Conf) {
