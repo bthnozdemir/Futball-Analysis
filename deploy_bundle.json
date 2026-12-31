@@ -261204,13 +261204,100 @@
         }
       ]
     },
-    "live_changes": [
-      "11 lig aktif: Suudi Arabistan (Saudi Pro League) veri akışı, 2D taktik simülasyon ve canlı skor motoruna eklendi (10 yaklaşan maç).",
-      "updated_trt",
-      "headline",
-      "items",
-      "revisions"
-    ],
+    "live_changes": {
+      "updated_trt": "31 Aralık 2026 · 22:55",
+      "headline": "ICTUS 11 Lig Güncellemesi: Saudi Pro League (KSA), Dinamik Lig Güven Eşikleri ve Arayüz İyileştirmeleri",
+      "items": [
+        {
+          "type": "steam",
+          "match_id": "ksa1_401900840",
+          "title": "11 Lig Aktif: Saudi Pro League (KSA) Eklendi",
+          "badge": "Yeni · 11 Lig",
+          "desc": "Suudi Arabistan Pro Ligi gerçek 11'ler, 2D taktik simülasyon ve canlı skor akışıyla 11. lig olarak eklendi (Al Nassr - Al Hilal dahil 13 maç)."
+        },
+        {
+          "type": "steam",
+          "match_id": "",
+          "title": "Lig Bazlı Dinamik Güven Eşikleri (5.069 Maç Backtest)",
+          "badge": "Dinamik Eşik",
+          "desc": "11 ligin 2 sezonluk walk-forward backtestiyle her lig için ayrı MS, ÇŞ ve Alt/Üst güven eşiği tanımlandı; eşiği aşan öngörüler yeşil vurgulanıyor."
+        },
+        {
+          "type": "steam",
+          "match_id": "",
+          "title": "Haftanın Maçları: Yüksek Güven Notu & Mobil Uyum",
+          "badge": "Arayüz",
+          "desc": "Üst bilgilendirme notu, eşik altı tutmuş tahminler için sade ✓ göstergesi ve mobil alt şerit hizalamaları tamamlandı."
+        }
+      ],
+      "revisions": [
+        {
+          "id": "u4b_dec31_ksa_dyn",
+          "tab_label": "31 Ara 22:55",
+          "updated_trt": "31 Aralık 2026 · 22:55",
+          "headline": "ICTUS 11 Lig Güncellemesi: Saudi Pro League (KSA), Dinamik Lig Güven Eşikleri ve Arayüz İyileştirmeleri",
+          "items": [
+            {
+              "type": "steam",
+              "match_id": "ksa1_401900840",
+              "title": "11 Lig Aktif: Saudi Pro League (KSA) Eklendi",
+              "badge": "Yeni · 11 Lig",
+              "desc": "Suudi Arabistan Pro Ligi gerçek 11'ler, 2D taktik simülasyon ve canlı skor akışıyla 11. lig olarak eklendi (Al Nassr - Al Hilal dahil 13 maç)."
+            },
+            {
+              "type": "steam",
+              "match_id": "",
+              "title": "Lig Bazlı Dinamik Güven Eşikleri (5.069 Maç Backtest)",
+              "badge": "Dinamik Eşik",
+              "desc": "11 ligin 2 sezonluk walk-forward backtestiyle her lig için ayrı MS, ÇŞ ve Alt/Üst güven eşiği tanımlandı; eşiği aşan öngörüler yeşil vurgulanıyor."
+            },
+            {
+              "type": "steam",
+              "match_id": "",
+              "title": "Haftanın Maçları: Yüksek Güven Notu & Mobil Uyum",
+              "badge": "Arayüz",
+              "desc": "Üst bilgilendirme notu, eşik altı tutmuş tahminler için sade ✓ göstergesi ve mobil alt şerit hizalamaları tamamlandı."
+            }
+          ]
+        },
+        {
+          "id": "u4b_dec31",
+          "tab_label": "31 Ara 02:15",
+          "updated_trt": "31 Aralık 2026 · 02:15",
+          "headline": "ICTUS U4b Platform Güncellemesi: 10 Lig (Serie A dahil), Yaklaşan/Bitti Sekmeleri ve Tutarlı AI Katmanı",
+          "items": [
+            {
+              "type": "steam",
+              "match_id": "",
+              "title": "10 Avrupa Ligi Aktif (Serie A Eklendi)",
+              "badge": "Yeni · 10 Lig",
+              "desc": "Süper Lig, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Liga Portugal ve Pro League haftalık analizleri yayında."
+            },
+            {
+              "type": "steam",
+              "match_id": "",
+              "title": "Haftanın Maçları: Yaklaşan & Bitti Sekmeleri",
+              "badge": "Yeni Arayüz",
+              "desc": "Karşılaşmalar artık Sofascore düzeninde Yaklaşan (varsayılan) ve Bitti sekmeleriyle hızlıca filtrelenebiliyor."
+            },
+            {
+              "type": "steam",
+              "match_id": "",
+              "title": "Tutarlı AI Skor ve Alt/Üst Katmanı",
+              "badge": "U4b Güncelleme",
+              "desc": "AI Skor Tahmini, Ana Tahmin ve Alt / Üst etiketleri birbiriyle çelişmeyecek şekilde senkronize edildi."
+            },
+            {
+              "type": "steam",
+              "match_id": "",
+              "title": "Canlı Maç Nabzı ve 2D Stadyum Optimizasyonu",
+              "badge": "Canlı · 15 sn",
+              "desc": "Skor ve önemli an senkronizasyonu hızlandırıldı; maç yoksa canlı akış otomatik bekleme moduna geçiyor."
+            }
+          ]
+        }
+      ]
+    },
     "phase7_4league": {
       "run_at_utc": "2026-12-27T21:20:16.520060+00:00",
       "dataset_summary": {

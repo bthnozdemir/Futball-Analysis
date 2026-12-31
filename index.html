@@ -4848,19 +4848,24 @@ function renderChangesRevision(idx) {
   document.querySelectorAll('#chg-tabs .chg-tab').forEach((b, i) => b.classList.toggle('active', i === ACTIVE_CHANGE_REV));
   const hdEl = document.getElementById('chg-hd');
   if (hdEl) {
-    hdEl.innerHTML = `<span>${rev.headline || 'Model ve kadro özeti'}</span><span class="rsec-sub">${rev.items.length} kayıt · maça tıkla</span>`;
+    const hasLink = (rev.items || []).some(it => it && it.match_id);
+    hdEl.innerHTML = `<span>${rev.headline || 'Model ve kadro özeti'}</span><span class="rsec-sub">${(rev.items || []).length} kayıt${hasLink ? ' · maça tıkla' : ''}</span>`;
   }
   const clsOf = t => t === 'steam' ? 'good' : (t === 'drift' ? 'warn' : (t === 'injury' ? 'bad' : ''));
   const listEl = document.getElementById('chg-list');
   if (listEl) {
-    listEl.innerHTML = rev.items.map(it => `
-      <div class="chg-row ${clsOf(it.type)}" onclick="closeInfoModal();switchView('cockpit',{push:false});selectMatch('${it.match_id}',true,true)">
+    listEl.innerHTML = (rev.items || []).map(it => {
+      const hasMid = Boolean(it && it.match_id);
+      const clickAttr = hasMid ? ` onclick="closeInfoModal();switchView('cockpit',{push:false});selectMatch('${it.match_id}',true,true)"` : ` style="cursor:default"`;
+      return `
+      <div class="chg-row ${clsOf(it.type)}"${clickAttr}>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <strong>${it.title}</strong>
-          <span class="modal-tag ${clsOf(it.type)}">${it.badge.replace(/\./g, ',')}</span>
+          <span class="modal-tag ${clsOf(it.type)}">${String(it.badge || '').replace(/\./g, ',')}</span>
         </div>
-        <div class="rsec-sub">${it.desc.replace(/(\d)\.(\d)/g, '$1,$2')}</div>
-      </div>`).join('');
+        <div class="rsec-sub">${String(it.desc || '').replace(/(\d)\.(\d)/g, '$1,$2')}</div>
+      </div>`;
+    }).join('');
   }
 }
 
