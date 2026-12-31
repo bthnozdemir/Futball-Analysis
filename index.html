@@ -3503,7 +3503,7 @@
       <div class="wiz-head">
         <span class="wiz-badge"><span class="ms" style="font-size:14px">tune</span><span id="wiz-badge-txt">Adım Adım Kolon Planlayıcı</span></span>
         <h2 id="wiz-title" class="wiz-title">Planını 3 Basit Seçimle Hazırla</h2>
-        <p id="wiz-sub" class="wiz-sub">Tercihlerini seç, ICTUS 15 maçlık listeyi en yüksek 12+ kapsaması için 5 tekrarsız bloğa dağıtsın.</p>
+        <p id="wiz-sub" class="wiz-sub">Tercihlerini seç, ICTUS 15 maçlık listeyi en yüksek 14+ ve 15/15 verimi için 5 tekrarsız bloğa dağıtsın.</p>
       </div>
 
       <div class="wiz-block">
@@ -3531,7 +3531,7 @@
         <div class="wiz-opt-grid">
           <button type="button" id="wiz-cap-fp" class="wiz-opt active" onclick="setWizardCap('fp')">
             <div class="wiz-opt-top"><b id="wiz-cap-fp-t">En Verimli Noktayı Hesapla</b><span class="wiz-opt-rec" id="wiz-rec-1">Önerilen</span></div>
-            <p id="wiz-cap-fp-d">Tavan altında kolon başına en yüksek 12+ verimini veren optimum sayıyı otomatik seçer.</p>
+            <p id="wiz-cap-fp-d">Tavan altında kolon başına en yüksek 14+ / 15 verimini veren optimum sayıyı otomatik seçer.</p>
           </button>
           <button type="button" id="wiz-cap-exact" class="wiz-opt" onclick="setWizardCap('exact')">
             <div class="wiz-opt-top"><b id="wiz-cap-ex-t">Tam Kapasite Kullan</b></div>
@@ -3545,7 +3545,7 @@
         <div class="wiz-opt-grid">
           <button type="button" id="wiz-risk-bal" class="wiz-opt active" onclick="setWizardRisk('balanced')">
             <div class="wiz-opt-top"><b id="wiz-risk-bal-t">Dengeli</b><span class="wiz-opt-rec" id="wiz-rec-2">Önerilen</span></div>
-            <p id="wiz-risk-bal-d">En yüksek 12+ ve 13+ tutturma ihtimalini hedefleyen dengeli dağılım kurar.</p>
+            <p id="wiz-risk-bal-d">14+ ve 15/15 ödül verimini maksimize ederken 12+/13+ korumasını dengeler.</p>
           </button>
           <button type="button" id="wiz-risk-ev" class="wiz-opt" onclick="setWizardRisk('contrarian')">
             <div class="wiz-opt-top"><b id="wiz-risk-ev-t">Sürprizlere Açık</b></div>
@@ -4119,19 +4119,19 @@ function applyStaticI18n() {
   setTxt('#btn-tour-lbl', L('Rehber', 'Guide'));
   setTxt('#wiz-badge-txt', L('Adım Adım Kolon Planlayıcı', 'Guided Column Planner'));
   setTxt('#wiz-title', L('Planını 3 Basit Seçimle Hazırla', 'Set Up Your Plan in 3 Steps'));
-  setTxt('#wiz-sub', L('Tercihlerini seç, ICTUS 15 maçlık listeyi en yüksek 12+ kapsaması için 5 tekrarsız bloğa dağıtsın.', 'Pick your settings and ICTUS distributes the 15 matches across 5 unique blocks for top 12+ coverage.'));
+  setTxt('#wiz-sub', L('Tercihlerini seç, ICTUS 15 maçlık listeyi en yüksek 14+ ve 15/15 verimi için 5 tekrarsız bloğa dağıtsın.', 'Pick your settings and ICTUS distributes the 15 matches across 5 unique blocks for peak 14+ and 15/15 yield.'));
   setTxt('#wiz-q1', L('Maksimum kaç kolon planlamak istersiniz?', 'Maximum columns you want to plan?'));
   setTxt('#wiz-unit-lbl', L('Kolon', 'Cols'));
   setTxt('#wiz-q2', L('Kolon kapasitesi nasıl kullanılsın?', 'How should column capacity be used?'));
   setTxt('#wiz-cap-fp-t', L('En Verimli Noktayı Hesapla', 'Calculate Best Efficiency'));
   setTxt('#wiz-rec-1', L('Önerilen', 'Recommended'));
-  setTxt('#wiz-cap-fp-d', L('Tavan altında kolon başına en yüksek 12+ verimini veren optimum sayıyı otomatik seçer.', 'Automatically picks the highest 12+ efficiency point at or under your column cap.'));
+  setTxt('#wiz-cap-fp-d', L('Tavan altında kolon başına en yüksek 14+ / 15 verimini veren optimum sayıyı otomatik seçer.', 'Automatically picks the highest 14+ / 15 efficiency point at or under your column cap.'));
   setTxt('#wiz-cap-ex-t', L('Tam Kapasite Kullan', 'Use Full Capacity'));
   setTxt('#wiz-cap-ex-d', L('Belirlediğin kolon sayısının tamamını A-E blokları arasında en yüksek kapsama için dağıtır.', 'Uses your full column count across Blocks A-E for maximum coverage.'));
   setTxt('#wiz-q3', L('Dağılım stratejiniz hangisi olsun?', 'Choose your distribution strategy'));
   setTxt('#wiz-risk-bal-t', L('Dengeli', 'Balanced'));
   setTxt('#wiz-rec-2', L('Önerilen', 'Recommended'));
-  setTxt('#wiz-risk-bal-d', L('En yüksek 12+ ve 13+ tutturma ihtimalini hedefleyen dengeli dağılım kurar.', 'Focuses on maximizing 12+ and 13+ hit probabilities.'));
+  setTxt('#wiz-risk-bal-d', L('14+ ve 15/15 ödül verimini maksimize ederken 12+/13+ korumasını dengeler.', 'Maximizes 14+ and 15/15 payout yield while protecting 12+/13+ survival.'));
   setTxt('#wiz-risk-ev-t', L('Sürprizlere Açık', 'Open to Upsets'));
   setTxt('#wiz-risk-ev-d', L('Toplumun aşırı yığıldığı favorilerde ayrışarak sürpriz senaryoları daha fazla kapsar.', 'Differentiates from overcrowded public favorites to capture upset scenarios.'));
   setTxt('#wiz-go-txt', L('Planlayıcıyı Hazırla', 'Build Planner'));
@@ -8863,10 +8863,35 @@ function validTicketSizes(maxCols, ignoreLocks = false) {
   return res.sort((x, y) => (y.cols - x.cols) || (x.n3 - y.n3));
 }
 
+let OR_SPEC_CACHE = new Map();
+
+/* Phase 26 Champion V2: Dynamically chooses the exact (cols, n2, n3) <= cap maximizing exact P(15/15)
+   for the current week's match probabilities! Naturally doubles-heavy at low budgets and optimal mix at high budgets. */
+function pickBestSpecForCap(cap, ranked, ignoreLocks = true) {
+  const safeCap = Math.max(1, Math.floor(cap));
+  const lSig = ignoreLocks ? 'free' : USER_LOCKS.join(',');
+  const cKey = `${safeCap}|${lSig}`;
+  if (OR_SPEC_CACHE.has(cKey)) return OR_SPEC_CACHE.get(cKey);
+  const all = validTicketSizes(safeCap, ignoreLocks);
+  if (!all.length) return { cols: 1, n2: 0, n3: 0 };
+  const floor = Math.max(1, Math.floor(safeCap * 0.72));
+  let cands = all.filter(s => s.cols >= floor);
+  if (!cands.length) cands = all.slice(0, 6);
+  let best = cands[0], bestP15 = -1;
+  for (const sp of cands) {
+    const tk = optimizeSingleAnchor(sp, ranked, null, !ignoreLocks);
+    let p15 = 1.0;
+    for (let j = 0; j < 15; j++) p15 *= maskProb(TOTO_ROWS[j].hyb, tk[j]);
+    if (p15 > bestP15) { bestP15 = p15; best = sp; }
+  }
+  OR_SPEC_CACHE.set(cKey, best);
+  return best;
+}
+
 /* Partition helper for up to maxBlocks FREE (unlocked) complementary blocks summing near remCols */
 function buildFreeBlockPartitions(remCols, maxBlocks = 4) {
   if (remCols < 1 || maxBlocks < 1) return [[]];
-  const freeSizes = validTicketSizes(remCols, true);
+  const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
   const out = [];
   const seen = new Set();
   const pushPart = (arr) => {
@@ -8878,16 +8903,16 @@ function buildFreeBlockPartitions(remCols, maxBlocks = 4) {
     if (!seen.has(key)) { seen.add(key); out.push({ part: sorted, used }); }
   };
 
-  for (const f1 of [0.46, 0.36, 0.56, 0.30]) {
-    const a1 = freeSizes.find(s => s.cols <= Math.max(1, Math.floor(remCols * f1))) || freeSizes[0];
+  for (const f1 of [0.48, 0.36, 0.60]) {
+    const a1 = pickBestSpecForCap(Math.max(1, Math.floor(remCols * f1)), ranked, true);
     if (!a1) continue;
     const arr = [a1];
     let r = remCols - a1.cols;
-    for (const frac of [0.48, 0.58, 1.0]) {
+    for (const frac of [0.46, 0.56, 1.0]) {
       if (r < 1 || arr.length >= maxBlocks) break;
       const cap = Math.min(arr[arr.length - 1].cols, Math.max(1, Math.floor(r * frac)));
-      const nxt = freeSizes.find(s => s.cols <= cap) || freeSizes.find(s => s.cols <= r);
-      if (!nxt) break;
+      const nxt = pickBestSpecForCap(cap, ranked, true);
+      if (!nxt || nxt.cols > r) break;
       arr.push(nxt);
       r -= nxt.cols;
     }
@@ -8896,8 +8921,8 @@ function buildFreeBlockPartitions(remCols, maxBlocks = 4) {
   // Also greedy max-fill up to maxBlocks
   const gArr = []; let gr = remCols;
   for (let k = 0; k < maxBlocks && gr >= 1; k++) {
-    const nxt = freeSizes.find(s => s.cols <= gr);
-    if (!nxt) break;
+    const nxt = pickBestSpecForCap(gr, ranked, true);
+    if (!nxt || nxt.cols > gr) break;
     gArr.push(nxt); gr -= nxt.cols;
   }
   pushPart(gArr);
@@ -9023,55 +9048,25 @@ function chooseORPartitions(budgetCols) {
     return cands.sort((a, b) => (b.entries.length - a.entries.length) || (b.used - a.used)).slice(0, 6);
   }
 
-  // UNLOCKED MODE: Proven 5-Block Orthogonal Max-Coverage Partitions
-  const sizes = validTicketSizes(effBudget, true);
+  // UNLOCKED MODE: Phase 26 Champion V2 Adaptive 5-Block Partitions (dynamic exact-P15 n2/n3 per block!)
+  const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
   const addPart = (part) => {
     const used = part.reduce((a, b) => a + b.cols, 0);
-    if (used >= effBudget * 0.90 && used <= effBudget && part.length <= 5) {
+    if (used >= effBudget * 0.85 && used <= effBudget && part.length <= 5) {
       const sorted = part.slice().sort((a, b) => b.cols - a.cols);
       cands.push({ entries: sorted.map((spec, idx) => ({ slot: idx, spec, locked: false })), used });
     }
   };
-  if (budgetCols === 24) {
-    addPart([{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1},{cols:2,n2:1,n3:0}]);
-    addPart([{cols:12,n2:2,n3:1},{cols:4,n2:2,n3:0},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1},{cols:1,n2:0,n3:0}]);
-  } else if (budgetCols === 48) {
-    addPart([{cols:27,n2:0,n3:3},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0},{cols:3,n2:0,n3:1}]);
-    addPart([{cols:24,n2:3,n3:1},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1},{cols:6,n2:1,n3:1},{cols:3,n2:0,n3:1}]);
-    addPart([{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:8,n2:3,n3:0},{cols:6,n2:1,n3:1},{cols:4,n2:2,n3:0}]);
-  } else if (budgetCols === 72) {
-    addPart([{cols:36,n2:2,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2},{cols:9,n2:0,n3:2}]);
-    addPart([{cols:36,n2:2,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:8,n2:3,n3:0},{cols:3,n2:0,n3:1}]);
-    addPart([{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:9,n2:0,n3:2},{cols:6,n2:1,n3:1}]);
-  } else if (budgetCols === 100) {
-    addPart([{cols:54,n2:1,n3:3},{cols:18,n2:1,n3:2},{cols:16,n2:4,n3:0},{cols:9,n2:0,n3:2},{cols:3,n2:0,n3:1}]);
-    addPart([{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:6,n2:1,n3:1}]);
-    addPart([{cols:27,n2:0,n3:3},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:16,n2:4,n3:0},{cols:12,n2:2,n3:1}]);
-  } else if (budgetCols === 150) {
-    addPart([{cols:81,n2:0,n3:4},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1},{cols:12,n2:2,n3:1}]);
-    addPart([{cols:72,n2:3,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1},{cols:18,n2:1,n3:2},{cols:9,n2:0,n3:2}]);
-    addPart([{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:18,n2:1,n3:2},{cols:12,n2:2,n3:1}]);
-  } else if (budgetCols === 250) {
-    addPart([{cols:144,n2:4,n3:2},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1},{cols:18,n2:1,n3:2}]);
-    addPart([{cols:108,n2:2,n3:3},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:27,n2:0,n3:3},{cols:24,n2:3,n3:1}]);
-    addPart([{cols:81,n2:0,n3:4},{cols:54,n2:1,n3:3},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:24,n2:3,n3:1}]);
-  } else if (budgetCols === 500) {
-    addPart([{cols:243,n2:0,n3:5},{cols:128,n2:7,n3:0},{cols:54,n2:1,n3:3},{cols:36,n2:2,n3:2},{cols:36,n2:2,n3:2}]);
-    addPart([{cols:216,n2:3,n3:3},{cols:108,n2:2,n3:3},{cols:72,n2:3,n3:2},{cols:54,n2:1,n3:3},{cols:48,n2:4,n3:1}]);
-    addPart([{cols:162,n2:1,n3:4},{cols:108,n2:2,n3:3},{cols:96,n2:5,n3:1},{cols:72,n2:3,n3:2},{cols:54,n2:1,n3:3}]);
-  }
-
-  // General 5-block balanced covering generator (unlocked)
-  for (const f1 of [0.54, 0.44, 0.34, 0.72]) {
-    const a1 = sizes.find(s => s.cols <= Math.max(1, Math.floor(effBudget * f1)));
+  for (const f1 of [0.56, 0.44, 0.68]) {
+    const a1 = pickBestSpecForCap(Math.max(1, Math.floor(effBudget * f1)), ranked, true);
     if (!a1) continue;
     const arr = [a1];
     let r = effBudget - a1.cols;
-    for (const frac of [0.42, 0.48, 0.62, 1.0]) {
+    for (const frac of [0.44, 0.50, 0.64, 1.0]) {
       if (r < 1 || arr.length >= 5) break;
       const cap = Math.min(arr[arr.length - 1].cols, Math.max(1, Math.floor(r * frac)));
-      const nxt = sizes.find(s => s.cols <= cap) || sizes.find(s => s.cols <= r);
-      if (!nxt) break;
+      const nxt = pickBestSpecForCap(cap, ranked, true);
+      if (!nxt || nxt.cols > r) break;
       arr.push(nxt);
       r -= nxt.cols;
     }
@@ -9080,8 +9075,8 @@ function chooseORPartitions(budgetCols) {
   if (!cands.length) {
     const out = []; let r = effBudget;
     for (let k = 0; k < 5 && r >= 1; k++) {
-      const s = sizes.find(x => x.cols <= r);
-      if (!s) break;
+      const s = pickBestSpecForCap(r, ranked, true);
+      if (!s || s.cols > r) break;
       out.push(s); r -= s.cols;
     }
     if (!out.length) out.push({ cols: 1, n2: 0, n3: 0 });
@@ -9093,10 +9088,11 @@ function chooseORPartitions(budgetCols) {
     const key = c.entries.map(e => `${e.slot}:${e.spec.cols}:${e.spec.n2}:${e.spec.n3}`).join(',');
     if (!seen.has(key)) { seen.add(key); uniq.push(c); }
   }
-  return uniq.sort((a, b) => (b.entries.length - a.entries.length) || (b.used - a.used)).slice(0, 4);
+  return uniq.sort((a, b) => (b.entries.length - a.entries.length) || (b.used - a.used)).slice(0, 3);
 }
 
 function buildORSimulations() {
+  OR_SPEC_CACHE.clear();
   const rnd = seededRand(20261228);
   const drawMat = (key) => {
     const out = new Uint8Array(15 * OR_NSIM);
@@ -9270,14 +9266,14 @@ function optimizeSingleAnchor(spec, ranked, customProbs = null, honorLocks = tru
 }
 
 function getModeWeights(mode) {
-  // 2 crystal-clear modes:
-  // - balanced: 5-column Max-Coverage 12+/13+ survival + 14+/15 tail optimum
-  // - contrarian: Low-public-ownership value & payout multiplier hunter
-  if (mode === 'contrarian') return { w12: 1.2, w13: 1.5, w14: 4.0, w15: 35.0, wEV: 1.35 };
-  return { w12: 3.2, w13: 1.8, w14: 4.5, w15: 45.0, wEV: 0.05 };
+  // Phase 26 Champion V2: Exact incremental Payout-EV weights (12:1x, 13:6x, 14:45x, 15:400x)
+  // - balanced: Peak 14+ & 15/15 payout yield while maintaining strong 12+/13+ protection
+  // - contrarian: Low-public-ownership value & 14+/15 payout multiplier hunter
+  if (mode === 'contrarian') return { w12: 0.6, w13: 3.5, w14: 36.0, w15: 360.0, wEV: 1.45 };
+  return { w12: 1.0, w13: 5.0, w14: 39.0, w15: 355.0, wEV: 0.05 };
 }
 
-function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, mode, ticketIdx, honorLocks = false) {
+function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, mode, ticketIdx, honorLocks = false, usedBranchJs = []) {
   const { w12, w13, w14, w15, wEV } = getModeWeights(mode);
   const invN = 1.0 / OR_NSIM;
 
@@ -9292,44 +9288,55 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
     return wEV * b * 0.05;
   };
 
-  // Target UNCOVERED 9..11 near-miss failure clusters (honoring locks ONLY if this block has lock enabled!)
+  // Phase 26 Champion V2: Target UNCOVERED HIGH-TAIL near-misses (14 -> 15 and 13 -> 14/15; NEVER ignore h >= 12!)
   const cands = [];
-  for (const [w11, w10, w9] of [[9.0, 4.5, 1.5], [12.0, 3.0, 0.5]]) {
-    const empP = Array.from({ length: 15 }, () => [1e-4, 1e-4, 1e-4]);
-    for (let i = 0; i < OR_NSIM; i++) {
-      const h = baseMaxH[i];
-      if (h >= 12) continue;
-      const w = h === 11 ? w11 : (h === 10 ? w10 : (h === 9 ? w9 : 0.15));
-      for (let j = 0; j < 15; j++) {
-        const bit = OR_SIM_HYB[j * OR_NSIM + i];
-        empP[j][bit === 1 ? 0 : (bit === 2 ? 1 : 2)] += w;
-      }
+  const empP = Array.from({ length: 15 }, () => [1e-4, 1e-4, 1e-4]);
+  for (let i = 0; i < OR_NSIM; i++) {
+    const h = baseMaxH[i];
+    if (h >= 15) continue;
+    const w = h === 14 ? 40.0 : (h === 13 ? 16.0 : (h === 12 ? 3.5 : 0.15));
+    for (let j = 0; j < 15; j++) {
+      const bit = OR_SIM_HYB[j * OR_NSIM + i];
+      empP[j][bit === 1 ? 0 : (bit === 2 ? 1 : 2)] += w;
     }
-    const empR = empP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
-    cands.push(optimizeSingleAnchor(spec, empR, empP, honorLocks));
   }
+  const empR = empP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
+  cands.push({ picks: optimizeSingleAnchor(spec, empR, empP, honorLocks), branchJ: null });
 
-  // Orthogonal shock-hedge branch: flip a fragile single in anchor (skipping locked matches if honorLocks=true)
+  // Pairwise-Disjoint Decision-Tree Branches (14/15 -> 15/15 direct completion with ZERO overlap across Blocks A..E!)
+  // Rank matches by true conditional likelihood ratio (p_uncovered / p_covered) * drift-fragility factor
   const anchor = existingTickets[0];
-  const singleJs = [];
-  for (let j = 0; j < 15; j++) if ((!honorLocks || USER_LOCKS[j] === 0) && popcnt3(anchor[j]) === 1) singleJs.push(j);
-  singleJs.sort((a, b) => {
-    // Phase 21 Fix 4: Fragility-Weighted Shock Hedge strictly in Blocks B..E (Block A stays 100% untouched!)
-    const dpA = Number(TOTO_ROWS[a].dp_total || 0), dpB = Number(TOTO_ROWS[b].dp_total || 0);
-    const fragA = 1.4 * Math.max(0, -dpA) + 0.5 * Math.max(0, Math.abs(dpA) - 4.0);
-    const fragB = 1.4 * Math.max(0, -dpB) + 0.5 * Math.max(0, Math.abs(dpB) - 4.0);
-    const missA = (100 - maskProb(TOTO_ROWS[a].hyb, anchor[a]) * 100) + fragA;
-    const missB = (100 - maskProb(TOTO_ROWS[b].hyb, anchor[b]) * 100) + fragB;
-    return missB - missA;
-  });
-  for (let ci = 0; ci < Math.min(2, singleJs.length); ci++) {
-    const fj = singleJs[(ci + ticketIdx - 1) % singleJs.length];
-    const altO = ranked[fj].find(o => !(anchor[fj] & (1 << o))) ?? ranked[fj][1];
-    const modP = TOTO_ROWS.map((r, j) => j === fj ? [0.001, 0.001, 0.001].map((_, o) => o === altO ? 99.9 : 0.05) : r.hyb);
+  const vuln = [];
+  for (let j = 0; j < 15; j++) {
+    if (popcnt3(anchor[j]) >= 3) continue;
+    if (honorLocks && USER_LOCKS[j] !== 0) continue;
+    if (usedBranchJs.includes(j)) continue;
+    const pcov = maskProb(TOTO_ROWS[j].hyb, anchor[j]);
+    const altO = ranked[j].find(o => !(anchor[j] & (1 << o)));
+    if (altO === undefined) continue;
+    const pAlt = maskProb(TOTO_ROWS[j].hyb, 1 << altO);
+    const dp = Number(TOTO_ROWS[j].dp_total || 0);
+    const fragMult = 1.0 + 0.03 * Math.max(0, -dp);
+    vuln.push({ score: (pAlt / pcov) * fragMult, j, altO });
+  }
+  vuln.sort((a, b) => b.score - a.score);
+  for (let ci = 0; ci < Math.min(4, vuln.length); ci++) {
+    const { j: fj, altO } = vuln[ci];
+    const modP = TOTO_ROWS.map((r, j) => {
+      if (j === fj) return [1e-4, 1e-4, 1e-4].map((_, o) => o === altO ? 99.98 : 0.01);
+      // Keep previously branched matches inside Block A's mask -> strictly disjoint from prior blocks too!
+      if (usedBranchJs.includes(j) && (!honorLocks || USER_LOCKS[j] === 0)) {
+        const am = anchor[j];
+        const cp = [0, 1, 2].map(o => (am & (1 << o)) ? r.hyb[o] : 0.001);
+        const s = cp[0] + cp[1] + cp[2];
+        return [cp[0] / s * 100, cp[1] / s * 100, cp[2] / s * 100];
+      }
+      return r.hyb;
+    });
     const modR = modP.map(p => [0, 1, 2].sort((a, b) => p[b] - p[a]));
     const t = optimizeSingleAnchor(spec, modR, modP, honorLocks);
     if (!honorLocks || USER_LOCKS[fj] === 0) t[fj] = (1 << altO);
-    cands.push(t);
+    cands.push({ picks: t, branchJ: fj });
   }
 
   const scoreCand = (picks) => {
@@ -9343,8 +9350,8 @@ function optimizeNextTicket(spec, baseMaxM, baseMaxH, existingTickets, ranked, m
     return (w12 * c12 + w13 * c13 + w14 * c14) * invN + w15 * p15 + evBonusOf(picks);
   };
 
-  let best = cands[0], bestSc = -1;
-  for (const c of cands) { const sc = scoreCand(c); if (sc > bestSc) { bestSc = sc; best = c; } }
+  let best = cands[0], bestSc = -1e9;
+  for (const c of cands) { const sc = scoreCand(c.picks); if (sc > bestSc) { bestSc = sc; best = c; } }
   return best;
 }
 
@@ -9531,11 +9538,17 @@ function solveORPortfolio(budgetTL, mode, fastScan = false) {
       const tickets = [];
       const locksArr = entries.map(e => e.locked);
       let maxM = new Uint8Array(OR_NSIM), maxH = new Uint8Array(OR_NSIM);
+      const usedBranchJs = [];
       for (let idx = 0; idx < entries.length; idx++) {
         const ent = entries[idx];
-        const pk = idx === 0
-          ? optimizeSingleAnchor(ent.spec, ranked, null, ent.locked)
-          : optimizeNextTicket(ent.spec, maxM, maxH, tickets, ranked, mMode, idx, ent.locked);
+        let pk;
+        if (idx === 0) {
+          pk = optimizeSingleAnchor(ent.spec, ranked, null, ent.locked);
+        } else {
+          const nxtRes = optimizeNextTicket(ent.spec, maxM, maxH, tickets, ranked, mMode, idx, ent.locked, usedBranchJs);
+          pk = nxtRes.picks;
+          if (nxtRes.branchJ !== null && nxtRes.branchJ !== undefined) usedBranchJs.push(nxtRes.branchJ);
+        }
         tickets.push(pk);
         const hm = evalHits(OR_SIM_MKT, pk), hh = evalHits(OR_SIM_HYB, pk);
         for (let i = 0; i < OR_NSIM; i++) { if (hm[i] > maxM[i]) maxM[i] = hm[i]; if (hh[i] > maxH[i]) maxH[i] = hh[i]; }
@@ -9554,11 +9567,15 @@ function solveORPortfolio(budgetTL, mode, fastScan = false) {
   return padded;
 }
 
-/* Real Combinatorial F/P Score (balances 12+ probability per cost elasticity + genuine 5-col uplift vs classic ticket) */
+/* Real Combinatorial F/P Score (Phase 26: balances 14+/15 Payout-EV per cost elasticity + genuine 5-block uplift) */
 function computeFPScore(st) {
   if (!st || st.usedTL <= 0) return -1;
+  const d12 = Math.max(0, st.p12m - st.p13m);
+  const d13 = Math.max(0, st.p13m - st.p14m);
+  const d14 = Math.max(0, st.p14m - st.p15pct);
+  const ev = 1.0 * d12 + 6.0 * d13 + 45.0 * d14 + 400.0 * st.p15pct;
   const lift = Math.max(0, st.p12m - st.classic12m);
-  return (st.p12m / Math.pow(st.usedTL / 100.0, 0.34)) + 0.85 * lift;
+  return (ev / Math.pow(st.usedTL / 100.0, 0.42)) + 1.2 * lift;
 }
 
 /* Scans real combinatorial breakpoints <= capTL to find the highest F/P coupon at or under user's price ceiling */
