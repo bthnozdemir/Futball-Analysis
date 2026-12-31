@@ -683,7 +683,7 @@ def _euro_sandwich_for(euro_map: dict, tid: str, tname: str, dt_ko: datetime | N
     return None
 
 
-def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict) -> tuple[list[dict], dict[str, dict]]:
+def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, include_today_finished: bool = False) -> tuple[list[dict], dict[str, dict]]:
     now_utc = datetime.now(timezone.utc)
     today_ymd = now_utc.strftime("%Y%m%d")
     end_upcoming_ymd = (now_utc + timedelta(days=22)).strftime("%Y%m%d")
@@ -773,23 +773,29 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict) ->
         except Exception:
             pass
 
-    # Pick next up to 10 upcoming matches (chronologically first matchweek!)
+    # Pick next up to 10 upcoming matches (chronologically first matchweek!) + optionally today's finished matches (zero-leakage: hist_days < today_ymd)
     upcoming_list = []
+    n_pre = 0
     for e in sorted(up_evs.values(), key=lambda x: str((x.get("competitions") or [{}])[0].get("date") or x.get("date") or "")):
         comps = e.get("competitions") or []
         if not comps:
             continue
         c = comps[0]
-        if ((c.get("status") or {}).get("type") or {}).get("state") != "pre":
-            continue
+        st_type = (c.get("status") or {}).get("type") or {}
+        st_state = st_type.get("state")
+        if st_state != "pre":
+            if not (include_today_finished and st_state == "post"):
+                continue
         tms = c.get("competitors") or []
         ht = next((t for t in tms if t.get("homeAway") == "home"), None)
         at = next((t for t in tms if t.get("homeAway") == "away"), None)
         if not (ht and at):
             continue
+        if st_state == "pre":
+            if n_pre >= 10:
+                continue
+            n_pre += 1
         upcoming_list.append((e, c, ht, at))
-        if len(upcoming_list) >= 10:
-            break
 
     # Fetch last match summary for participating teams (real XI names + formation + stats!)
     needed_eids = sorted({last_eid[tid] for _, _, ht, at in upcoming_list for tid in (str((ht.get("team") or {}).get("id")), str((at.get("team") or {}).get("id"))) if tid in last_eid})
@@ -1018,6 +1024,17 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict) ->
             "secondary_pick": u4["secondary_pick"],
             "rec_chips": u4["rec_chips"],
         }
+        st_state = ((c.get("status") or {}).get("type") or {}).get("state")
+        if st_state == "post":
+            try:
+                m_obj["final_score"] = {
+                    "state": "post",
+                    "score_h": int(ht.get("score")),
+                    "score_a": int(at.get("score")),
+                    "clock": "MS",
+                }
+            except Exception:
+                pass
         det_obj = {
             "match": dict(m_obj),
             "summary_tr": f"{h_name} - {a_name} karşılaşması için U4b Şampiyon Motoru (Elo + Markov Cascade + IPF) {lh:.2f} - {la:.2f} xG beklentisiyle {u4['primary_pick']['tr']} ve {u4['predicted_score']} skor öngörüyor.",
