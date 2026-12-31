@@ -806,7 +806,7 @@
     .mob-ad-anchor {
       display: flex; align-items: center; justify-content: center;
       position: fixed; left: 0; right: 0;
-      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(88px + env(safe-area-inset-bottom, 0px));
       z-index: 58; padding: 4px 10px;
       background: rgba(243, 245, 244, 0.94);
       border-top: 1px solid var(--line);
@@ -814,7 +814,7 @@
     }
     body.mob-anchor-closed .mob-ad-anchor { display: none !important; }
     .mob-ad-bar {
-      width: 100%; max-width: 340px; height: 48px;
+      width: 100%; max-width: 360px; height: 44px;
       border-radius: 6px; padding: 0 8px 0 10px;
       background: var(--surface); border: 1px solid var(--line-strong);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -829,9 +829,8 @@
       background: var(--ink); color: #FFFFFF; font-size: 10.5px; font-weight: 700;
       cursor: pointer; flex-shrink: 0; white-space: nowrap;
     }
-    body:not(.mob-anchor-closed) main { padding-bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
-    body:not(.mob-anchor-closed) .site-footer { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
-    body:not(.mob-anchor-closed) .toto-footer { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+    body:not(.mob-anchor-closed) main { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
+    body:not(.mob-anchor-closed) .toto-footer { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
   }
 
   /* Slide-swap refresh when picking another match in detail rail */
@@ -1029,6 +1028,23 @@
   .wk-chip.pick-ou {
     background: var(--surface-subtle); border-color: var(--line);
   }
+  .wk-chip.conf-glow {
+    background: linear-gradient(180deg, #ECFDF3 0%, #DCFCE7 100%);
+    border-color: rgba(21, 128, 61, 0.58);
+    color: #14532D;
+    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.16), 0 0 10px rgba(22, 163, 74, 0.28);
+  }
+  .wk-chip.conf-glow b { color: #15803D; }
+  .wk-chip.conf-glow span { color: #166534; }
+  .wk-chip.conf-glow .cdot { background: #16A34A; box-shadow: 0 0 6px rgba(22, 163, 74, 0.72); }
+  .wk-chip.conf-miss {
+    background: var(--bad-tint);
+    border-color: rgba(185, 28, 28, 0.4);
+    color: var(--bad);
+  }
+  .wk-chip.conf-miss b, .wk-chip.conf-miss span { color: var(--bad); }
+  .wk-chip.conf-miss .cdot { background: var(--bad); }
+  .wk-chip.conf-skip { opacity: 0.62; }
 
   .mrow-act-pill {
     width: 84px; justify-content: center;
@@ -1103,7 +1119,8 @@
     .wk-pbox { height: 28px; }
     .wk-pbox b { font-size: 10.5px; }
     .wk-mob-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 6px 8px;
       margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line);
       width: 100%; min-width: 0;
     }
@@ -1112,7 +1129,7 @@
       font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .wk-mob-score { font-weight: 700; color: var(--ink); font-size: 12px; }
-    .wk-mob-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .wk-mob-right { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
     .wk-mob-right .wk-chip { padding: 3px 7px; font-size: 11px; gap: 4px; }
     .wk-mob-right .wk-chip span { font-size: 10px; }
     .mob-detail-back {
@@ -1123,7 +1140,7 @@
     }
     #view-cockpit.mode-detail .mob-detail-back { display: inline-flex; }
     /* Strict mobile overflow lock across all views */
-    header, main, .panel, .cockpit, .center-stack, .right-panel, .match-rail, .home-wrap, .site-footer {
+    header, main, .panel, .cockpit, .center-stack, .right-panel, .match-rail, .home-wrap {
       max-width: 100%; overflow-x: clip;
     }
     .hl-left { min-width: 0; }
@@ -2555,12 +2572,11 @@
     .brand-mark { width: 32px; height: 32px; }
     .brand-name { font-size: var(--t-16); letter-spacing: 0.14em; }
     .hdr-update { padding: var(--s1) var(--s2); gap: var(--s1); font-size: var(--t-12); white-space: nowrap; }
-    main { padding: var(--s2) var(--s3); padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-width: 100vw; overflow-x: clip; }
-    footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+    main { padding: var(--s2) var(--s3); padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 100vw; overflow-x: clip; }
 
-    /* Mobile docked player card sits cleanly at bottom above nav, never blocking the pitch! */
+    /* Mobile docked player card sits cleanly at bottom above nav & anchor, never blocking the pitch! */
     .player-card {
-      position: fixed; inset: auto var(--s2) calc(66px + env(safe-area-inset-bottom, 0px)) var(--s2);
+      position: fixed; inset: auto var(--s2) calc(146px + env(safe-area-inset-bottom, 0px)) var(--s2);
       z-index: 75; max-height: 52vh;
       border: 1px solid var(--line-strong); border-radius: var(--r-panel);
       grid-template-columns: 1fr; gap: var(--s3);
@@ -2627,16 +2643,20 @@
     .home-cmp-tbl th, .home-cmp-tbl td { padding: var(--s2); }
     .site-footer {
       bottom: calc(60px + env(safe-area-inset-bottom, 0px));
-      z-index: 59; height: 26px; padding: 0 10px;
-      font-size: 10.5px; justify-content: center; gap: 8px;
-      overflow-x: auto; scrollbar-width: none;
+      z-index: 59; height: 28px; padding: 0 10px !important;
+      font-size: 10.5px; justify-content: flex-start; gap: 8px;
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
     }
     .site-footer::-webkit-scrollbar { display: none; }
-    .site-footer #sf-note { display: none; }
+    .site-footer .sf-note-wrap,
+    .site-footer #sf-note,
+    .site-footer .sf-ver { display: none; }
+    .site-footer .sf-links-wrap { margin: 0 auto; gap: 8px; flex-shrink: 0; }
     .site-footer .sf-link { font-size: 10.5px; padding: 1px 2px; }
     .hdr-right { gap: 4px; }
     .lang-seg .seg-btn { height: 26px; padding: 0 6px; min-width: 28px; }
-    #hdr-update-txt { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-upd-pre { display: none; }
+    #hdr-update-txt { max-width: none; overflow: visible; text-overflow: clip; }
 
     /* Mobile Match Analysis Layout: strictly constrained to 100% viewport width */
     .cockpit { display: block; height: auto; width: 100%; max-width: 100%; }
@@ -3172,7 +3192,7 @@
     </div>
     <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son veri, kadro ve model güncellemelerini gör">
       <span class="update-dot"></span>
-      <span id="hdr-update-txt">Son güncelleme 15:25</span>
+      <span id="hdr-update-txt"><span class="hdr-upd-pre">Son güncelleme </span>02:15</span>
     </button>
     <div id="hdr-profile-wrap" class="prof-wrap show">
       <button id="hdr-login-btn" class="prof-login-btn" onclick="openOptionalLoginGate()">
@@ -3769,16 +3789,16 @@
 </main>
 
 <footer class="site-footer">
-  <div class="sf-left" style="flex:1;min-width:0">
+  <div class="sf-left sf-note-wrap" style="flex:1;min-width:0">
     <span id="sf-note">ICTUS Football bağımsız bir futbol veri bilimi ve eğlence amaçlı istatistiksel simülasyon platformudur. Bahis veya şans oyunu hizmeti sunmaz, sonuç garantisi vermez.</span>
   </div>
-  <div class="sf-left" style="flex-shrink:0">
+  <div class="sf-left sf-links-wrap" style="flex-shrink:0">
     <a id="sf-about-lnk" class="sf-link" href="/hakkimizda">Hakkımızda</a>
     <a id="sf-priv-lnk" class="sf-link" href="/gizlilik-politikasi">Gizlilik &amp; KVKK</a>
     <a id="sf-terms-lnk" class="sf-link" href="/kullanim-kosullari">Kullanım Koşulları</a>
     <a id="sf-contact-lnk" class="sf-link" href="/iletisim">İletişim</a>
     <button id="sf-legal-btn" class="sf-link" onclick="openLegalModal()">Yasal Özet</button>
-    <span>· 28 · 1903</span>
+    <span class="sf-ver">· 28 · 1903</span>
   </div>
 </footer>
 
@@ -3986,11 +4006,14 @@ function applyStaticI18n() {
   setTxt('#live-r3-title', L('Sıradaki Gol', 'Next Goal'));
   setTxt('#live-r4-title', L('En Olası Final Skorları', 'Most Likely Final Scores'));
 
-  if (OV && OV.live_changes && OV.live_changes.updated_trt) {
-    const tm = OV.live_changes.updated_trt.split('·').pop().trim();
-    setTxt('#hdr-update-txt', L(`Son güncelleme ${tm}`, `Last update ${tm}`));
-  } else {
-    setTxt('#hdr-update-txt', L('Son güncelleme', 'Last update'));
+  const hdrUpdEl = document.getElementById('hdr-update-txt');
+  if (hdrUpdEl) {
+    if (OV && OV.live_changes && OV.live_changes.updated_trt) {
+      const tm = OV.live_changes.updated_trt.split('·').pop().trim();
+      hdrUpdEl.innerHTML = `<span class="hdr-upd-pre">${L('Son güncelleme ', 'Updated ')}</span>${escHtml(tm)}`;
+    } else {
+      hdrUpdEl.innerHTML = `<span class="hdr-upd-pre">${L('Son ', 'Last ')}</span>${L('Güncel', 'Fresh')}`;
+    }
   }
 
   setTxt('#panel-matches .panel-title', L('Haftanın Maçları', 'Weekly Fixtures'));
@@ -7476,11 +7499,49 @@ function renderMatchList() {
       const p1Raw = pp ? L(pp.tr, pp.en) : `${L('MS', 'Pick')} ${p1 >= p2 ? '1' : '2'}`;
       const p1Cls = pp ? `pick-${pp.kind}` : 'pick-ms';
       const p1Part = splitPick(p1Raw);
+      const p1Conf = isConfidentPrimaryPick(m);
+      const ouConf = isConfidentOUPick(m);
+      let p1StateCls = '', ouStateCls = '', p1Mark = '', ouMark = '';
+      let p1Tip = '', ouTip = '';
+      if (ev) {
+        const rObj = getMatchResultObj(m);
+        const sh = Number((rObj && rObj.score_h) || 0), sa = Number((rObj && rObj.score_a) || 0);
+        const tot = sh + sa;
+        const actCode = sh > sa ? '1' : (sh === sa ? 'X' : '2');
+        if (p1Conf && pp) {
+          const p1Hit = (pp.kind === 'dc' && pp.code && String(pp.code).includes(actCode)) || (pp.kind === 'ms' && pp.code === actCode);
+          p1StateCls = p1Hit ? 'conf-glow' : 'conf-miss';
+          p1Mark = p1Hit ? ' ✓' : ' ✗';
+          p1Tip = p1Hit ? L('Güven eşiği aşıldı · Tuttu', 'High-confidence pick · Hit') : L('Güven eşiği aşıldı · Kaçtı', 'High-confidence pick · Missed');
+        } else {
+          p1StateCls = 'conf-skip';
+          p1Tip = L('Güven eşiği altı (hesaba katılmadı)', 'Below confidence threshold (excluded)');
+        }
+        if (ouConf && sp) {
+          const sc = String(sp.code || '').toLowerCase();
+          const ouHit = sc === 'o15' ? tot >= 2 : (sc === 'u15' ? tot <= 1 : (sc === 'o25' ? tot >= 3 : (sc === 'u25' ? tot <= 2 : (sc === 'o35' ? tot >= 4 : (sc === 'u35' ? tot <= 3 : false)))));
+          ouStateCls = ouHit ? 'conf-glow' : 'conf-miss';
+          ouMark = ouHit ? ' ✓' : ' ✗';
+          ouTip = ouHit ? L('Güven eşiği aşıldı · Tuttu', 'High-confidence pick · Hit') : L('Güven eşiği aşıldı · Kaçtı', 'High-confidence pick · Missed');
+        } else {
+          ouStateCls = 'conf-skip';
+          ouTip = L('Güven eşiği altı (hesaba katılmadı)', 'Below confidence threshold (excluded)');
+        }
+      } else {
+        if (p1Conf) {
+          p1StateCls = 'conf-glow';
+          p1Tip = L('Güven eşiği aşıldı (MS ≥ %55 · ÇŞ ≥ %72)', 'Confidence threshold met (MS ≥ 55% · DC ≥ 72%)');
+        }
+        if (ouConf) {
+          ouStateCls = 'conf-glow';
+          ouTip = L('Güven eşiği aşıldı (2,5 A/Ü ≥ %60 · 1,5 Ü / 3,5 A ≥ %74)', 'Confidence threshold met (2.5 O/U ≥ 60% · 1.5 O / 3.5 U ≥ 74%)');
+        }
+      }
       const p1Dot = p1Cls === 'pick-ms' ? `<span class="cdot ${pp && pp.code === '2' ? 'a' : 'h'}"></span>` : '';
-      const p1Chip = `<span class="wk-chip ${p1Cls}">${p1Dot}<b>${p1Part.lbl}</b>${p1Part.pct ? `<span>${p1Part.pct}</span>` : ''}</span>`;
+      const p1Chip = `<span class="wk-chip ${p1Cls} ${p1StateCls}"${p1Tip ? ` title="${p1Tip}"` : ''}>${p1Dot}<b>${p1Part.lbl}</b>${p1Part.pct ? `<span>${p1Part.pct}${p1Mark}</span>` : (p1Mark ? `<span>${p1Mark}</span>` : '')}</span>`;
       const p2Raw = sp ? L(sp.tr, sp.en) : `2,5 ${m.Over25 >= 50 ? L('Üst', 'O') : L('Alt', 'U')}`;
       const p2Part = splitPick(p2Raw);
-      const p2Chip = `<span class="wk-chip pick-ou"><b>${p2Part.lbl}</b>${p2Part.pct ? `<span>${p2Part.pct}</span>` : ''}</span>`;
+      const p2Chip = `<span class="wk-chip pick-ou ${ouStateCls}"${ouTip ? ` title="${ouTip}"` : ''}><b>${p2Part.lbl}</b>${p2Part.pct ? `<span>${p2Part.pct}${ouMark}</span>` : (ouMark ? `<span>${ouMark}</span>` : '')}</span>`;
       const xgTxt = `${fmtNum(m.H_xG || 1.2, 2)} – ${fmtNum(m.A_xG || 1.1, 2)}`;
       const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : ((HAS_SPECIAL_ACCESS && m.is_sportoto) ? `#${m.sportoto_no} Liste` : shortLg(m.league));
       htmlParts.push(`
