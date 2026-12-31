@@ -261907,6 +261907,113 @@
           }
         }
       }
+    },
+    "league_conf_thresholds": {
+      "_default": {
+        "ms": 55,
+        "dc": 72,
+        "ou25": 60,
+        "ou15_35": 74
+      },
+      "tur.1": {
+        "ms": 56,
+        "dc": 69,
+        "ou25": 61,
+        "ou15_35": 74,
+        "n_backtest": 397,
+        "ana_hit_pct": 77.9,
+        "ou_hit_pct": 69.9
+      },
+      "eng.1": {
+        "ms": 57,
+        "dc": 74,
+        "ou25": 63,
+        "ou15_35": 76,
+        "n_backtest": 509,
+        "ana_hit_pct": 74.8,
+        "ou_hit_pct": 69.6
+      },
+      "esp.1": {
+        "ms": 52,
+        "dc": 72,
+        "ou25": 59,
+        "ou15_35": 71,
+        "n_backtest": 500,
+        "ana_hit_pct": 77.2,
+        "ou_hit_pct": 71.9
+      },
+      "ita.1": {
+        "ms": 52,
+        "dc": 69,
+        "ou25": 63,
+        "ou15_35": 71,
+        "n_backtest": 489,
+        "ana_hit_pct": 76.7,
+        "ou_hit_pct": 70.1
+      },
+      "ger.1": {
+        "ms": 56,
+        "dc": 75,
+        "ou25": 57,
+        "ou15_35": 72,
+        "n_backtest": 385,
+        "ana_hit_pct": 75.3,
+        "ou_hit_pct": 70.3
+      },
+      "fra.1": {
+        "ms": 56,
+        "dc": 70,
+        "ou25": 58,
+        "ou15_35": 76,
+        "n_backtest": 388,
+        "ana_hit_pct": 76.7,
+        "ou_hit_pct": 66.1
+      },
+      "ned.1": {
+        "ms": 57,
+        "dc": 75,
+        "ou25": 57,
+        "ou15_35": 72,
+        "n_backtest": 410,
+        "ana_hit_pct": 72.0,
+        "ou_hit_pct": 67.7
+      },
+      "eng.2": {
+        "ms": 58,
+        "dc": 73,
+        "ou25": 64,
+        "ou15_35": 76,
+        "n_backtest": 776,
+        "ana_hit_pct": 74.3,
+        "ou_hit_pct": 70.8
+      },
+      "por.1": {
+        "ms": 52,
+        "dc": 71,
+        "ou25": 61,
+        "ou15_35": 76,
+        "n_backtest": 403,
+        "ana_hit_pct": 77.7,
+        "ou_hit_pct": 69.2
+      },
+      "bel.1": {
+        "ms": 55,
+        "dc": 74,
+        "ou25": 61,
+        "ou15_35": 76,
+        "n_backtest": 413,
+        "ana_hit_pct": 72.9,
+        "ou_hit_pct": 66.7
+      },
+      "ksa.1": {
+        "ms": 52,
+        "dc": 71,
+        "ou25": 65,
+        "ou15_35": 76,
+        "n_backtest": 399,
+        "ana_hit_pct": 77.4,
+        "ou_hit_pct": 69.1
+      }
     }
   },
   "hazard": {

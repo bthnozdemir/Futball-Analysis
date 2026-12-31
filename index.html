@@ -918,6 +918,14 @@
     background: var(--surface); border: 1px solid var(--line); color: var(--ink);
     font-size: 11px; font-weight: 700; display: inline-grid; place-items: center;
   }
+  .wk-lg-thr {
+    font-size: 10.5px; font-weight: 600; color: var(--muted);
+    background: rgba(20, 32, 27, 0.04); border: 1px solid var(--line);
+    border-radius: 99px; padding: 2px 8px; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .split-active .wk-lg-thr { display: none; }
+  @media (max-width: 720px) { .wk-lg-thr { display: none; } }
 
   /* CLEAN MODERN FIXTURE ROW (DISPLAY:BLOCK CONTAINER PREVENTS ANY VERTICAL SQUISHING!) */
   .wk-time-div {
@@ -7167,12 +7175,41 @@ function setWeeklyStatus(st, btn) {
   renderMatchList();
 }
 
+/* Phase 25 Backtest-Calibrated Dynamic Per-League Confidence Thresholds (n=5,069 matches, 2025-26 + 2026-27) */
+const DEFAULT_LEAGUE_CONF_THRESHOLDS = {
+  _default: { ms: 55, dc: 72, ou25: 60, ou15_35: 74 },
+  'tur.1': { ms: 56, dc: 69, ou25: 61, ou15_35: 74 },
+  'eng.1': { ms: 57, dc: 74, ou25: 63, ou15_35: 76 },
+  'esp.1': { ms: 52, dc: 72, ou25: 59, ou15_35: 71 },
+  'ita.1': { ms: 52, dc: 69, ou25: 63, ou15_35: 71 },
+  'ger.1': { ms: 56, dc: 75, ou25: 57, ou15_35: 72 },
+  'fra.1': { ms: 56, dc: 70, ou25: 58, ou15_35: 76 },
+  'ned.1': { ms: 57, dc: 75, ou25: 57, ou15_35: 72 },
+  'eng.2': { ms: 58, dc: 73, ou25: 64, ou15_35: 76 },
+  'por.1': { ms: 52, dc: 71, ou25: 61, ou15_35: 76 },
+  'bel.1': { ms: 55, dc: 74, ou25: 61, ou15_35: 76 },
+  'ksa.1': { ms: 52, dc: 71, ou25: 65, ou15_35: 76 },
+};
+
+function getLeagueConfThr(lg) {
+  const map = (OV && OV.league_conf_thresholds) || DEFAULT_LEAGUE_CONF_THRESHOLDS;
+  const base = map._default || DEFAULT_LEAGUE_CONF_THRESHOLDS._default;
+  const row = (lg && (map[lg] || DEFAULT_LEAGUE_CONF_THRESHOLDS[lg])) || base;
+  return {
+    ms: Number(row.ms || base.ms),
+    dc: Number(row.dc || base.dc),
+    ou25: Number(row.ou25 || base.ou25),
+    ou15_35: Number(row.ou15_35 || base.ou15_35),
+  };
+}
+
 function isConfidentPrimaryPick(m) {
   const pp = m && m.primary_pick;
   if (!pp) return false;
   const pct = Number(pp.pct || 0);
-  if (pp.kind === 'ms') return pct >= 55.0;
-  if (pp.kind === 'dc') return pct >= 72.0;
+  const thr = getLeagueConfThr(m && m.league);
+  if (pp.kind === 'ms') return pct >= thr.ms;
+  if (pp.kind === 'dc') return pct >= thr.dc;
   return false;
 }
 
@@ -7181,8 +7218,9 @@ function isConfidentOUPick(m) {
   if (!sp) return false;
   const code = String(sp.code || '').toLowerCase();
   const pct = Number(sp.pct || 0);
-  if (code === 'o15' || code === 'u35') return pct >= 74.0;
-  return pct >= 60.0;
+  const thr = getLeagueConfThr(m && m.league);
+  if (code === 'o15' || code === 'u35') return pct >= thr.ou15_35;
+  return pct >= thr.ou25;
 }
 
 function fmtAccPct(pct) {
@@ -7272,15 +7310,21 @@ function updateWeeklyHeaderAccuracy(rows) {
     L('Tüm maçlar', 'All matches'),
     L(`AI Skor Tahmini: ${acc.n} biten maçın tamamında ${acc.exactHits} tam isabet (${fmtAccPct(acc.exactPct)})`, `AI Score Pick: ${acc.exactHits} exact of ${acc.n} finished matches (${fmtAccPct(acc.exactPct)})`)
   );
+  const activeLgThr = (CURRENT_FILTER && CURRENT_FILTER !== 'all' && CURRENT_FILTER !== 'sportoto') ? getLeagueConfThr(CURRENT_FILTER) : null;
+  const activeLgName = (activeLgThr && LG_META[CURRENT_FILTER]) ? LG_META[CURRENT_FILTER].name : '';
+  const p1RuleTr = activeLgThr ? `${activeLgName} dinamik eşik: MS ≥ %${activeLgThr.ms} · ÇŞ ≥ %${activeLgThr.dc}` : 'Lig bazlı dinamik eşik (11 lig backtest kalibreli)';
+  const p1RuleEn = activeLgThr ? `${activeLgName} dynamic thr: MS ≥ ${activeLgThr.ms}% · DC ≥ ${activeLgThr.dc}%` : 'Dynamic per-league threshold (11-league backtest)';
+  const ouRuleTr = activeLgThr ? `${activeLgName} dinamik eşik: 2,5 A/Ü ≥ %${activeLgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${activeLgThr.ou15_35}` : 'Lig bazlı dinamik eşik (11 lig backtest kalibreli)';
+  const ouRuleEn = activeLgThr ? `${activeLgName} dynamic thr: 2.5 O/U ≥ ${activeLgThr.ou25}% · 1.5 O / 3.5 U ≥ ${activeLgThr.ou15_35}%` : 'Dynamic per-league threshold (11-league backtest)';
   setBadge(
     p1El, p1Sub, acc.p1ConfHits, acc.p1ConfN, acc.p1Pct, false,
     L('Güvendiği maçlarda', 'High-conf. picks'),
-    L(`Güvendiği maçlarda (MS ≥ %55 · ÇŞ ≥ %72): ${acc.p1ConfN}/${acc.n} maç eşiği geçti, ${acc.n - acc.p1ConfN} maç pas geçildi`, `High-confidence picks (MS ≥ 55% · DC ≥ 72%): ${acc.p1ConfN}/${acc.n} passed, ${acc.n - acc.p1ConfN} skipped`)
+    L(`Güvendiği maçlarda (${p1RuleTr}): ${acc.p1ConfN}/${acc.n} maç eşiği geçti, ${acc.n - acc.p1ConfN} maç pas geçildi`, `High-confidence picks (${p1RuleEn}): ${acc.p1ConfN}/${acc.n} passed, ${acc.n - acc.p1ConfN} skipped`)
   );
   setBadge(
     p2El, p2Sub, acc.ouConfHits, acc.ouConfN, acc.ouPct, false,
     L('Güvendiği maçlarda', 'High-conf. picks'),
-    L(`Güvendiği maçlarda (2,5 A/Ü ≥ %60 · 1,5 Ü / 3,5 A ≥ %74): ${acc.ouConfN}/${acc.n} maç eşiği geçti, ${acc.n - acc.ouConfN} maç pas geçildi`, `High-confidence picks (2.5 O/U ≥ 60% · 1.5 O / 3.5 U ≥ 74%): ${acc.ouConfN}/${acc.n} passed, ${acc.n - acc.ouConfN} skipped`)
+    L(`Güvendiği maçlarda (${ouRuleTr}): ${acc.ouConfN}/${acc.n} maç eşiği geçti, ${acc.n - acc.ouConfN} maç pas geçildi`, `High-confidence picks (${ouRuleEn}): ${acc.ouConfN}/${acc.n} passed, ${acc.n - acc.ouConfN} skipped`)
   );
   if (mobEl) {
     const tSc = tierOf(acc.exactPct, true);
@@ -7459,8 +7503,13 @@ function renderMatchList() {
       const tb = parseKickoffMs(b.kickoff_utc) || 0;
       return WEEKLY_STATUS_FILTER === 'finished' ? (tb - ta) : (ta - tb);
     });
+    const lgThr = getLeagueConfThr(lg);
+    const lgThrTip = L(
+      `${meta.name} dinamik güven eşiği (backtest): MS ≥ %${lgThr.ms} · ÇŞ ≥ %${lgThr.dc} · 2,5 A/Ü ≥ %${lgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${lgThr.ou15_35}`,
+      `${meta.name} dynamic confidence thresholds (backtest): MS ≥ ${lgThr.ms}% · DC ≥ ${lgThr.dc}% · 2.5 O/U ≥ ${lgThr.ou25}% · 1.5 O / 3.5 U ≥ ${lgThr.ou15_35}%`
+    );
     htmlParts.push(`
-      <div class="wk-lg-hdr">
+      <div class="wk-lg-hdr" title="${lgThrTip}">
         <div class="wk-lg-left">
           <span class="wk-lg-badge">${meta.badge}</span>
           <div class="wk-lg-meta">
@@ -7468,7 +7517,10 @@ function renderMatchList() {
             <span class="wk-lg-country">${meta.flag}<span>${L(meta.country_tr, meta.country_en)}</span></span>
           </div>
         </div>
-        <span class="wk-lg-cnt">${rows.length}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="wk-lg-thr" title="${lgThrTip}">${L('Eşik', 'Thr')}: MS %${lgThr.ms} · ÇŞ %${lgThr.dc} · 2,5 %${lgThr.ou25}</span>
+          <span class="wk-lg-cnt">${rows.length}</span>
+        </div>
       </div>
     `);
     let lastTimeKey = '';
@@ -7501,6 +7553,13 @@ function renderMatchList() {
       const p1Raw = pp ? L(pp.tr, pp.en) : `${L('MS', 'Pick')} ${p1 >= p2 ? '1' : '2'}`;
       const p1Cls = pp ? `pick-${pp.kind}` : 'pick-ms';
       const p1Part = splitPick(p1Raw);
+      const mThr = getLeagueConfThr(m.league);
+      const mLgNm = (LG_META[m.league] && LG_META[m.league].name) || shortLg(m.league);
+      const p1Need = (pp && pp.kind === 'dc') ? mThr.dc : mThr.ms;
+      const p1KindLbl = (pp && pp.kind === 'dc') ? L('ÇŞ', 'DC') : 'MS';
+      const spCodeLow = sp ? String(sp.code || '').toLowerCase() : '';
+      const ouNeed = (spCodeLow === 'o15' || spCodeLow === 'u35') ? mThr.ou15_35 : mThr.ou25;
+      const ouKindLbl = (spCodeLow === 'o15' || spCodeLow === 'u35') ? L('1,5 Ü / 3,5 A', '1.5 O / 3.5 U') : L('2,5 A/Ü', '2.5 O/U');
       const p1Conf = isConfidentPrimaryPick(m);
       const ouConf = isConfidentOUPick(m);
       let p1StateCls = '', ouStateCls = '', p1Mark = '', ouMark = '';
@@ -7514,29 +7573,37 @@ function renderMatchList() {
           const p1Hit = (pp.kind === 'dc' && pp.code && String(pp.code).includes(actCode)) || (pp.kind === 'ms' && pp.code === actCode);
           p1StateCls = p1Hit ? 'conf-glow' : 'conf-miss';
           p1Mark = p1Hit ? ' ✓' : ' ✗';
-          p1Tip = p1Hit ? L('Güven eşiği aşıldı · Tuttu', 'High-confidence pick · Hit') : L('Güven eşiği aşıldı · Kaçtı', 'High-confidence pick · Missed');
+          p1Tip = p1Hit
+            ? L(`${mLgNm} dinamik eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı · Tuttu`, `${mLgNm} dynamic threshold (${p1KindLbl} ≥ ${p1Need}%) met · Hit`)
+            : L(`${mLgNm} dinamik eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı · Kaçtı`, `${mLgNm} dynamic threshold (${p1KindLbl} ≥ ${p1Need}%) met · Missed`);
         } else {
           p1StateCls = 'conf-skip';
-          p1Tip = L('Güven eşiği altı (hesaba katılmadı)', 'Below confidence threshold (excluded)');
+          p1Tip = L(`${mLgNm} eşiği (${p1KindLbl} ≥ %${p1Need}) altı · hesaba katılmadı`, `Below ${mLgNm} threshold (${p1KindLbl} ≥ ${p1Need}%) · excluded`);
         }
         if (ouConf && sp) {
-          const sc = String(sp.code || '').toLowerCase();
+          const sc = spCodeLow;
           const ouHit = sc === 'o15' ? tot >= 2 : (sc === 'u15' ? tot <= 1 : (sc === 'o25' ? tot >= 3 : (sc === 'u25' ? tot <= 2 : (sc === 'o35' ? tot >= 4 : (sc === 'u35' ? tot <= 3 : false)))));
           ouStateCls = ouHit ? 'conf-glow' : 'conf-miss';
           ouMark = ouHit ? ' ✓' : ' ✗';
-          ouTip = ouHit ? L('Güven eşiği aşıldı · Tuttu', 'High-confidence pick · Hit') : L('Güven eşiği aşıldı · Kaçtı', 'High-confidence pick · Missed');
+          ouTip = ouHit
+            ? L(`${mLgNm} dinamik eşiği (${ouKindLbl} ≥ %${ouNeed}) aşıldı · Tuttu`, `${mLgNm} dynamic threshold (${ouKindLbl} ≥ ${ouNeed}%) met · Hit`)
+            : L(`${mLgNm} dinamik eşiği (${ouKindLbl} ≥ %${ouNeed}) aşıldı · Kaçtı`, `${mLgNm} dynamic threshold (${ouKindLbl} ≥ ${ouNeed}%) met · Missed`);
         } else {
           ouStateCls = 'conf-skip';
-          ouTip = L('Güven eşiği altı (hesaba katılmadı)', 'Below confidence threshold (excluded)');
+          ouTip = L(`${mLgNm} eşiği (${ouKindLbl} ≥ %${ouNeed}) altı · hesaba katılmadı`, `Below ${mLgNm} threshold (${ouKindLbl} ≥ ${ouNeed}%) · excluded`);
         }
       } else {
         if (p1Conf) {
           p1StateCls = 'conf-glow';
-          p1Tip = L('Güven eşiği aşıldı (MS ≥ %55 · ÇŞ ≥ %72)', 'Confidence threshold met (MS ≥ 55% · DC ≥ 72%)');
+          p1Tip = L(`${mLgNm} dinamik güven eşiği aşıldı (${p1KindLbl} ≥ %${p1Need})`, `${mLgNm} dynamic threshold met (${p1KindLbl} ≥ ${p1Need}%)`);
+        } else {
+          p1Tip = L(`${mLgNm} dinamik güven eşiği: ${p1KindLbl} ≥ %${p1Need}`, `${mLgNm} dynamic threshold: ${p1KindLbl} ≥ ${p1Need}%`);
         }
         if (ouConf) {
           ouStateCls = 'conf-glow';
-          ouTip = L('Güven eşiği aşıldı (2,5 A/Ü ≥ %60 · 1,5 Ü / 3,5 A ≥ %74)', 'Confidence threshold met (2.5 O/U ≥ 60% · 1.5 O / 3.5 U ≥ 74%)');
+          ouTip = L(`${mLgNm} dinamik güven eşiği aşıldı (${ouKindLbl} ≥ %${ouNeed})`, `${mLgNm} dynamic threshold met (${ouKindLbl} ≥ ${ouNeed}%)`);
+        } else {
+          ouTip = L(`${mLgNm} dinamik güven eşiği: ${ouKindLbl} ≥ %${ouNeed}`, `${mLgNm} dynamic threshold: ${ouKindLbl} ≥ ${ouNeed}%`);
         }
       }
       const p1Dot = p1Cls === 'pick-ms' ? `<span class="cdot ${pp && pp.code === '2' ? 'a' : 'h'}"></span>` : '';
