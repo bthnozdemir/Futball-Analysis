@@ -4920,6 +4920,7 @@ const VIEW_PATHS = {
 };
 let CURRENT_VIEW = 'home';
 let COCKPIT_MODE = 'browse'; // 'browse' = horizontal card grid | 'detail' = left rail + analysis
+let PENDING_SPECIAL_VIEW = null;
 
 function parseRoute(pathname) {
   const p = String(pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
@@ -4930,7 +4931,7 @@ function parseRoute(pathname) {
   }
   if (p === '/haftanin-maclari' || p === '/week' || p === '/matches') return { view: 'cockpit', mode: 'browse', matchId: null };
   if (p === '/mac-analizi' || p === '/analiz' || p === '/analysis') return { view: 'cockpit', mode: 'detail', matchId: null };
-  if (p === '/kolon-planlayici' || p === '/kolon' || p === '/planner') return { view: 'sportoto', mode: null, matchId: null };
+  if (p === '/kolon-planlayici' || p === '/kolon' || p === '/planner' || p === '/spor-toto' || p === '/sportoto') return { view: 'sportoto', mode: null, matchId: null };
   if (p === '/canli-mac' || p === '/canli' || p === '/live') return { view: 'live', mode: null, matchId: null };
   if (p === '/planlarim' || p === '/takip' || p === '/profil' || p === '/plans' || p === '/tracker') return { view: 'plans', mode: null, matchId: null };
   if (p === '/admin') return { view: 'admin', mode: null, matchId: null };
@@ -4996,6 +4997,7 @@ function switchView(name, opts = {}) {
   }
   const push = opts.push !== false;
   const doScroll = opts.scroll !== false;
+  if (push) PENDING_SPECIAL_VIEW = null;
   CURRENT_VIEW = valid;
   if (typeof onSessionViewChange === 'function') onSessionViewChange(valid);
 
@@ -7852,6 +7854,9 @@ async function init() {
   applyStaticI18n();
   renderHomePage();
   const initRt = parseRoute(window.location.pathname);
+  if (initRt.view === 'sportoto' || initRt.view === 'plans') {
+    PENDING_SPECIAL_VIEW = initRt.view;
+  }
   if (initRt.view === 'cockpit' && initRt.mode) COCKPIT_MODE = initRt.mode;
   const vcInit = document.getElementById('view-cockpit');
   if (vcInit) {
@@ -7922,7 +7927,16 @@ async function init() {
         else MATCH_LIST_DIRTY = true;
       }
       updateSavePlanButtons();
-      if (HAS_SPECIAL_ACCESS) scheduleTotoOptIfNeeded(false);
+      if (HAS_SPECIAL_ACCESS) {
+        if (PENDING_SPECIAL_VIEW) {
+          const targetSp = PENDING_SPECIAL_VIEW;
+          PENDING_SPECIAL_VIEW = null;
+          switchView(targetSp, { push: false, scroll: false });
+        }
+        scheduleTotoOptIfNeeded(false);
+      } else {
+        PENDING_SPECIAL_VIEW = null;
+      }
     });
   } catch (err) {
     document.getElementById('hero-short-verdict').textContent = L('Veriler yüklenemedi. Lütfen sayfayı yenileyin.', 'Failed to load data. Please refresh the page.');

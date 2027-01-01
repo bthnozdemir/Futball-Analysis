@@ -2646,7 +2646,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        norm_path = path.rstrip("/") or "/"
+        norm_path = (path.rstrip("/") or "/").lower()
         legal_html = render_legal_page(norm_path, self._base_url())
         if legal_html is not None:
             gz = gzip.compress(legal_html, compresslevel=5) if self._accepts_gzip() else None
@@ -2667,6 +2667,7 @@ class Handler(BaseHTTPRequestHandler):
         is_spa_route = norm_path in (
             "/", "/index.html",
             "/haftanin-maclari", "/mac-analizi", "/canli-mac", "/planlarim", "/admin",
+            "/kolon-planlayici", "/kolon", "/planner", "/spor-toto", "/sportoto",
             "/week", "/matches", "/analiz", "/canli", "/takip", "/profil",
             "/analysis", "/live", "/plans", "/tracker",
         ) or norm_path.startswith("/haftanin-maclari/") or norm_path.startswith("/mac-analizi/")
@@ -2720,7 +2721,15 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json({"ok": False, "stats": {}}, 400)
         else:
-            self._json({"error": "not found"}, 404)
+            static_exts = (".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".json", ".map", ".woff", ".woff2", ".webp", ".txt", ".xml", ".mp4")
+            if norm_path.startswith("/api/") or norm_path.startswith("/static/") or norm_path.endswith(static_exts):
+                self._json({"error": "not found"}, 404)
+            else:
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
 
     def do_POST(self):
         path = urlparse(self.path).path
@@ -2765,7 +2774,15 @@ class Handler(BaseHTTPRequestHandler):
             res, code = APP.set_admin_special_access(str(body.get("email") or ""), bool(body.get("allowed", False)), self.headers.get("Authorization", ""))
             self._json(res, status=code)
         else:
-            self._json({"error": "not found"}, 404)
+            static_exts = (".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".json", ".map", ".woff", ".woff2", ".webp", ".txt", ".xml", ".mp4")
+            if norm_path.startswith("/api/") or norm_path.startswith("/static/") or norm_path.endswith(static_exts):
+                self._json({"error": "not found"}, 404)
+            else:
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
 
 
 class ICTUSHTTPServer(ThreadingHTTPServer):
