@@ -36,11 +36,10 @@ ALL_LEAGUES = [
     ("eng.2", "Championship", "İngiltere"),
     ("por.1", "Liga Portugal", "Portekiz"),
     ("bel.1", "Pro League", "Belçika"),
-    ("ksa.1", "Saudi Pro League", "Suudi Arabistan"),
 ]
 SPORTOTO_LEAGUE_PRIORITY = {
     "tur.1": 0, "eng.1": 1, "esp.1": 2, "ita.1": 3, "ger.1": 4,
-    "fra.1": 5, "ned.1": 6, "por.1": 7, "bel.1": 8, "eng.2": 9, "ksa.1": 10,
+    "fra.1": 5, "ned.1": 6, "por.1": 7, "bel.1": 8, "eng.2": 9,
 }
 
 # Smooth zero-noise historical score prior P_AVG (calibrated on 2024-2025 train matches)
@@ -67,8 +66,25 @@ LEAGUE_CONF_THRESHOLDS = {
     "eng.2": {"ms": 58, "dc": 73, "ou25": 64, "ou15_35": 76, "n_backtest": 776, "ana_hit_pct": 74.3, "ou_hit_pct": 70.8},
     "por.1": {"ms": 52, "dc": 71, "ou25": 61, "ou15_35": 76, "n_backtest": 403, "ana_hit_pct": 77.7, "ou_hit_pct": 69.2},
     "bel.1": {"ms": 55, "dc": 74, "ou25": 61, "ou15_35": 76, "n_backtest": 413, "ana_hit_pct": 72.9, "ou_hit_pct": 66.7},
-    "ksa.1": {"ms": 52, "dc": 71, "ou25": 65, "ou15_35": 76, "n_backtest": 399, "ana_hit_pct": 77.4, "ou_hit_pct": 69.1},
 }
+
+def _ou_line_to_o25(p_over: float, line: float) -> float:
+    """Convert Poisson P(Total > line) (1.5 / 2.5 / 3.5 ESPN lines) into equivalent P(Total >= 3)."""
+    p_over = max(0.03, min(0.97, float(p_over)))
+    if abs(line - 2.5) < 0.05:
+        return p_over
+    k_max = int(math.floor(line))
+    lo, hi = 0.3, 8.0
+    for _ in range(32):
+        mid = 0.5 * (lo + hi)
+        cdf = sum(math.exp(-mid) * (mid ** k) / math.factorial(k) for k in range(k_max + 1))
+        if (1.0 - cdf) < p_over:
+            lo = mid
+        else:
+            hi = mid
+    lam = 0.5 * (lo + hi)
+    cdf2 = math.exp(-lam) * (1.0 + lam + 0.5 * lam * lam)
+    return max(0.05, min(0.95, 1.0 - cdf2))
 
 FORMATION_SLOTS = {
     "4-2-3-1": [
@@ -937,12 +953,13 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
             ov_c = _am_to_prob(((tot_obj.get("over") or {}).get("close") or {}).get("odds"))
             un_c = _am_to_prob(((tot_obj.get("under") or {}).get("close") or {}).get("odds"))
             line_s = str(((tot_obj.get("over") or {}).get("close") or {}).get("line") or od.get("overUnder") or "")
-            if ov_c and un_c and "2.5" in line_s:
-                po_curr = ov_c / (ov_c + un_c)
+            line_v = 2.5 if "2.5" in line_s else (3.5 if "3.5" in line_s else (1.5 if "1.5" in line_s else None))
+            if ov_c and un_c and line_v is not None:
+                po_curr = _ou_line_to_o25(ov_c / (ov_c + un_c), line_v)
                 ov_o = _am_to_prob(((tot_obj.get("over") or {}).get("open") or {}).get("odds"))
                 un_o = _am_to_prob(((tot_obj.get("under") or {}).get("open") or {}).get("odds"))
                 if ov_o and un_o:
-                    d_o25 = po_curr - (ov_o / (ov_o + un_o))
+                    d_o25 = po_curr - _ou_line_to_o25(ov_o / (ov_o + un_o), line_v)
 
         if p_curr is not None:
             max_shift_pp = float(np.max(np.abs(p_curr - p_open))) * 100.0

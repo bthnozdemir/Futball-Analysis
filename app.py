@@ -36,7 +36,7 @@ from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, rend
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
 TRT_TZ = timezone(timedelta(hours=3))
-LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ita.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1", "ksa.1")
+LIVE_LEAGUES = ("eng.1", "eng.2", "tur.1", "esp.1", "ita.1", "ger.1", "fra.1", "ned.1", "por.1", "bel.1")
 LEAGUE_LABELS = {
     "eng.1": "Premier League",
     "eng.2": "Championship",
@@ -48,8 +48,25 @@ LEAGUE_LABELS = {
     "ned.1": "Eredivisie",
     "por.1": "Liga Portugal",
     "bel.1": "Pro League",
-    "ksa.1": "Saudi Pro League",
 }
+
+def _ou_line_to_o25(p_over: float, line: float) -> float:
+    """Convert Poisson P(Total > line) (for ESPN 1.5 / 2.5 / 3.5 total lines) into equivalent P(Total >= 3)."""
+    p_over = max(0.03, min(0.97, float(p_over)))
+    if abs(line - 2.5) < 0.05:
+        return p_over
+    k_max = int(math.floor(line))
+    lo, hi = 0.3, 8.0
+    for _ in range(32):
+        mid = 0.5 * (lo + hi)
+        cdf = sum(math.exp(-mid) * (mid ** k) / math.factorial(k) for k in range(k_max + 1))
+        if (1.0 - cdf) < p_over:
+            lo = mid
+        else:
+            hi = mid
+    lam = 0.5 * (lo + hi)
+    cdf2 = math.exp(-lam) * (1.0 + lam + 0.5 * lam * lam)
+    return max(0.05, min(0.95, 1.0 - cdf2))
 
 # 18 five-minute time-intensity weights (aligned with ICTUS v6.5 Markov engine)
 MARKOV_TW = np.array([0.047] * 8 + [0.068] + [0.052] * 8 + [0.090], dtype=float)
@@ -1087,7 +1104,7 @@ class RenderApp:
                 else:
                     p_open = list(p_curr)
 
-                # Optional Over/Under 2.5 live prob & drift
+                # Optional Over/Under live prob & drift (supports 1.5 / 2.5 / 3.5 ESPN lines via Poisson conversion!)
                 d_o25 = 0.0
                 po_curr_val = None
                 tot_obj = od.get("total") or {}
@@ -1095,11 +1112,12 @@ class RenderApp:
                 un_o = self._american_to_prob(((tot_obj.get("under") or {}).get("open") or {}).get("odds"))
                 ov_c = self._american_to_prob(((tot_obj.get("over") or {}).get("close") or {}).get("odds"))
                 un_c = self._american_to_prob(((tot_obj.get("under") or {}).get("close") or {}).get("odds"))
-                line_s = str(((tot_obj.get("over") or {}).get("close") or {}).get("line") or "")
-                if ov_c and un_c and "2.5" in line_s:
-                    po_curr_val = ov_c / (ov_c + un_c)
+                line_s = str(((tot_obj.get("over") or {}).get("close") or {}).get("line") or od.get("overUnder") or "")
+                line_v = 2.5 if "2.5" in line_s else (3.5 if "3.5" in line_s else (1.5 if "1.5" in line_s else None))
+                if ov_c and un_c and line_v is not None:
+                    po_curr_val = _ou_line_to_o25(ov_c / (ov_c + un_c), line_v)
                     if ov_o and un_o:
-                        po_open = ov_o / (ov_o + un_o)
+                        po_open = _ou_line_to_o25(ov_o / (ov_o + un_o), line_v)
                         d_o25 = po_curr_val - po_open
 
                 rows.append({
@@ -1285,7 +1303,7 @@ class RenderApp:
         return updated_cnt
 
     def _refresh_confirmed_lineups_all_leagues(self) -> int:
-        """Auto-sync official confirmed Starting XIs & formations from ESPN across ALL 11 leagues (T-75m..T+95m, 0 TL)."""
+        """Auto-sync official confirmed Starting XIs & formations from ESPN across ALL 10 leagues (T-75m..T+95m, 0 TL)."""
         now_trt = datetime.now(TRT_TZ)
         targets: list[tuple[dict, str, str]] = []
         with self._odds_lock:
