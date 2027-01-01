@@ -3189,6 +3189,56 @@
     padding: 10px 14px; border-radius: var(--r-panel);
     background: var(--home-tint); border: 1px solid rgba(29,78,216,0.22); font-size: 12px; color: var(--ink);
   }
+  .adm-online-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--good); box-shadow: 0 0 0 3px rgba(21,128,61,0.18); flex-shrink: 0;
+  }
+  .adm-online-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: var(--good-tint); color: var(--good); border: 1px solid rgba(21,128,61,0.28);
+    white-space: nowrap;
+  }
+  .adm-sess-btn {
+    border: none; background: transparent; padding: 2px 4px; margin: -2px -4px;
+    border-radius: 4px; cursor: pointer; text-align: left; font: inherit; color: inherit;
+    display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    transition: background .12s var(--ease);
+  }
+  .adm-sess-btn:hover { background: var(--surface-subtle); }
+  .adm-sess-btn.center { align-items: center; text-align: center; }
+  .adm-ins-tabs {
+    display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line); width: fit-content;
+  }
+  .adm-ins-tab {
+    border: none; background: transparent; color: var(--muted); cursor: pointer;
+    height: 30px; padding: 0 12px; border-radius: calc(var(--r-cell) - 2px);
+    font-size: 12px; font-weight: 700; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .adm-ins-tab.active {
+    background: var(--ink); color: var(--ink-inverse);
+  }
+  .adm-sess-kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  }
+  .adm-sess-kpi {
+    padding: 10px 12px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .adm-sess-kpi span { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .adm-sess-kpi b { font-size: 15px; color: var(--ink); font-weight: 700; }
+  .adm-dev-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    background: var(--surface-subtle); color: var(--ink); border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  @media (max-width: 720px) {
+    .adm-sess-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .prof-login-btn {
     display: inline-flex; align-items: center; gap: 5px;
     height: 32px; padding: 0 11px; border-radius: var(--r-cell);
@@ -4947,6 +4997,7 @@ function switchView(name, opts = {}) {
   const push = opts.push !== false;
   const doScroll = opts.scroll !== false;
   CURRENT_VIEW = valid;
+  if (typeof onSessionViewChange === 'function') onSessionViewChange(valid);
 
   document.body.classList.remove('mob-list-open');
   document.body.classList.toggle('view-cockpit', valid === 'cockpit');
@@ -5537,6 +5588,8 @@ let PLANS_POLL_TIMER = null;
 let PLANS_LAST_REFRESH = '';
 let ADMIN_PROFILES = [];
 let ADMIN_PLANS = [];
+let ADMIN_SESSIONS = [];
+let ADMIN_SESSIONS_DB_OK = true;
 let ADMIN_SPECIAL_EMAILS = new Set();
 let ADMIN_SPECIAL_ENV_SYNC = '';
 let ADMIN_SPECIAL_DB_OK = true;
@@ -5779,6 +5832,287 @@ async function submitUserOnboarding() {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════════
+   USER SESSION TRACKER (KVKK-minimal: started_at, last_seen_at, duration_sec, device, last_view)
+═══════════════════════════════════════════════════════════════════════════════ */
+const SESS_STORE_KEY = 'ictus_sess_v1';
+const SESS_IDLE_CUTOFF_MS = 5 * 60 * 1000;   // Stop counting active seconds after 5 min idle
+const SESS_SPLIT_IDLE_MS  = 30 * 60 * 1000;  // Start a new session after 30 min idle
+const SESS_RESUME_MAX_MS  = 15 * 60 * 1000;  // Resume same session on soft reload within 15 min
+const SESS_SYNC_INTERVAL_SEC = 30;           // DB heartbeat cadence when active time advances
+
+let SESS_ID = '';
+let SESS_UID = '';
+let SESS_EMAIL = '';
+let SESS_STARTED_AT = '';
+let SESS_ACTIVE_SEC = 0;
+let SESS_LAST_SYNCED_SEC = -1;
+let SESS_LAST_SYNCED_VIEW = '';
+let SESS_LAST_VIEW = 'Ana Sayfa';
+let SESS_LAST_TICK_MS = 0;
+let SESS_LAST_INTERACT_MS = 0;
+let SESS_ACCESS_TOKEN = '';
+let SESS_TIMER = null;
+let SESS_LISTENERS_BOUND = false;
+let SESS_DB_UNAVAILABLE = false;
+let SESS_ROW_CREATED = false;
+
+function _genUuidV4() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  const b = new Uint8Array(16);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+}
+
+function _getSessionDeviceLabel() {
+  const ua = navigator.userAgent || '';
+  return /Mobi|Android|iPhone|iPad|iPod/i.test(ua) ? 'Mobil' : 'Masaüstü';
+}
+
+function _getViewDisplayLabel(viewName) {
+  const map = {
+    home: 'Ana Sayfa',
+    cockpit: 'Haftanın Maçları',
+    live: 'Canlı Maç',
+    sportoto: "15'li Planlayıcı",
+    plans: 'Planlarım',
+    admin: 'Admin Paneli',
+    about: 'Hakkımızda',
+    privacy: 'Gizlilik & KVKK',
+    terms: 'Kullanım Koşulları',
+    contact: 'İletişim',
+  };
+  return map[viewName] || 'Ana Sayfa';
+}
+
+function _isMissingSessionsTableErr(err) {
+  if (!err) return false;
+  const msg = String(err.message || err.details || err.hint || '').toLowerCase();
+  const code = String(err.code || '').toUpperCase();
+  return code === '42P01' || code === 'PGRST205' || msg.includes('user_sessions') && (msg.includes('not exist') || msg.includes('could not find'));
+}
+
+function _saveSessionCache() {
+  if (!SESS_ID || !SESS_UID) return;
+  try {
+    sessionStorage.setItem(SESS_STORE_KEY, JSON.stringify({
+      id: SESS_ID,
+      uid: SESS_UID,
+      startedAt: SESS_STARTED_AT,
+      activeSec: Math.round(SESS_ACTIVE_SEC),
+      lastTouchMs: Date.now(),
+    }));
+  } catch (_) {}
+}
+
+function _tickSessionActive() {
+  const now = Date.now();
+  if (!SESS_ID || !SESS_UID) {
+    SESS_LAST_TICK_MS = now;
+    return;
+  }
+  const dtMs = SESS_LAST_TICK_MS ? Math.max(0, now - SESS_LAST_TICK_MS) : 0;
+  SESS_LAST_TICK_MS = now;
+  const isVisible = !document.hidden;
+  const recentlyActive = (now - SESS_LAST_INTERACT_MS) < SESS_IDLE_CUTOFF_MS;
+  if (isVisible && recentlyActive && dtMs > 0) {
+    // Cap each tick delta to 10s so device sleep never inflates active time
+    SESS_ACTIVE_SEC += Math.min(dtMs, 10000) / 1000;
+  }
+  _saveSessionCache();
+}
+
+function _onSessionInteraction() {
+  const now = Date.now();
+  if (SESS_UID && SESS_ID && SESS_LAST_INTERACT_MS && (now - SESS_LAST_INTERACT_MS) > SESS_SPLIT_IDLE_MS) {
+    // User returned to an open tab after >30 min idle: flush old session and open a fresh one
+    const prevId = SESS_ID;
+    const prevUid = SESS_UID;
+    const prevSec = Math.round(SESS_ACTIVE_SEC);
+    _flushSessionPatchKeepalive(prevId, prevUid, prevSec, SESS_LAST_VIEW);
+    try { sessionStorage.removeItem(SESS_STORE_KEY); } catch (_) {}
+    SESS_ID = '';
+    SESS_ROW_CREATED = false;
+    SESS_LAST_INTERACT_MS = now;
+    startUserSessionTracker(true);
+    return;
+  }
+  SESS_LAST_INTERACT_MS = now;
+}
+
+function onSessionViewChange(viewName) {
+  SESS_LAST_VIEW = _getViewDisplayLabel(viewName);
+  SESS_LAST_INTERACT_MS = Date.now();
+}
+
+function _flushSessionPatchKeepalive(sessId, uid, durSec, lastView) {
+  if (SESS_DB_UNAVAILABLE || !sessId || !uid || !SESS_ACCESS_TOKEN) return;
+  if (!AUTH_CFG || !AUTH_CFG.supabase_url || !AUTH_CFG.supabase_anon_key) return;
+  try {
+    const url = `${AUTH_CFG.supabase_url.replace(/\/+$/, '')}/rest/v1/user_sessions?id=eq.${encodeURIComponent(sessId)}&user_id=eq.${encodeURIComponent(uid)}`;
+    fetch(url, {
+      method: 'PATCH',
+      keepalive: true,
+      headers: {
+        apikey: AUTH_CFG.supabase_anon_key,
+        Authorization: 'Bearer ' + SESS_ACCESS_TOKEN,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({
+        last_seen_at: new Date().toISOString(),
+        duration_sec: Math.max(0, Math.round(durSec)),
+        last_view: lastView || 'Ana Sayfa',
+      }),
+    }).catch(() => {});
+  } catch (_) {}
+}
+
+async function _flushUserSession(useKeepalive = false) {
+  if (SESS_DB_UNAVAILABLE || !SESS_ID || !SESS_UID || !SB_CLIENT) return;
+  _tickSessionActive();
+  const dur = Math.max(0, Math.round(SESS_ACTIVE_SEC));
+  if (useKeepalive) {
+    if (SESS_ROW_CREATED) {
+      _flushSessionPatchKeepalive(SESS_ID, SESS_UID, dur, SESS_LAST_VIEW);
+      SESS_LAST_SYNCED_SEC = dur;
+      SESS_LAST_SYNCED_VIEW = SESS_LAST_VIEW;
+    }
+    return;
+  }
+  if (SESS_ROW_CREATED && dur === SESS_LAST_SYNCED_SEC && SESS_LAST_VIEW === SESS_LAST_SYNCED_VIEW) {
+    return;
+  }
+  try {
+    const nowIso = new Date().toISOString();
+    let res;
+    if (!SESS_ROW_CREATED) {
+      res = await SB_CLIENT.from('user_sessions').upsert({
+        id: SESS_ID,
+        user_id: SESS_UID,
+        email: SESS_EMAIL,
+        started_at: SESS_STARTED_AT || nowIso,
+        last_seen_at: nowIso,
+        duration_sec: dur,
+        device: _getSessionDeviceLabel(),
+        last_view: SESS_LAST_VIEW,
+      }, { onConflict: 'id' });
+    } else {
+      res = await SB_CLIENT.from('user_sessions').update({
+        last_seen_at: nowIso,
+        duration_sec: dur,
+        last_view: SESS_LAST_VIEW,
+      }).eq('id', SESS_ID).eq('user_id', SESS_UID);
+    }
+    if (res && res.error) {
+      if (_isMissingSessionsTableErr(res.error)) {
+        SESS_DB_UNAVAILABLE = true;
+        if (SESS_TIMER) { clearInterval(SESS_TIMER); SESS_TIMER = null; }
+      }
+      return;
+    }
+    SESS_ROW_CREATED = true;
+    SESS_LAST_SYNCED_SEC = dur;
+    SESS_LAST_SYNCED_VIEW = SESS_LAST_VIEW;
+  } catch (_) {}
+}
+
+function _bindSessionListenersOnce() {
+  if (SESS_LISTENERS_BOUND) return;
+  SESS_LISTENERS_BOUND = true;
+  const touchOpts = { passive: true };
+  window.addEventListener('pointerdown', _onSessionInteraction, touchOpts);
+  window.addEventListener('keydown', _onSessionInteraction, touchOpts);
+  window.addEventListener('scroll', _onSessionInteraction, touchOpts);
+  window.addEventListener('touchstart', _onSessionInteraction, touchOpts);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      _flushUserSession(true);
+    } else {
+      SESS_LAST_TICK_MS = Date.now();
+      _onSessionInteraction();
+    }
+  });
+  window.addEventListener('pagehide', () => { _flushUserSession(true); });
+}
+
+async function startUserSessionTracker(forceNew = false) {
+  if (SESS_DB_UNAVAILABLE || !SB_CLIENT || !CURRENT_USER || CURRENT_USER.isDemo || !CURRENT_USER.id) return;
+  if (!forceNew && SESS_UID === CURRENT_USER.id && SESS_ID) return;
+
+  try {
+    const { data } = await SB_CLIENT.auth.getSession();
+    SESS_ACCESS_TOKEN = (data && data.session && data.session.access_token) ? data.session.access_token : SESS_ACCESS_TOKEN;
+  } catch (_) {}
+
+  const now = Date.now();
+  let resumed = null;
+  if (!forceNew) {
+    try {
+      const raw = sessionStorage.getItem(SESS_STORE_KEY);
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && obj.id && obj.uid === CURRENT_USER.id && (now - Number(obj.lastTouchMs || 0)) < SESS_RESUME_MAX_MS) {
+          resumed = obj;
+        }
+      }
+    } catch (_) {}
+  }
+
+  SESS_UID = CURRENT_USER.id;
+  SESS_EMAIL = String(CURRENT_USER.email || '').trim().toLowerCase();
+  SESS_ID = resumed ? resumed.id : _genUuidV4();
+  SESS_STARTED_AT = (resumed && resumed.startedAt) ? resumed.startedAt : new Date(now).toISOString();
+  SESS_ACTIVE_SEC = resumed ? Math.max(0, Number(resumed.activeSec || 0)) : 0;
+  SESS_LAST_SYNCED_SEC = -1;
+  SESS_LAST_SYNCED_VIEW = '';
+  SESS_LAST_VIEW = _getViewDisplayLabel(CURRENT_VIEW);
+  SESS_LAST_TICK_MS = now;
+  SESS_LAST_INTERACT_MS = now;
+  SESS_ROW_CREATED = false;
+  _saveSessionCache();
+  _bindSessionListenersOnce();
+
+  await _flushUserSession(false);
+
+  if (SESS_TIMER) clearInterval(SESS_TIMER);
+  let tickCount = 0;
+  SESS_TIMER = setInterval(() => {
+    if (SESS_DB_UNAVAILABLE || !SESS_ID || !SESS_UID) return;
+    _tickSessionActive();
+    tickCount++;
+    if (tickCount % 6 === 0) { // Every 30s (6 x 5s)
+      const dur = Math.round(SESS_ACTIVE_SEC);
+      if (dur > SESS_LAST_SYNCED_SEC || SESS_LAST_VIEW !== SESS_LAST_SYNCED_VIEW) {
+        _flushUserSession(false);
+      }
+    }
+  }, 5000);
+}
+
+async function stopUserSessionTracker(flushFinal = true) {
+  if (SESS_TIMER) { clearInterval(SESS_TIMER); SESS_TIMER = null; }
+  if (flushFinal && SESS_ID && SESS_UID && !SESS_DB_UNAVAILABLE) {
+    await _flushUserSession(false);
+  }
+  SESS_ID = '';
+  SESS_UID = '';
+  SESS_EMAIL = '';
+  SESS_STARTED_AT = '';
+  SESS_ACTIVE_SEC = 0;
+  SESS_LAST_SYNCED_SEC = -1;
+  SESS_LAST_SYNCED_VIEW = '';
+  SESS_ROW_CREATED = false;
+  SESS_ACCESS_TOKEN = '';
+  try { sessionStorage.removeItem(SESS_STORE_KEY); } catch (_) {}
+}
+
 async function initAuthSystem() {
   try {
     AUTH_CFG = await fetch('/api/auth_config').then(r => r.json());
@@ -5792,15 +6126,18 @@ async function initAuthSystem() {
     if (error) AUTH_ERR_MSG = error.message || '';
     if (data && data.session && data.session.user) {
       CURRENT_USER = _userFromSession(data.session.user);
+      SESS_ACCESS_TOKEN = data.session.access_token || '';
       if (window.location.hash && window.location.hash.includes('access_token')) {
         window.history.replaceState({}, '', window.location.pathname || '/');
       }
     }
     SB_CLIENT.auth.onAuthStateChange(async (_evt, session) => {
+      SESS_ACCESS_TOKEN = (session && session.access_token) ? session.access_token : '';
       const nextU = session && session.user ? _userFromSession(session.user) : null;
       const changed = (Boolean(nextU) !== Boolean(CURRENT_USER)) || (nextU && CURRENT_USER && nextU.id !== CURRENT_USER.id);
       CURRENT_USER = nextU;
       if (CURRENT_USER) {
+        startUserSessionTracker(false);
         if (changed) {
           GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
           await loadUserProfile();
@@ -5818,6 +6155,7 @@ async function initAuthSystem() {
           renderProfileHeader();
         }
       } else {
+        stopUserSessionTracker(false);
         USER_PROFILE = null;
         SAVED_PLANS = [];
         GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
@@ -5834,6 +6172,7 @@ async function initAuthSystem() {
   }
 
   if (CURRENT_USER) {
+    startUserSessionTracker(false);
     await loadUserProfile();
     if (USER_PROFILE) {
       hideLegalGate();
@@ -5889,6 +6228,7 @@ async function handleGoogleGISResponse(response) {
       const alreadySet = Boolean(CURRENT_USER && CURRENT_USER.id === data.user.id);
       if (!alreadySet) {
         CURRENT_USER = _userFromSession(data.user);
+        startUserSessionTracker(false);
         GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
         await loadUserProfile();
         renderProfileHeader();
@@ -5994,6 +6334,7 @@ async function signInLocalDemo() {
 
 async function signOutUser() {
   closeProfileMenu();
+  await stopUserSessionTracker(true);
   if (SB_CLIENT) {
     try { await SB_CLIENT.auth.signOut(); } catch (_) {}
   }
@@ -6145,12 +6486,16 @@ async function loadAdminData() {
   await refreshAuthConfigState();
   if (SB_CLIENT && !CURRENT_USER.isDemo) {
     try {
+      if (typeof _flushUserSession === 'function' && SESS_ID && !SESS_DB_UNAVAILABLE) {
+        await _flushUserSession(false);
+      }
       const { data: sData } = await SB_CLIENT.auth.getSession();
       const tok = sData && sData.session ? (sData.session.access_token || '') : '';
-      const [pRes, plRes, spRes] = await Promise.all([
+      const [pRes, plRes, spRes, sessRes] = await Promise.all([
         SB_CLIENT.from('user_profiles').select('*').order('created_at', { ascending: false }),
         SB_CLIENT.from('saved_plans').select('*').order('created_at', { ascending: false }),
         tok ? fetch('/api/admin/special_access', { headers: { 'Authorization': 'Bearer ' + tok } }).then(r => r.json()).catch(() => null) : Promise.resolve(null),
+        SB_CLIENT.from('user_sessions').select('*').order('started_at', { ascending: false }).limit(2000),
       ]);
       if (!pRes.error && Array.isArray(pRes.data)) ADMIN_PROFILES = pRes.data;
       if (!plRes.error && Array.isArray(plRes.data)) {
@@ -6172,10 +6517,22 @@ async function loadAdminData() {
         ADMIN_SPECIAL_ENV_SYNC = String(spRes.env_sync || '');
         ADMIN_SPECIAL_DB_OK = Boolean(spRes.persistent_db);
       }
+      if (sessRes && !sessRes.error && Array.isArray(sessRes.data)) {
+        ADMIN_SESSIONS = sessRes.data;
+        ADMIN_SESSIONS_DB_OK = true;
+        if (SESS_DB_UNAVAILABLE) {
+          SESS_DB_UNAVAILABLE = false;
+          startUserSessionTracker(false);
+        }
+      } else {
+        ADMIN_SESSIONS = [];
+        ADMIN_SESSIONS_DB_OK = false;
+      }
     } catch (_) {}
   } else {
     ADMIN_PROFILES = USER_PROFILE ? [USER_PROFILE] : [];
     ADMIN_PLANS = SAVED_PLANS.slice();
+    ADMIN_SESSIONS = [];
   }
   renderAdminView(false);
 }
@@ -6238,6 +6595,38 @@ function copySpecialAccessDbSql() {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(txt).then(() => {
       showSimpleToast('Kalıcı izin SQL kodu kopyalandı ✓ Supabase SQL Editor içinde 1 kez çalıştır.');
+    }).catch(() => {});
+  }
+}
+
+function getSessionsDbSql() {
+  return [
+    `CREATE TABLE IF NOT EXISTS public.user_sessions (`,
+    `  id uuid PRIMARY KEY,`,
+    `  user_id uuid NOT NULL,`,
+    `  email text,`,
+    `  started_at timestamptz NOT NULL DEFAULT now(),`,
+    `  last_seen_at timestamptz NOT NULL DEFAULT now(),`,
+    `  duration_sec integer NOT NULL DEFAULT 0,`,
+    `  device text DEFAULT 'Masaüstü',`,
+    `  last_view text DEFAULT 'Ana Sayfa'`,
+    `);`,
+    `CREATE INDEX IF NOT EXISTS idx_user_sessions_uid_start ON public.user_sessions (user_id, started_at DESC);`,
+    `CREATE INDEX IF NOT EXISTS idx_user_sessions_last_seen ON public.user_sessions (last_seen_at DESC);`,
+    `ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;`,
+    `DROP POLICY IF EXISTS "users_manage_own_sessions" ON public.user_sessions;`,
+    `CREATE POLICY "users_manage_own_sessions" ON public.user_sessions FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);`,
+    `DROP POLICY IF EXISTS "admin_read_all_sessions" ON public.user_sessions;`,
+    `CREATE POLICY "admin_read_all_sessions" ON public.user_sessions FOR SELECT USING (lower(auth.jwt() ->> 'email') = '${ADMIN_EMAIL}');`,
+    `GRANT SELECT, INSERT, UPDATE ON public.user_sessions TO authenticated;`,
+  ].join('\n');
+}
+
+function copySessionsDbSql() {
+  const txt = getSessionsDbSql();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      showSimpleToast('Oturum takibi SQL kodu kopyalandı ✓ Supabase SQL Editor içinde 1 kez çalıştır.');
     }).catch(() => {});
   }
 }
@@ -6334,16 +6723,26 @@ async function toggleAdminSaveLock() {
 
 let ADMIN_INSPECT_UID = null;
 let ADMIN_INSPECT_WK = null;
+let ADMIN_INSPECT_TAB = 'sessions'; // 'sessions' | 'plan'
 
 function setAdminSearch(q) { ADMIN_SEARCH = String(q || '').toLowerCase().trim(); renderAdminView(false); }
-function inspectAdminUser(uid, wk = null) {
+function setAdminInspectTab(tab) {
+  ADMIN_INSPECT_TAB = (tab === 'plan') ? 'plan' : 'sessions';
+  renderAdminView(false);
+}
+function inspectAdminUser(uid, wk = null, tab = null) {
   if (!uid) { ADMIN_INSPECT_UID = null; ADMIN_INSPECT_WK = null; renderAdminView(false); return; }
-  if (ADMIN_INSPECT_UID === uid && wk === null) {
+  const sameUser = (ADMIN_INSPECT_UID === uid);
+  if (sameUser && wk === null && (tab === null || tab === ADMIN_INSPECT_TAB)) {
     ADMIN_INSPECT_UID = null;
     ADMIN_INSPECT_WK = null;
   } else {
     ADMIN_INSPECT_UID = uid;
-    ADMIN_INSPECT_WK = wk;
+    if (wk !== null) ADMIN_INSPECT_WK = wk;
+    else if (!sameUser) ADMIN_INSPECT_WK = null;
+    if (tab === 'plan' || tab === 'sessions') ADMIN_INSPECT_TAB = tab;
+    else if (wk !== null) ADMIN_INSPECT_TAB = 'plan';
+    else ADMIN_INSPECT_TAB = 'sessions';
   }
   renderAdminView(false);
   if (ADMIN_INSPECT_UID) {
@@ -6369,10 +6768,43 @@ function _fmtDateTr(iso) {
   return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+function _fmtDateSecTr(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 19);
+  return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function _fmtDurationTr(sec) {
+  const s = Math.max(0, Math.round(Number(sec || 0)));
+  if (s < 60) return `${s} sn`;
+  if (s < 3600) {
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return rem ? `${m} dk ${rem} sn` : `${m} dk`;
+  }
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return m ? `${h} sa ${m} dk` : `${h} sa`;
+}
+
+function _fmtRelTimeTr(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '-';
+  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  if (diffSec < 90) return 'Şu an aktif';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} dk önce`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} sa önce`;
+  if (diffSec < 7 * 86400) return `${Math.floor(diffSec / 86400)} gün önce`;
+  return _fmtDateTr(iso);
+}
+
 function renderAdminView(loading = false) {
   const root = document.getElementById('admin-root');
   if (!root || !isAdminUser()) return;
 
+  const nowMs = Date.now();
   const wkKey = AUTH_CFG.week_key || '';
   const profByUid = new Map();
   ADMIN_PROFILES.forEach(p => profByUid.set(p.user_id, p));
@@ -6384,20 +6816,53 @@ function renderAdminView(loading = false) {
     plansByUid.get(pl.user_id).push(pl);
   });
 
-  // Build unified roster (every member in user_profiles + any user_id with saved_plans)
+  // Group sessions by user_id (newest first)
+  const sessionsByUid = new Map();
+  ADMIN_SESSIONS.forEach(ss => {
+    if (!ss || !ss.user_id) return;
+    if (!sessionsByUid.has(ss.user_id)) sessionsByUid.set(ss.user_id, []);
+    sessionsByUid.get(ss.user_id).push(ss);
+  });
+  sessionsByUid.forEach(list => {
+    list.sort((a, b) => (new Date(b.started_at || 0).getTime()) - (new Date(a.started_at || 0).getTime()));
+  });
+
+  // Build unified roster (user_profiles + saved_plans + user_sessions)
   const allUids = Array.from(new Set([
     ...ADMIN_PROFILES.map(p => p.user_id),
     ...ADMIN_PLANS.map(p => p.user_id),
+    ...ADMIN_SESSIONS.map(s => s.user_id),
   ]));
   const roster = allUids.map(uid => {
-    const pr = profByUid.get(uid) || { user_id: uid, full_name: 'Üye', email: uid.slice(0, 8), city: '', district: '' };
+    const uSessions = sessionsByUid.get(uid) || [];
+    const fallbackEmail = (uSessions[0] && uSessions[0].email) || uid.slice(0, 8);
+    const pr = profByUid.get(uid) || { user_id: uid, full_name: 'Üye', email: fallbackEmail, city: '', district: '' };
     const uPlans = plansByUid.get(uid) || [];
     const curPlan = uPlans.find(p => !wkKey || p.week_key === wkKey) || null;
-    return { uid, pr, uPlans, curPlan };
+    let lastSeenIso = '';
+    let lastSeenMs = 0;
+    let totalDurSec = 0;
+    uSessions.forEach(s => {
+      totalDurSec += Math.max(0, Number(s.duration_sec || 0));
+      const tsIso = s.last_seen_at || s.started_at || '';
+      const ms = tsIso ? new Date(tsIso).getTime() : 0;
+      if (ms > lastSeenMs) { lastSeenMs = ms; lastSeenIso = tsIso; }
+    });
+    const isOnline = Boolean(lastSeenMs && (nowMs - lastSeenMs) < 90 * 1000);
+    const createdMs = pr.created_at ? new Date(pr.created_at).getTime() : 0;
+    return { uid, pr, uPlans, curPlan, uSessions, lastSeenIso, lastSeenMs, totalDurSec, isOnline, createdMs };
+  }).sort((a, b) => {
+    if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+    const ta = a.lastSeenMs || a.createdMs || 0;
+    const tb = b.lastSeenMs || b.createdMs || 0;
+    return tb - ta;
   });
 
   const thisWeekPlans = wkKey ? ADMIN_PLANS.filter(p => p.week_key === wkKey) : ADMIN_PLANS.slice();
   const oldWeekPlans = wkKey ? ADMIN_PLANS.filter(p => p.week_key && p.week_key !== wkKey) : [];
+  const onlineNowCount = roster.filter(r => r.isOnline).length;
+  const active24hCount = roster.filter(r => r.lastSeenMs && (nowMs - r.lastSeenMs) < 24 * 3600 * 1000).length;
+  const totalAllDurSec = roster.reduce((acc, r) => acc + r.totalDurSec, 0);
   const cityCounts = {};
   ADMIN_PROFILES.forEach(p => { if (p.city) cityCounts[p.city] = (cityCounts[p.city] || 0) + 1; });
   const topCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${escHtml(x[0])} (${x[1]})`).join(', ') || '-';
@@ -6410,88 +6875,147 @@ function renderAdminView(loading = false) {
     return hay.includes(q);
   });
 
-  // Selected member prediction inspector (opens when admin clicks any person's name!)
+  // Selected member inspector (opens when admin clicks any person's name, last seen, or duration!)
   let inspectHtml = '';
   if (ADMIN_INSPECT_UID) {
     const rec = roster.find(x => x.uid === ADMIN_INSPECT_UID);
     if (rec) {
       const iProf = rec.pr;
       const iPlan = (ADMIN_INSPECT_WK ? rec.uPlans.find(p => p.week_key === ADMIN_INSPECT_WK) : null) || rec.curPlan;
-      if (!iPlan) {
-        inspectHtml = `
-          <div id="adm-inspect-box" class="adm-inspect-panel">
-            <div class="adm-bar">
-              <div>
+      const uSess = rec.uSessions || [];
+      const avgSec = uSess.length ? Math.round(rec.totalDurSec / uSess.length) : 0;
+      const activeTab = ADMIN_INSPECT_TAB === 'plan' ? 'plan' : 'sessions';
+
+      const sessionsBodyHtml = `
+        <div class="adm-sess-kpis">
+          <div class="adm-sess-kpi"><span>Toplam Oturum</span><b>${uSess.length}</b></div>
+          <div class="adm-sess-kpi"><span>Toplam Geçirilen Süre</span><b>${uSess.length ? _fmtDurationTr(rec.totalDurSec) : '-'}</b></div>
+          <div class="adm-sess-kpi"><span>Ortalama Oturum</span><b>${uSess.length ? _fmtDurationTr(avgSec) : '-'}</b></div>
+          <div class="adm-sess-kpi"><span>Son Etkinlik</span><b>${rec.isOnline ? '<span style="color:var(--good)">● Şu An Aktif</span>' : (rec.lastSeenIso ? _fmtRelTimeTr(rec.lastSeenIso) : '-')}</b></div>
+        </div>
+        ${!ADMIN_SESSIONS_DB_OK ? `
+          <div class="rsec-sub" style="padding:10px 0">Oturum tablosu (<code>public.user_sessions</code>) Supabase'te henüz kurulmamış. Yukarıdaki 1 kerelik SQL kodunu çalıştırdıktan sonra tüm oturumlar otomatik listelenir.</div>
+        ` : (uSess.length ? `
+          <div class="pmatrix-scroll" style="max-height:360px;overflow-y:auto">
+            <table class="pmatrix-tbl">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th class="tl">Oturum Başlangıcı</th>
+                  <th class="tl">Son Etkinlik</th>
+                  <th>Süre</th>
+                  <th>Cihaz</th>
+                  <th class="tl">Son Sayfa</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${uSess.map((ss, idx) => {
+                  const sLastIso = ss.last_seen_at || ss.started_at || '';
+                  const sLastMs = sLastIso ? new Date(sLastIso).getTime() : 0;
+                  const sActiveNow = Boolean(sLastMs && (nowMs - sLastMs) < 90 * 1000);
+                  const dev = ss.device || 'Masaüstü';
+                  const devIco = dev === 'Mobil' ? 'smartphone' : 'computer';
+                  return `<tr>
+                    <td class="rsec-sub">${uSess.length - idx}</td>
+                    <td class="tl"><strong>${_fmtDateSecTr(ss.started_at)}</strong></td>
+                    <td class="tl">${sActiveNow
+                      ? `<span class="adm-online-pill"><span class="adm-online-dot"></span>Aktif</span>`
+                      : `<span>${_fmtDateTr(sLastIso)}</span> <span class="rsec-sub">(${_fmtRelTimeTr(sLastIso)})</span>`}</td>
+                    <td><strong>${_fmtDurationTr(ss.duration_sec)}</strong></td>
+                    <td><span class="adm-dev-pill"><span class="ms" style="font-size:13px">${devIco}</span>${escHtml(dev)}</span></td>
+                    <td class="tl rsec-sub">${escHtml(ss.last_view || 'Ana Sayfa')}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : `<div class="rsec-sub" style="padding:12px 0">Bu kullanıcı için henüz kaydedilmiş oturum bulunmuyor (oturum takibi aktif olduktan sonraki ziyaretler burada listelenir).</div>`)}
+      `;
+
+      let planBodyHtml = `<div class="rsec-sub" style="padding:12px 0">Bu üyenin henüz kaydettiği bir haftalık kolon planı bulunmuyor.</div>`;
+      if (iPlan) {
+        const ev = evaluateSavedPlanLive(iPlan);
+        planBodyHtml = `
+          <div class="adm-bar" style="padding-top:2px">
+            <div class="rsec-sub">${escHtml(iPlan.plan_name)} · Güncelleme: ${_fmtDateTr(iPlan.created_at)}</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              ${rec.uPlans.length > 1 ? `
+                <select class="plans-sel" onchange="inspectAdminUser('${escHtml(rec.uid)}', this.value, 'plan')">
+                  ${rec.uPlans.map(p => `<option value="${escHtml(p.week_key)}" ${p.week_key === iPlan.week_key ? 'selected' : ''}>${escHtml(p.week_label)} (${fmtInt(p.total_cols)} kolon)</option>`).join('')}
+                </select>` : ''}
+              <button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${escHtml(rec.uid)}', '${escHtml(iPlan.week_key)}')"><span class="ms">open_in_new</span> Plan Penceresi</button>
+            </div>
+          </div>
+          <div class="pblocks-grid">
+            ${ev.blocks.map(b => `
+              <div class="pblock-card st-${b.statusKey}">
+                <div class="pb-hd">
+                  <div><div class="pb-name">${b.letter} Bloğu</div><div class="pb-cols">${fmtCols(b.cols)}</div></div>
+                  <span class="pb-badge ${b.statusKey}">${b.statusLbl}</span>
+                </div>
+                <div class="pb-score-row">
+                  <div class="pb-hits">${b.currentHits}<small> / 15</small></div>
+                  <div class="pb-meta">${b.confirmedHits} kesin · ${b.liveHits} canlı · ${b.confirmedMisses} yattı · Maks ${b.maxPossible}</div>
+                </div>
+                <div class="pb-odds">
+                  <div class="pb-o"><span>12+</span><b>${fmtPct(b.dp.p12, 1)}</b></div>
+                  <div class="pb-o"><span>13+</span><b>${fmtPct(b.dp.p13, 1)}</b></div>
+                  <div class="pb-o"><span>14+</span><b>${fmtPct(b.dp.p14, 2)}</b></div>
+                  <div class="pb-o"><span>15</span><b>${fmtPct(b.dp.p15, 2)}</b></div>
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="pmatrix-scroll">
+            <table class="pmatrix-tbl">
+              <thead>
+                <tr>
+                  <th>#</th><th class="tl">Karşılaşma</th><th>Durum</th>
+                  ${ev.blocks.map(b => `<th>${b.letter} (${b.currentHits}/15)</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${ev.mStates.map((ms, j) => `
+                  <tr>
+                    <td class="rsec-sub">${ms.no}</td>
+                    <td class="tl"><strong>${ms.home} - ${ms.away}</strong></td>
+                    <td><span class="pm-clk ${ms.state}">${ms.state === 'post' ? `${ms.score_h}-${ms.score_a} MS` : (ms.state === 'in' ? `${ms.clock} ${ms.score_h}-${ms.score_a}` : 'Başlamadı')}</span></td>
+                    ${ev.blocks.map(b => {
+                      const mask = Number(b.picks[j] || 0);
+                      const hit = (mask & ms.curBit) !== 0;
+                      const cls = ms.state === 'post' ? (hit ? 'hit' : 'miss') : (ms.state === 'in' ? (hit ? 'live-hit' : 'live-miss') : '');
+                      return `<td><span class="pm-pick ${cls}">${maskToPickStr(mask)}${ms.state === 'post' ? (hit ? ' ✓' : ' ✗') : ''}</span></td>`;
+                    }).join('')}
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      inspectHtml = `
+        <div id="adm-inspect-box" class="adm-inspect-panel">
+          <div class="adm-bar">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <strong style="font-size:15px">${escHtml(iProf.full_name || 'Üye')} (${escHtml(iProf.email || '')})</strong>
-                <div class="rsec-sub">${iProf.city ? `${escHtml(iProf.city)} / ${escHtml(iProf.district || '-')}` : 'Şehir belirtilmemiş'}</div>
+                ${rec.isOnline ? `<span class="adm-online-pill"><span class="adm-online-dot"></span>Şu An Çevrimiçi</span>` : ''}
+              </div>
+              <div class="rsec-sub">${iProf.city ? `${escHtml(iProf.city)} / ${escHtml(iProf.district || '-')}` : 'Şehir belirtilmemiş'} · ${uSess.length} oturum · Toplam süre: ${uSess.length ? _fmtDurationTr(rec.totalDurSec) : '-'}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="adm-ins-tabs">
+                <button type="button" class="adm-ins-tab ${activeTab === 'sessions' ? 'active' : ''}" onclick="setAdminInspectTab('sessions')">
+                  <span class="ms" style="font-size:15px">history</span> Oturumlar (${uSess.length})
+                </button>
+                <button type="button" class="adm-ins-tab ${activeTab === 'plan' ? 'active' : ''}" onclick="setAdminInspectTab('plan')">
+                  <span class="ms" style="font-size:15px">grid_view</span> Haftalık Plan${iPlan ? ` (${fmtInt(iPlan.total_cols)})` : ''}
+                </button>
               </div>
               <button class="btn btn-secondary btn-sm" onclick="inspectAdminUser(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
             </div>
-            <div class="rsec-sub" style="padding:12px 0">Bu üyenin henüz kaydettiği bir haftalık kolon planı bulunmuyor.</div>
-          </div>`;
-      } else {
-        const ev = evaluateSavedPlanLive(iPlan);
-        inspectHtml = `
-          <div id="adm-inspect-box" class="adm-inspect-panel">
-            <div class="adm-bar">
-              <div>
-                <strong style="font-size:15px">${escHtml(iProf.full_name || 'Üye')} (${escHtml(iProf.email || '')})</strong>
-                <div class="rsec-sub">${iProf.city ? `${escHtml(iProf.city)} / ${escHtml(iProf.district || '-')} · ` : ''}${escHtml(iPlan.plan_name)} · Güncelleme: ${_fmtDateTr(iPlan.created_at)}</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                ${rec.uPlans.length > 1 ? `
-                  <select class="plans-sel" onchange="inspectAdminUser('${rec.uid}', this.value)">
-                    ${rec.uPlans.map(p => `<option value="${p.week_key}" ${p.week_key === iPlan.week_key ? 'selected' : ''}>${p.week_label} (${fmtInt(p.total_cols)} kolon)</option>`).join('')}
-                  </select>` : ''}
-                <button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${rec.uid}', '${iPlan.week_key}')"><span class="ms">open_in_new</span> Plan Penceresi</button>
-                <button class="btn btn-secondary btn-sm" onclick="inspectAdminUser(null)"><span class="ms" style="font-size:15px">close</span> Kapat</button>
-              </div>
-            </div>
-            <div class="pblocks-grid">
-              ${ev.blocks.map(b => `
-                <div class="pblock-card st-${b.statusKey}">
-                  <div class="pb-hd">
-                    <div><div class="pb-name">${b.letter} Bloğu</div><div class="pb-cols">${fmtCols(b.cols)}</div></div>
-                    <span class="pb-badge ${b.statusKey}">${b.statusLbl}</span>
-                  </div>
-                  <div class="pb-score-row">
-                    <div class="pb-hits">${b.currentHits}<small> / 15</small></div>
-                    <div class="pb-meta">${b.confirmedHits} kesin · ${b.liveHits} canlı · ${b.confirmedMisses} yattı · Maks ${b.maxPossible}</div>
-                  </div>
-                  <div class="pb-odds">
-                    <div class="pb-o"><span>12+</span><b>${fmtPct(b.dp.p12, 1)}</b></div>
-                    <div class="pb-o"><span>13+</span><b>${fmtPct(b.dp.p13, 1)}</b></div>
-                    <div class="pb-o"><span>14+</span><b>${fmtPct(b.dp.p14, 2)}</b></div>
-                    <div class="pb-o"><span>15</span><b>${fmtPct(b.dp.p15, 2)}</b></div>
-                  </div>
-                </div>`).join('')}
-            </div>
-            <div class="pmatrix-scroll">
-              <table class="pmatrix-tbl">
-                <thead>
-                  <tr>
-                    <th>#</th><th class="tl">Karşılaşma</th><th>Durum</th>
-                    ${ev.blocks.map(b => `<th>${b.letter} (${b.currentHits}/15)</th>`).join('')}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${ev.mStates.map((ms, j) => `
-                    <tr>
-                      <td class="rsec-sub">${ms.no}</td>
-                      <td class="tl"><strong>${ms.home} – ${ms.away}</strong></td>
-                      <td><span class="pm-clk ${ms.state}">${ms.state === 'post' ? `${ms.score_h}–${ms.score_a} MS` : (ms.state === 'in' ? `${ms.clock} ${ms.score_h}–${ms.score_a}` : 'Başlamadı')}</span></td>
-                      ${ev.blocks.map(b => {
-                        const mask = Number(b.picks[j] || 0);
-                        const hit = (mask & ms.curBit) !== 0;
-                        const cls = ms.state === 'post' ? (hit ? 'hit' : 'miss') : (ms.state === 'in' ? (hit ? 'live-hit' : 'live-miss') : '');
-                        return `<td><span class="pm-pick ${cls}">${maskToPickStr(mask)}${ms.state === 'post' ? (hit ? ' ✓' : ' ✗') : ''}</span></td>`;
-                      }).join('')}
-                    </tr>`).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>`;
-      }
+          </div>
+          ${activeTab === 'sessions' ? sessionsBodyHtml : planBodyHtml}
+        </div>`;
     }
   }
 
@@ -6500,7 +7024,7 @@ function renderAdminView(loading = false) {
     <div class="plans-top">
       <div class="plans-top-l">
         <div class="plans-h1" style="display:flex;align-items:center;gap:8px"><span>Admin Kontrol Paneli</span><span class="adm-badge">YÖNETİCİ</span></div>
-        <div class="plans-sub"><span>Her üyenin tek haftalık tahmini · İncelemek için listeden kişinin ismine tıkla</span></div>
+        <div class="plans-sub"><span>Üye oturumları, geçirilen süre ve haftalık planlar · Tüm oturumları listelemek için üyenin ismine veya süresine tıkla</span></div>
       </div>
       <div class="plans-top-r">
         <button class="btn btn-secondary btn-sm" onclick="loadAdminData()"><span class="ms" style="font-size:15px">refresh</span> Yenile</button>
@@ -6530,8 +7054,8 @@ function renderAdminView(loading = false) {
 
     <div class="plans-kpis">
       <div class="pkpi home"><span>Toplam Üye</span><b>${roster.length}</b><small>KVKK &amp; Koşullar onaylı</small></div>
-      <div class="pkpi good"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>Durum: ${saveLockedNow ? 'Kilitli' : 'Kayıt Açık'}</small></div>
-      <div class="pkpi"><span>Aktif Hafta Planı</span><b>${thisWeekPlans.length}</b><small>${escHtml(wkKey || 'aktif hafta')} · Kişi başı 1 hak</small></div>
+      <div class="pkpi good"><span>Son 24 Saat Aktif</span><b>${active24hCount}</b><small>${onlineNowCount ? `● ${onlineNowCount} çevrimiçi · ` : ''}${ADMIN_SESSIONS.length} oturum · ${_fmtDurationTr(totalAllDurSec)}</small></div>
+      <div class="pkpi"><span>Bu Hafta Kaydeden</span><b>${thisWeekPlans.length}</b><small>${escHtml(wkKey || 'aktif hafta')} · ${saveLockedNow ? 'Kilitli' : 'Kayıt Açık'}</small></div>
       <div class="pkpi"><span>Öne Çıkan Şehirler</span><b style="font-size:14px;line-height:1.35">${topCities}</b><small>Bölgesel katılım</small></div>
     </div>
 
@@ -6547,6 +7071,18 @@ function renderAdminView(loading = false) {
       </div>
       ${!ADMIN_SPECIAL_DB_OK ? `<pre style="margin:0;padding:8px 10px;border-radius:6px;background:var(--ink);color:#F8FAFC;font-size:11px;overflow-x:auto;white-space:pre-wrap;word-break:break-all">${escHtml(getSpecialAccessDbSql())}</pre>` : ''}
     </div>
+
+    ${!ADMIN_SESSIONS_DB_OK ? `
+    <div class="adm-env-sync" style="flex-direction:column;align-items:stretch;gap:8px;background:rgba(194,65,12,0.06);border-color:rgba(194,65,12,0.28)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span>
+          <strong>Oturum &amp; Süre Takibi (user_sessions):</strong>
+          <b style="color:#B45309">● Kurulum Bekliyor</b> (son giriş ve oturum geçmişi için aşağıdaki 1 kerelik SQL kodunu Supabase SQL Editor içinde çalıştır, sonra Yenile'ye bas)
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copySessionsDbSql()"><span class="ms" style="font-size:15px">content_copy</span> Oturum SQL Kopyala</button>
+      </div>
+      <pre style="margin:0;padding:8px 10px;border-radius:6px;background:var(--ink);color:#F8FAFC;font-size:11px;overflow-x:auto;white-space:pre-wrap;word-break:break-all">${escHtml(getSessionsDbSql())}</pre>
+    </div>` : ''}
 
     ${oldWeekPlans.length > 0 ? `
     <div class="adm-env-sync" style="background:rgba(194,65,12,0.06);border-color:rgba(194,65,12,0.28);flex-direction:column;align-items:stretch;gap:8px">
@@ -6567,7 +7103,7 @@ function renderAdminView(loading = false) {
     </div>` : ''}
 
     <div class="adm-bar">
-      <div style="font-size:14px;font-weight:700;color:var(--ink)">Tüm Üyeler ve Kayıtlı Planları (${filteredRoster.length})</div>
+      <div style="font-size:14px;font-weight:700;color:var(--ink)">Tüm Üyeler, Oturumlar ve Planları (${filteredRoster.length})</div>
       <input type="text" class="adm-search" value="${escHtml(ADMIN_SEARCH)}" placeholder="İsim, Gmail, şehir veya ilçe ara..." oninput="setAdminSearch(this.value)" />
     </div>
 
@@ -6579,36 +7115,39 @@ function renderAdminView(loading = false) {
           <table class="pmatrix-tbl">
             <thead>
               <tr>
-                <th class="tl">Üye (İsme Tıkla)</th>
+                <th class="tl">Üye (Oturumlar için Tıkla)</th>
+                <th class="tl">Son Giriş</th>
+                <th>Geçirilen Süre</th>
                 <th class="tl">Şehir / İlçe</th>
                 <th>Özel Mod İzni</th>
                 <th class="tl">Haftalık Plan</th>
                 <th>En İyi Blok</th>
                 <th>Canlı 12+</th>
-                <th>Son Güncelleme</th>
                 <th>Plan</th>
                 <th>KVKK Onay</th>
               </tr>
             </thead>
             <tbody>
-              ${filteredRoster.length ? filteredRoster.map(({ uid, pr, curPlan }) => {
+              ${filteredRoster.length ? filteredRoster.map(({ uid, pr, curPlan, uSessions, lastSeenIso, totalDurSec, isOnline }) => {
                 let bestHtml = '<span class="rsec-sub">-</span>';
                 let p12Html = '<span class="rsec-sub">-</span>';
                 let planHtml = '<span class="rsec-sub">Henüz kaydetmedi</span>';
-                let updTxt = '-';
                 let popHtml = '<span class="rsec-sub">-</span>';
+                const safeUid = escHtml(uid);
+                const safeWk = escHtml(curPlan ? (curPlan.week_key || '') : '');
                 if (curPlan) {
                   const ev = evaluateSavedPlanLive(curPlan);
                   const actCnt = ev.blocks.filter(b => b.cols > 0).length || ev.blocks.length;
                   const best = ev.blocks.slice().sort((a, b) => (b.currentHits - a.currentHits) || (b.dp.p12 - a.dp.p12))[0];
                   bestHtml = best ? `<span class="pb-badge ${best.statusKey}">${best.letter} · ${best.currentHits}/15</span>` : '-';
                   p12Html = `<strong>${fmtPct(ev.unionOdds.p12, 1)}</strong>`;
-                  planHtml = `<strong>${fmtInt(curPlan.total_cols)} kolon</strong> <span class="rsec-sub">· ${actCnt} blok · ${getModeLabel(curPlan.strategy_mode)}</span>`;
-                  updTxt = _fmtDateTr(curPlan.created_at);
+                  planHtml = `<button type="button" class="adm-sess-btn" onclick="inspectAdminUser('${safeUid}', '${safeWk}', 'plan')" title="Haftalık planını aç">
+                    <span><strong>${fmtInt(curPlan.total_cols)} kolon</strong> <span class="rsec-sub">· ${actCnt} blok · ${getModeLabel(curPlan.strategy_mode)}</span></span>
+                    <span class="rsec-sub">${_fmtDateTr(curPlan.created_at)}</span>
+                  </button>`;
+                  popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${safeUid}', '${safeWk}')" title="Küçük dinamik plan penceresinde aç"><span class="ms">open_in_new</span> ${actCnt}'li Aç</button>`;
                 }
                 const selCls = ADMIN_INSPECT_UID === uid ? 'adm-row-sel' : '';
-                const safeUid = escHtml(uid);
-                const safeWk = escHtml(curPlan ? (curPlan.week_key || '') : '');
                 const eLow = String(pr.email || '').trim().toLowerCase();
                 const isRowAdmin = eLow === ADMIN_EMAIL;
                 const hasSp = isRowAdmin || ADMIN_SPECIAL_EMAILS.has(eLow);
@@ -6618,26 +7157,42 @@ function renderAdminView(loading = false) {
                   : `<button type="button" class="adm-perm-btn ${hasSp ? 'on' : 'off'}" ${busy ? 'disabled' : ''} onclick="toggleAdminSpecialAccess('${escHtml(eLow)}', ${!hasSp})">
                       <span class="ms">${hasSp ? 'check_circle' : 'lock'}</span>${busy ? '...' : (hasSp ? 'AÇIK' : 'Kapalı')}
                     </button>`;
-                if (curPlan) {
-                  const ev2 = evaluateSavedPlanLive(curPlan);
-                  const actCnt2 = ev2.blocks.filter(b => b.cols > 0).length || ev2.blocks.length;
-                  popHtml = `<button type="button" class="adm-pop-btn" onclick="openAdminPlanPopup('${safeUid}', '${safeWk}')" title="Küçük dinamik plan penceresinde aç"><span class="ms">open_in_new</span> ${actCnt2}'li Aç</button>`;
-                }
+                const lastSeenHtml = isOnline
+                  ? `<button type="button" class="adm-sess-btn" onclick="inspectAdminUser('${safeUid}', null, 'sessions')" title="Tüm oturumları listele">
+                      <span class="adm-online-pill"><span class="adm-online-dot"></span>Çevrimiçi</span>
+                      <span class="rsec-sub">${_fmtDateTr(lastSeenIso)}</span>
+                    </button>`
+                  : (lastSeenIso
+                    ? `<button type="button" class="adm-sess-btn" onclick="inspectAdminUser('${safeUid}', null, 'sessions')" title="Tüm oturumları listele">
+                        <strong>${_fmtRelTimeTr(lastSeenIso)}</strong>
+                        <span class="rsec-sub">${_fmtDateTr(lastSeenIso)}</span>
+                      </button>`
+                    : '<span class="rsec-sub">-</span>');
+                const durHtml = uSessions.length
+                  ? `<button type="button" class="adm-sess-btn center" onclick="inspectAdminUser('${safeUid}', null, 'sessions')" title="Tüm oturumları listele">
+                      <strong>${_fmtDurationTr(totalDurSec)}</strong>
+                      <span class="rsec-sub">${uSessions.length} oturum</span>
+                    </button>`
+                  : '<span class="rsec-sub">-</span>';
                 return `<tr class="${selCls}">
                   <td class="tl">
-                    <button type="button" class="adm-user-link" onclick="inspectAdminUser('${safeUid}')">${escHtml(pr.full_name || 'Üye')}</button>
+                    <button type="button" class="adm-user-link" onclick="inspectAdminUser('${safeUid}', null, 'sessions')">
+                      ${isOnline ? '<span class="adm-online-dot" title="Şu an çevrimiçi"></span>' : ''}
+                      <span>${escHtml(pr.full_name || 'Üye')}</span>
+                    </button>
                     <div class="rsec-sub">${escHtml(pr.email || uid.slice(0, 8))}</div>
                   </td>
+                  <td class="tl">${lastSeenHtml}</td>
+                  <td>${durHtml}</td>
                   <td class="tl">${pr.city ? `<strong>${escHtml(pr.city)}</strong> <span class="rsec-sub">/ ${escHtml(pr.district || '-')}</span>` : '<span class="rsec-sub">-</span>'}</td>
                   <td>${permHtml}</td>
                   <td class="tl">${planHtml}</td>
                   <td>${bestHtml}</td>
                   <td>${p12Html}</td>
-                  <td class="rsec-sub">${updTxt}</td>
                   <td>${popHtml}</td>
                   <td class="rsec-sub">${_fmtDateTr(pr.terms_accepted_at || pr.created_at)}</td>
                 </tr>`;
-              }).join('') : `<tr><td colspan="9" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
+              }).join('') : `<tr><td colspan="10" class="rsec-sub" style="padding:24px">Henüz kayıtlı üye yok.</td></tr>`}
             </tbody>
           </table>
         </div>`}
