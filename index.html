@@ -8243,82 +8243,68 @@ function setWeeklyStatus(st, btn) {
   renderMatchList();
 }
 
-/* Phase 27 Backtest-Proven High-Value Signal Engine (1,533 matches across 2.5 seasons: 2024-26 Train + 2026-27 OOS).
-   Filters OUT low-yield 1.10-1.25 favorites and surfaces ONLY empirically validated flow-divergence & elite-tempo signals! */
+/* Phase 27 Backtest-Proven High-Value Signal Engine (STRICTLY MODEL'S OWN GREEN-LIT PICKS!).
+   - Rule 1: NEVER includes any match that failed our model's dynamic league threshold (t1 === 0 && t2 === 0).
+   - Rule 2: Excludes low-yield 1.10-1.30 picks (ÇŞ 1X/X2, 1.5 Üst, 3.5 Alt, and >69% ultra-short favorites).
+   - Surfaces ONLY green-lit Tekli MS 1/2 (52%-69% sweet-spot value, boosted by sharp inflow) & Strong/Peak 2,5 A/Ü! */
 function getHighValueSignal(m) {
   if (!m || isMatchFinished(m)) return null;
-  const h1 = Number(m.Hyb1 || 0), hx = Number(m.HybX || 0), h2 = Number(m.Hyb2 || 0);
-  const p1 = Number(m.P1 || h1), px = Number(m.PX || hx), p2 = Number(m.P2 || h2);
-  const m1 = Number(m.Mkt1 || h1), mx = Number(m.MktX || hx), m2 = Number(m.Mkt2 || h2);
-  const dp = Number(m.dp_total || 0);
-  const o25 = Number(m.Over25 || 0);
-  const totXg = Number(m.H_xG || 0) + Number(m.A_xG || 0);
-  const favIdx = (h1 >= hx && h1 >= h2) ? 0 : (h2 >= hx ? 2 : 1);
-  const favHyb = [h1, hx, h2][favIdx];
-  const favStat = [p1, px, p2][favIdx];
-  const favMkt = [m1, mx, m2][favIdx];
-  const openFav = favMkt - dp;
-  const tq = Array.isArray(m.toto_q) && m.toto_q.length === 3 ? m.toto_q : null;
-  const pq = Number(m.pq_fav || 0);
+  const t1 = getPrimaryConfTier(m);
+  const t2 = getOUConfTier(m);
+  if (t1 === 0 && t2 === 0) return null; // Strictly model's own green-lit selections ONLY!
 
-  // Tier 1 (Strongest across both Train & OOS: +11.8% Fair ROI / +6.5% Net ROI): Favorite Fade / Ters Akış
-  if ((favIdx === 0 || favIdx === 2) && openFav >= 48.0 && dp <= -2.5) {
-    const pick = favIdx === 0 ? L('ÇŞ X2', 'DC X2') : L('ÇŞ 1X', 'DC 1X');
-    const dpTxt = fmtNum(dp, 1);
-    return {
-      score: 100 + Math.abs(dp),
-      tierCls: 't-fade',
-      tag: L('Ters Akış', 'Reverse Flow'),
-      pick,
-      reason: L(`Favori açılıştan ${dpTxt} puan geriledi · karşıt değer sinyali`, `Favorite drifted ${dpTxt}pp from open · contrarian value signal`),
-    };
+  const pp = m.primary_pick || null;
+  const sp = m.secondary_pick || null;
+  const sc = sp ? String(sp.code || '').toLowerCase() : '';
+  const dp = Number(m.dp_total || 0);
+  const totXg = Number(m.H_xG || 0) + Number(m.A_xG || 0);
+  const cands = [];
+
+  // 1. Green-lit Single MS 1 / MS 2 in true value zone (pct <= 69%, ~1.45-1.95 fair value, NOT 1.12 heavy favs!)
+  if (t1 > 0 && pp && pp.kind === 'ms') {
+    const pct = Number(pp.pct || 0);
+    const pt = formatPickPartsForMode(pp, true);
+    const pickLbl = pt.pct ? `${pt.lbl} · ${pt.pct}` : pt.lbl;
+    if (pct <= 69.0) {
+      if (dp >= 2.5) {
+        const dpTxt = '+' + fmtNum(dp, 1);
+        cands.push({
+          score: 110 + dp + t1 * 3,
+          tierCls: 't-steam',
+          tag: L('Akış + Tekli', 'Flow + Single'),
+          pick: pickLbl,
+          reason: L(`Model yeşil (Seviye ${t1}/3) · açılıştan ${dpTxt}p güçlü yönelim`, `Model green (Tier ${t1}/3) · strong ${dpTxt}pp inflow from open`),
+        });
+      } else {
+        cands.push({
+          score: 88 + t1 * 5 + Math.max(0, dp),
+          tierCls: 't-crowd',
+          tag: L('Model Tekli', 'Model Single'),
+          pick: pickLbl,
+          reason: L(`Lig dinamik eşiğini aşan tekli seçim (Seviye ${t1}/3 · dengeli değer bandı)`, `League-threshold single pick (Tier ${t1}/3 · balanced value zone)`),
+        });
+      }
+    }
   }
-  // Tier 2 (Cross-validated +12.3% Fair ROI / +6.9% Net ROI): Steam + Model Consensus
-  if ((favIdx === 0 || favIdx === 2) && dp >= 2.5 && favHyb >= 42.0 && (favStat - favMkt) >= -2.5) {
-    const pick = favIdx === 0 ? L('MS 1', 'Home 1') : L('MS 2', 'Away 2');
-    const dpTxt = '+' + fmtNum(dp, 1);
-    return {
-      score: 90 + dp,
-      tierCls: 't-steam',
-      tag: L('Akış + Model', 'Flow + Model'),
-      pick,
-      reason: L(`Açılıştan ${dpTxt} puan yönelim + istatistik modeli aynı tarafta`, `${dpTxt}pp inflow from open aligned with statistical model`),
-    };
-  }
-  // Tier 3 (67.3% OOS Hit @ 1.71 fair): Sharp Steam on Single 1 or 2
-  if ((favIdx === 0 || favIdx === 2) && dp >= 3.5 && favHyb >= 42.0) {
-    const pick = favIdx === 0 ? L('MS 1', 'Home 1') : L('MS 2', 'Away 2');
-    const dpTxt = '+' + fmtNum(dp, 1);
-    return {
-      score: 85 + dp,
-      tierCls: 't-steam',
-      tag: L('Güçlü Akış', 'Strong Flow'),
-      pick,
-      reason: L(`Açılıştan bu yana ${dpTxt} puan yoğun piyasa hareketi`, `Strong ${dpTxt}pp probability move since open`),
-    };
-  }
-  // Tier 4 (Special Mode when public crowding data available): Crowded Fragile Favorite
-  if (tq && (favIdx === 0 || favIdx === 2) && Number(tq[favIdx]) >= 60 && favHyb <= 54.0 && pq > 0 && pq <= 0.80) {
-    const pick = favIdx === 0 ? L('ÇŞ X2', 'DC X2') : L('ÇŞ 1X', 'DC 1X');
-    return {
-      score: 80 + (Number(tq[favIdx]) - favHyb) / 5.0,
-      tierCls: 't-crowd',
-      tag: L('Yoğunluk Sapması', 'Crowding Gap'),
-      pick,
-      reason: L(`Toplum tercihi %${tq[favIdx]} iken model %${Math.round(favHyb)} düzeyinde`, `Public preference ${tq[favIdx]}% vs model ${Math.round(favHyb)}%`),
-    };
-  }
-  // Tier 5 (63.2% OOS Hit @ 1.69 fair): Elite High-Tempo 2.5 Over
-  if (o25 >= 64.0 && totXg >= 3.30) {
-    return {
-      score: 70 + (o25 - 60.0),
+
+  // 2. Green-lit Strong/Peak 2.5 Over or 2.5 Under (t2 >= 2 -> ~1.50-1.85 value; strictly excludes 1.5 Üst & 3.5 Alt!)
+  if (t2 >= 2 && sp && (sc === 'o25' || sc === 'u25')) {
+    const pct = Number(sp.pct || 0);
+    const pt = formatPickPartsForMode(sp, false);
+    const pickLbl = pt.pct ? `${pt.lbl} · ${pt.pct}` : pt.lbl;
+    const isOver = sc === 'o25';
+    cands.push({
+      score: 94 + t2 * 4 + (pct - 60.0) * 0.5,
       tierCls: 't-tempo',
-      tag: L('Elit Tempo', 'Elite Tempo'),
-      pick: `${L('2,5 Üst', 'O2.5')} · %${Math.round(o25)}`,
-      reason: L(`Toplam beklenen gol ${fmtNum(totXg, 2)} xG · yüksek gol temposu`, `Combined ${fmtNum(totXg, 2)} xG · peak scoring tempo`),
-    };
+      tag: isOver ? L('Elit 2,5 Üst', 'Elite O2.5') : L('Elit 2,5 Alt', 'Elite U2.5'),
+      pick: pickLbl,
+      reason: L(`Model yeşil (Seviye ${t2}/3) · ${fmtNum(totXg, 2)} toplam xG`, `Model green (Tier ${t2}/3) · ${fmtNum(totXg, 2)} total xG`),
+    });
   }
-  return null;
+
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.score - a.score);
+  return cands[0];
 }
 
 /* Phase 25 Backtest-Calibrated Dynamic Per-League Confidence Thresholds (n=5,069 matches, 2025-26 + 2026-27) */
@@ -8713,7 +8699,7 @@ function renderMatchList() {
   if (isValueView) {
     htmlParts.push(`
       <div class="wk-val-banner">
-        <span><strong>${L('Yüksek Değerli Eleme (Faz 27 Ar-Ge):', 'High-Value Filter (Phase 27 R&D):')}</strong> ${L('Düşük getirili sıradan favoriler elenir; açılış-güncel akış kırılımı (ters akış & yoğun yönelim), toplum sapması ve elit gol temposu yakalanan maçlar güç sırasına göre listelenir.', 'Low-yield routine favorites are filtered out; matches with sharp flow shifts, reverse drift, crowding divergence and elite tempo are ranked by signal strength.')}</span>
+        <span><strong>${L('Yüksek Değerli (Modelin Yeşil Seçimleri):', 'High-Value (Model Green Picks Only):')}</strong> ${L('Yalnızca dinamik güven eşiğini geçip yeşil yanan seçimler arasından düşük getirili ÇŞ / 1,5 Üst / 3,5 Alt elenir; tekli MS 1-2 (%52-%69 değer bandı + akış) ve güçlü 2,5 Alt/Üst (Seviye 2-3/3) sıralanır.', 'Filtered strictly from model green-lit picks: low-yield DC / 1.5 O / 3.5 U are excluded, keeping single MS 1-2 (52%-69% value zone + flow) and strong Tier 2-3/3 2.5 O/U.')}</span>
       </div>`);
   }
   if (searchedAcrossAll) {
