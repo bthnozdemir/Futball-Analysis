@@ -4156,11 +4156,17 @@ function applyStaticI18n() {
 
   const hdrUpdEl = document.getElementById('hdr-update-txt');
   if (hdrUpdEl) {
-    const rawUpd = (OV && (OV.server_updated_trt || OV.auto_updated_trt))
-      || (OV && OV.live_changes && OV.live_changes.updated_trt)
-      || (LIVE_DATA && LIVE_DATA.updated_trt)
-      || '';
-    if (rawUpd) {
+    const isServerWarming = Boolean(OV && OV.server_refreshing && !OV.server_updated_trt);
+    const rawUpd = (OV && OV.server_updated_trt)
+      || (isServerWarming ? '' : (
+          (LIVE_DATA && LIVE_DATA.updated_trt)
+          || (OV && OV.auto_updated_trt)
+          || (OV && OV.live_changes && OV.live_changes.updated_trt)
+          || ''
+      ));
+    if (isServerWarming) {
+      hdrUpdEl.innerHTML = `<span class="hdr-upd-pre">${L('Veriler ', 'Data ')}</span>${L('Güncelleniyor...', 'Syncing...')}`;
+    } else if (rawUpd) {
       const mTime = String(rawUpd).match(/(\d{1,2}:\d{2})/);
       const tm = mTime ? mTime[1] : String(rawUpd).split('·').pop().trim();
       hdrUpdEl.innerHTML = `<span class="hdr-upd-pre">${L('Son güncelleme ', 'Updated ')}</span>${escHtml(tm)}`;
@@ -7844,6 +7850,51 @@ function renderPlansView() {
   `;
 }
 
+let OV_WARM_POLL_TRIES = 0;
+let OV_WARM_POLL_TIMER = null;
+let OV_BG_REFRESH_TIMER = null;
+
+async function syncOverviewFromServer(includeMatches = false) {
+  try {
+    const ovFresh = await fetch('/api/overview?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
+    if (!ovFresh || typeof ovFresh !== 'object') return false;
+    const prevUpd = (OV && OV.server_updated_trt) || '';
+    const nextUpd = ovFresh.server_updated_trt || '';
+    const changed = Boolean(nextUpd && nextUpd !== prevUpd);
+    OV = ovFresh;
+    applySpecialBundleToState();
+    applyStaticI18n();
+    if ((includeMatches || changed) && nextUpd) {
+      const mFresh = await fetch('/api/matches?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+      if (mFresh && Array.isArray(mFresh.matches) && mFresh.matches.length) {
+        MATCHES = mFresh.matches;
+        applySpecialBundleToState();
+        if (CURRENT_VIEW === 'cockpit') { MATCH_LIST_DIRTY = false; renderMatchList(); }
+        else MATCH_LIST_DIRTY = true;
+      }
+    }
+    return Boolean(!OV.server_refreshing && OV.server_updated_trt);
+  } catch (_) {
+    return false;
+  }
+}
+
+function scheduleOverviewAutoSync() {
+  if (OV_WARM_POLL_TIMER) { clearTimeout(OV_WARM_POLL_TIMER); OV_WARM_POLL_TIMER = null; }
+  if (OV && (OV.server_refreshing || !OV.server_updated_trt) && OV_WARM_POLL_TRIES < 10) {
+    OV_WARM_POLL_TRIES++;
+    OV_WARM_POLL_TIMER = setTimeout(async () => {
+      const ready = await syncOverviewFromServer(true);
+      if (!ready) scheduleOverviewAutoSync();
+    }, 3000);
+  }
+  if (!OV_BG_REFRESH_TIMER) {
+    OV_BG_REFRESH_TIMER = setInterval(() => {
+      if (!document.hidden) syncOverviewFromServer(false);
+    }, 180000); // Keep header timestamp & odds fresh every 3 min while tab is open
+  }
+}
+
 /* ===== INIT ===== */
 async function init() {
   document.documentElement.lang = LANG;
@@ -7888,13 +7939,14 @@ async function init() {
 
   try {
     const [mRes, ovRes] = await Promise.all([
-      fetch('/api/matches', { cache: 'no-store' }).then(r => r.json()),
-      fetch('/api/overview', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/api/matches?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()),
+      fetch('/api/overview?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()),
     ]);
     MATCHES = mRes.matches || [];
     OV = ovRes;
     applySpecialBundleToState();
     applyStaticI18n();
+    scheduleOverviewAutoSync();
     const startId = (initRt.matchId && MATCHES.some(m => m.id === initRt.matchId))
       ? initRt.matchId
       : ((MATCHES.find(m => !isMatchFinished(m)) || MATCHES[0] || {}).id || null);

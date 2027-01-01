@@ -489,7 +489,7 @@ class RenderApp:
                 gz = gzip.compress(raw, compresslevel=6) if do_gz else None
                 self._static_assets[route] = (ctype, raw, gz)
 
-    def _rebuild_http_caches(self):
+    def _rebuild_http_caches(self, refreshing: bool | None = None):
         """Pre-encode & pre-gzip static HTML and JSON payloads once in RAM (cuts CPU ~10x and bandwidth ~80%)."""
         for m in self.bundle["matches"]:
             det_m = self.bundle["match_details"].get(m["id"], {})
@@ -511,11 +511,10 @@ class RenderApp:
             for m in self.bundle["matches"]
         ]
         pub_ov = {k: v for k, v in self.bundle["overview"].items() if k != "sportoto"}
-        live_lc_trt = ""
-        if isinstance(pub_ov.get("live_changes"), dict):
-            live_lc_trt = str(pub_ov["live_changes"].get("updated_trt") or "")
         pub_ov["auto_updated_trt"] = str(self.bundle.get("auto_updated_trt") or "")
-        pub_ov["server_updated_trt"] = str(self._auto_odds_last_trt or pub_ov["auto_updated_trt"] or live_lc_trt)
+        is_ref = (self._auto_odds_last_trt is None or self._auto_odds_running) if refreshing is None else bool(refreshing)
+        pub_ov["server_refreshing"] = is_ref
+        pub_ov["server_updated_trt"] = str(self._auto_odds_last_trt or "")
         m_raw = json.dumps({"matches": pub_matches}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         m_gz = gzip.compress(m_raw, compresslevel=6)
         ov_raw = json.dumps(pub_ov, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -594,7 +593,7 @@ class RenderApp:
     def _start_auto_odds_thread(self):
         """Europe-to-Turkey adaptive scheduler: 3h sleep / 1h work / 15m match window + instant Spor Toto rollover."""
         def _loop():
-            time.sleep(4)  # Let HTTP server bind /healthz immediately first
+            time.sleep(0.5)  # Bind /healthz first, then warm live odds & timestamp immediately
             while True:
                 try:
                     self._maybe_rollover_sportoto_week(rebuild_cache=True)
@@ -1252,9 +1251,10 @@ class RenderApp:
             self._auto_odds_last_trt = full_trt
             self._auto_odds_last_status = f"ok_{updated_cnt}_matches"
 
-            if updated_cnt > 0:
-                lc = self.bundle["overview"]["live_changes"]
+            lc = self.bundle["overview"].get("live_changes")
+            if isinstance(lc, dict):
                 lc["updated_trt"] = full_trt
+            if updated_cnt > 0 and isinstance(lc, dict):
                 movers.sort(key=lambda x: -x[0])
                 items_auto = [x[1] for x in movers[:6]]
                 if not items_auto:
@@ -1280,9 +1280,8 @@ class RenderApp:
                 lc["revisions"] = revs[:10]
                 lc["headline"] = rev_auto["headline"]
                 lc["items"] = rev_auto["items"]
-        xi_cnt = self._refresh_confirmed_lineups_all_leagues()
-        if updated_cnt > 0 or xi_cnt > 0:
-            self._rebuild_http_caches()
+        self._refresh_confirmed_lineups_all_leagues()
+        self._rebuild_http_caches(refreshing=False)
         return updated_cnt
 
     def _refresh_confirmed_lineups_all_leagues(self) -> int:
