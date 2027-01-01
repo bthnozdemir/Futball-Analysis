@@ -3380,6 +3380,7 @@
           <div class="pitch-toolbar">
             <div class="pitch-ctrls">
               <button id="flow-btn" class="btn btn-primary btn-sm" onclick="toggleFlow()"><span class="ms">play_arrow</span> Oynat</button>
+              <button id="btn-export-1080p" class="btn btn-secondary btn-sm" style="display:none" onclick="exportMatch1080pVideo()" title="Admin: 2D maç simülasyonunu Full HD 1080p sessiz MP4 video olarak indir"><span class="ms">movie</span> <span id="btn-exp-vid-txt">1080p MP4</span></button>
               <button class="btn btn-secondary btn-sm" onclick="rerollScenario()">Sürpriz</button>
               <button class="btn btn-secondary btn-sm" onclick="selectInterval(null)">Diziliş</button>
               <button id="kademe-btn" class="btn btn-secondary btn-sm" onclick="toggleKademe()">Eşleşme</button>
@@ -5829,6 +5830,8 @@ function renderProfileHeader() {
   const menuEl = document.getElementById('hdr-prof-menu');
   const navAdm = document.getElementById('nav-admin');
   if (navAdm) navAdm.style.display = isAdminUser() ? '' : 'none';
+  const expVidBtn = document.getElementById('btn-export-1080p');
+  if (expVidBtn) expVidBtn.style.display = isAdminUser() ? '' : 'none';
   if (!wrap || !avEl || !nmEl || !menuEl) return;
   wrap.classList.add('show');
   if (!CURRENT_USER) {
@@ -8649,6 +8652,524 @@ function stopFlow() {
   if (FLOW_TIMER) { clearInterval(FLOW_TIMER); FLOW_TIMER = null; }
   const btn = document.getElementById('flow-btn');
   if (btn) { btn.classList.remove('playing'); btn.innerHTML = `<span class="ms">play_arrow</span> Oynat`; }
+}
+
+/* ===== ADMIN-ONLY FULL HD 1080P (1920x1080, 30FPS, SILENT) 2D MATCH MP4 EXPORTER ===== */
+let VID_EXPORT_BUSY = false;
+let VID_EXPORT_ABORT = false;
+
+function _pick1080pVideoMime() {
+  if (typeof MediaRecorder === 'undefined') return null;
+  const cands = [
+    { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+    { mime: 'video/mp4;codecs=avc1', ext: 'mp4' },
+    { mime: 'video/mp4', ext: 'mp4' },
+    { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+    { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+    { mime: 'video/webm', ext: 'webm' },
+  ];
+  for (const c of cands) {
+    try { if (MediaRecorder.isTypeSupported(c.mime)) return c; } catch (_) {}
+  }
+  return { mime: '', ext: 'webm' };
+}
+
+function _rrect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+async function exportMatch1080pVideo() {
+  if (!isAdminUser()) return;
+  if (VID_EXPORT_BUSY) {
+    VID_EXPORT_ABORT = true;
+    return;
+  }
+  if (!CURRENT_DETAIL || !CURRENT_DETAIL.match) {
+    showSimpleToast('Önce bir maç seçmelisin.');
+    return;
+  }
+  const mimeObj = _pick1080pVideoMime();
+  if (!mimeObj) {
+    showSimpleToast('Bu tarayıcı video kaydını (MediaRecorder) desteklemiyor.');
+    return;
+  }
+
+  stopFlow();
+  VID_EXPORT_BUSY = true;
+  VID_EXPORT_ABORT = false;
+  const btn = document.getElementById('btn-export-1080p');
+  const txtEl = document.getElementById('btn-exp-vid-txt');
+  const setProg = (s) => { if (txtEl) txtEl.textContent = s; };
+  if (btn) btn.classList.add('playing');
+  setProg('Hazırlanıyor...');
+
+  try {
+    const det = CURRENT_DETAIL;
+    const m = det.match;
+    const sc = CURRENT_SCENARIO || buildMatchScenario(det, SCENARIO_SEED || 0);
+    const ivs = (det.sim_5min || det.sim_10min).intervals || [];
+    const steps = sc.steps || [];
+    const hXi = (det.home_tactics && det.home_tactics.xi) ? det.home_tactics.xi : [];
+    const aXi = (det.away_tactics && det.away_tactics.xi) ? det.away_tactics.xi : [];
+    const lgName = (LG_META[m.league] && LG_META[m.league].name) || m.league_tr || '';
+
+    const W = 1920, H = 1080, FPS = 30;
+    const PX = 120, PY = 152, PW = 1680, PH = 840; // Exact 2:1 Full HD pitch rectangle
+    const f2px = (xm, ym) => [PX + (xm / 105.0) * PW, PY + (ym / 68.0) * PH];
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const stream = canvas.captureStream(FPS);
+    const recOpts = { videoBitsPerSecond: 8000000 };
+    if (mimeObj.mime) recOpts.mimeType = mimeObj.mime;
+    const recorder = new MediaRecorder(stream, recOpts);
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    const recDone = new Promise((resolve) => { recorder.onstop = resolve; });
+
+    // Precompute base player positions for smooth interpolation
+    const makeBaseNodes = () => {
+      const out = [];
+      hXi.forEach((p, idx) => out.push({ side: 'home', idx, p, x: p.x_m, y: p.y_m, tx: p.x_m, ty: p.y_m }));
+      aXi.forEach((p, idx) => out.push({ side: 'away', idx, p, x: 105 - p.x_m, y: 68 - p.y_m, tx: 105 - p.x_m, ty: 68 - p.y_m }));
+      return out;
+    };
+    const nodes = makeBaseNodes();
+
+    const setStepTargets = (stepIdx, stage) => {
+      const st = steps[stepIdx];
+      if (!st) return;
+      const isHomeAtt = st.attSide === 'home';
+      const dir = isHomeAtt ? 1 : -1;
+      const phase = stepIdx * 1.3 + stage * 0.9;
+      let creatorKey = null, bestD = 1e9;
+      nodes.forEach(n => {
+        if (n.side === st.attSide && n.p.slot_line !== 'GK' && n.p.name !== (st.shooter && st.shooter.name)) {
+          const rx0 = n.side === 'home' ? n.p.x_m : (105 - n.p.x_m);
+          const ry0 = n.side === 'home' ? n.p.y_m : (68 - n.p.y_m);
+          const d = Math.hypot(rx0 - st.wingX, ry0 - st.wingY);
+          if (d < bestD) { bestD = d; creatorKey = `${n.side}_${n.idx}`; }
+        }
+      });
+      nodes.forEach(n => {
+        const isH = n.side === 'home';
+        const isAtt = n.side === st.attSide;
+        const isSh = isAtt && st.shooter && n.p.name === st.shooter.name;
+        const isCr = creatorKey === `${n.side}_${n.idx}`;
+        let fx = isH ? n.p.x_m : (105 - n.p.x_m);
+        let fy = isH ? n.p.y_m : (68 - n.p.y_m);
+        if (n.p.slot_line === 'GK') {
+          fx = isH ? (isHomeAtt ? 14 : 6.5) : (isHomeAtt ? 98.5 : 91);
+          fy = 34 + Math.sin(phase) * 2.0;
+        } else if (isSh) {
+          const t = stage === 0 ? 0.55 : 1.0;
+          fx = fx * (1 - t) + st.boxX * t;
+          fy = fy * (1 - t) + st.boxY * t;
+        } else if (isCr) {
+          const t = stage === 0 ? 0.85 : 0.95;
+          fx = fx * (1 - t) + st.wingX * t;
+          fy = fy * (1 - t) + st.wingY * t;
+        } else {
+          const lineAdv = n.p.slot_line === 'ATT' ? 15 : (n.p.slot_line === 'MID' ? 13 : 10);
+          fx += dir * (lineAdv + stage * 4.5) + Math.sin(phase + n.idx * 1.7) * 2.0;
+          fy += (st.wingY - fy) * (isAtt ? 0.16 : 0.22) + Math.cos(phase + n.idx * 2.1) * 1.8;
+        }
+        n.tx = Math.max(5.5, Math.min(99.5, fx));
+        n.ty = Math.max(5.5, Math.min(62.5, fy));
+      });
+    };
+
+    const drawFrame = (state) => {
+      // 1) Deep broadcast background
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#0C1411');
+      bg.addColorStop(1, '#121E19');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2) Top Broadcast Scoreboard Bar (y=24..118)
+      _rrect(ctx, 120, 24, 1680, 96, 18);
+      ctx.fillStyle = 'rgba(20, 32, 27, 0.96)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.stroke();
+
+      // Left brand & league
+      ctx.fillStyle = '#34D399';
+      ctx.font = '700 18px Archivo, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ICTUS FOOTBALL', 156, 56);
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.65)';
+      ctx.font = '600 15px Archivo, system-ui, sans-serif';
+      ctx.fillText(`${lgName} · 2D AI Simülasyon`, 156, 86);
+
+      // Center Home - Score - Away
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '700 30px Archivo, system-ui, sans-serif';
+      ctx.fillText(String(m.home || 'Ev'), 840, 72);
+      ctx.beginPath(); ctx.arc(864, 72, 9, 0, Math.PI * 2); ctx.fillStyle = '#3B82F6'; ctx.fill();
+
+      // Score box
+      _rrect(ctx, 892, 40, 136, 64, 12);
+      ctx.fillStyle = '#0B110E';
+      ctx.fill();
+      ctx.strokeStyle = state.isGoalFlash ? '#22C55E' : 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = state.isGoalFlash ? 3 : 1.5;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = state.isGoalFlash ? '#4ADE80' : '#FFFFFF';
+      ctx.font = '800 36px Archivo, system-ui, sans-serif';
+      ctx.fillText(`${state.sh} - ${state.sa}`, 960, 73);
+
+      ctx.beginPath(); ctx.arc(1056, 72, 9, 0, Math.PI * 2); ctx.fillStyle = '#F97316'; ctx.fill();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '700 30px Archivo, system-ui, sans-serif';
+      ctx.fillText(String(m.away || 'Dep'), 1080, 72);
+
+      // Right 5-minute clock pill
+      _rrect(ctx, 1630, 42, 138, 60, 12);
+      ctx.fillStyle = state.clockTxt === 'MS' ? '#15803D' : '#1E293B';
+      ctx.fill();
+      ctx.strokeStyle = state.clockTxt === 'MS' ? '#4ADE80' : 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 28px Archivo, system-ui, sans-serif';
+      ctx.fillText(state.clockTxt, 1699, 73);
+
+      // 3) Full HD 2D Pitch (PX, PY, PW, PH)
+      ctx.save();
+      _rrect(ctx, PX, PY, PW, PH, 16);
+      ctx.clip();
+
+      // Mowed grass stripes
+      const nStripes = 12;
+      const sw = PW / nStripes;
+      for (let i = 0; i < nStripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#1B6B3A' : '#1F7741';
+        ctx.fillRect(PX + i * sw, PY, sw + 1, PH);
+      }
+
+      // Active corridor spotlight (strictly inside pitch)
+      if (state.zone) {
+        const [zx1, zy1] = f2px(state.zone.xLo, state.zone.yLo);
+        const [zx2, zy2] = f2px(state.zone.xHi, state.zone.yHi);
+        ctx.fillStyle = state.zone.isHome ? 'rgba(59, 130, 246, 0.14)' : 'rgba(249, 115, 22, 0.14)';
+        ctx.fillRect(Math.min(zx1, zx2), Math.min(zy1, zy2), Math.abs(zx2 - zx1), Math.abs(zy2 - zy1));
+      }
+
+      // Crisp white pitch markings
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 3;
+      const pad = 22;
+      ctx.strokeRect(PX + pad, PY + pad, PW - pad * 2, PH - pad * 2);
+      // Halfway line & center circle
+      ctx.beginPath();
+      ctx.moveTo(PX + PW / 2, PY + pad);
+      ctx.lineTo(PX + PW / 2, PY + PH - pad);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(PX + PW / 2, PY + PH / 2, 112, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(PX + PW / 2, PY + PH / 2, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      // Penalty areas & 6-yard boxes
+      const penW = 256, penH = 492, boxW = 86, boxH = 224;
+      ctx.strokeRect(PX + pad, PY + (PH - penH) / 2, penW, penH);
+      ctx.strokeRect(PX + PW - pad - penW, PY + (PH - penH) / 2, penW, penH);
+      ctx.strokeRect(PX + pad, PY + (PH - boxH) / 2, boxW, boxH);
+      ctx.strokeRect(PX + PW - pad - boxW, PY + (PH - boxH) / 2, boxW, boxH);
+      // Penalty spots
+      ctx.beginPath(); ctx.arc(PX + pad + 172, PY + PH / 2, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(PX + PW - pad - 172, PY + PH / 2, 4.5, 0, Math.PI * 2); ctx.fill();
+      // Goal mouths
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeRect(PX + 4, PY + (PH - 110) / 2, pad - 4, 110);
+      ctx.strokeRect(PX + PW - pad, PY + (PH - 110) / 2, pad - 4, 110);
+
+      // Ball trail
+      if (state.trail && state.trail.length >= 2) {
+        ctx.beginPath();
+        state.trail.forEach((pt, idx) => {
+          const [bx, by] = f2px(pt[0], pt[1]);
+          if (idx === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+        });
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 8]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 22 Players
+      nodes.forEach(n => {
+        const [px, py] = f2px(n.x, n.y);
+        const isH = n.side === 'home';
+        const isHi = state.hiName && n.p.name === state.hiName && n.side === state.hiSide;
+        ctx.beginPath();
+        ctx.arc(px, py, isHi ? 22 : 18, 0, Math.PI * 2);
+        ctx.fillStyle = isH ? '#2563EB' : '#EA580C';
+        ctx.fill();
+        ctx.lineWidth = isHi ? 4 : 2.5;
+        ctx.strokeStyle = isHi ? '#FDE047' : '#FFFFFF';
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 15px Archivo, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(n.p.jersey || (n.idx + 1)), px, py + 1);
+
+        // Short surname strictly inside pitch
+        const nm = surname(n.p.name || '');
+        if (nm) {
+          ctx.font = '700 13px Archivo, system-ui, sans-serif';
+          const lblY = Math.min(PY + PH - 34, py + 31);
+          ctx.fillStyle = 'rgba(10, 18, 14, 0.72)';
+          const tw = ctx.measureText(nm).width + 12;
+          const lx = Math.max(PX + 28, Math.min(PX + PW - 28 - tw, px - tw / 2));
+          _rrect(ctx, lx, lblY - 10, tw, 20, 6);
+          ctx.fill();
+          ctx.fillStyle = '#F8FAFC';
+          ctx.fillText(nm, lx + tw / 2, lblY);
+        }
+      });
+
+      // Animated Ball
+      if (state.ball) {
+        const [bx, by] = f2px(state.ball[0], state.ball[1]);
+        if (state.isGoalFlash) {
+          ctx.beginPath();
+          ctx.arc(bx, by, 24 + state.goalPulse * 48, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(74, 222, 128, ${Math.max(0, 1 - state.goalPulse)})`;
+          ctx.lineWidth = 6;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(bx, by, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#0F172A';
+        ctx.stroke();
+      }
+
+      // Event Callout Pill - STRICTLY CLAMPED INSIDE THE PITCH!
+      if (state.eventText) {
+        const isGoal = Boolean(state.isGoalBanner);
+        const isRed = Boolean(state.isRedBanner);
+        ctx.font = isGoal ? '800 32px Archivo, system-ui, sans-serif' : '700 22px Archivo, system-ui, sans-serif';
+        const textW = ctx.measureText(state.eventText).width;
+        const padX = isGoal ? 34 : 24;
+        const cardW = Math.min(PW - 80, textW + padX * 2);
+        const cardH = isGoal ? 74 : 52;
+        let cx = isGoal ? (PX + (PW - cardW) / 2) : (state.eventAnchorX - cardW / 2);
+        let cy = isGoal ? (PY + (PH - cardH) / 2) : (state.eventAnchorY - cardH - 36);
+        // Hard clamp inside pitch lines so text NEVER exits the pitch!
+        cx = Math.max(PX + 34, Math.min(PX + PW - cardW - 34, cx));
+        cy = Math.max(PY + 34, Math.min(PY + PH - cardH - 34, cy));
+
+        _rrect(ctx, cx, cy, cardW, cardH, isGoal ? 16 : 12);
+        ctx.fillStyle = isGoal ? 'rgba(20, 83, 45, 0.94)' : (isRed ? 'rgba(127, 29, 29, 0.94)' : 'rgba(15, 23, 42, 0.88)');
+        ctx.fill();
+        ctx.lineWidth = isGoal ? 3 : 2;
+        ctx.strokeStyle = isGoal ? '#4ADE80' : (isRed ? '#F87171' : 'rgba(255, 255, 255, 0.28)');
+        ctx.stroke();
+
+        ctx.fillStyle = isGoal ? '#ECFDF5' : '#F8FAFC';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.eventText, cx + cardW / 2, cy + cardH / 2 + 1, cardW - 24);
+      }
+
+      ctx.restore();
+      // Pitch outer border
+      _rrect(ctx, PX, PY, PW, PH, 16);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.stroke();
+
+      // 4) Bottom Timeline & xG Bar (y=1012..1062)
+      const prog = Math.max(0, Math.min(1, state.progress || 0));
+      _rrect(ctx, 120, 1022, 1680, 10, 5);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.fill();
+      if (prog > 0) {
+        _rrect(ctx, 120, 1022, Math.max(12, 1680 * prog), 10, 5);
+        ctx.fillStyle = '#22C55E';
+        ctx.fill();
+      }
+      ctx.font = '600 16px Archivo, system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.78)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`Beklenen xG: ${fmtNum(state.xgH, 2)} - ${fmtNum(state.xgA, 2)}`, 120, 1054);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.52)';
+      ctx.fillText('ictusfootball.onrender.com · İstatistiksel 2D Simülasyon', 1800, 1054);
+    };
+
+    const waitFrame = () => new Promise(r => setTimeout(r, Math.round(1000 / FPS)));
+    const totalFrames = FPS + steps.length * FPS + Math.round(FPS * 2);
+    let doneFrames = 0;
+
+    recorder.start();
+
+    // Intro: 1.0s (0')
+    for (let f = 0; f < FPS; f++) {
+      if (VID_EXPORT_ABORT) break;
+      drawFrame({
+        sh: 0, sa: 0, clockTxt: "0'", progress: 0, xgH: 0, xgA: 0,
+        ball: [52.5, 34],
+        eventText: `${m.home} - ${m.away} · Maç Başladı`,
+        eventAnchorX: PX + PW / 2, eventAnchorY: PY + PH / 2 + 40,
+      });
+      doneFrames++;
+      await waitFrame();
+    }
+
+    // 18 Five-Minute Slices (5', 10', ..., 90')
+    let lastSh = 0, lastSa = 0, lastXgH = 0, lastXgA = 0;
+    for (let idx = 0; idx < steps.length && !VID_EXPORT_ABORT; idx++) {
+      const st = steps[idx];
+      const iv = ivs[idx] || {};
+      const min5 = Math.min(90, (idx + 1) * 5);
+      const clock5 = `${min5}'`;
+      const isHomeAtt = st.attSide === 'home';
+      const xLo = isHomeAtt ? 52.5 : 0, xHi = isHomeAtt ? 105 : 52.5;
+      const yLo = st.lane === 'LEFT' ? (isHomeAtt ? 0 : 45.3) : (st.lane === 'RIGHT' ? (isHomeAtt ? 45.3 : 0) : 20);
+      const yHi = st.lane === 'LEFT' ? (isHomeAtt ? 22.7 : 68) : (st.lane === 'RIGHT' ? (isHomeAtt ? 68 : 22.7) : 48);
+      const startPt = [52.5, 34];
+      const wingPt = [st.wingX || 72, st.wingY || 20];
+      const boxPt = [st.boxX || 92, st.boxY || 34];
+      const goalPt = [isHomeAtt ? 103.5 : 1.5, 34];
+      const atkTeam = isHomeAtt ? m.home : m.away;
+      const shName = st.shooter ? surname(st.shooter.name) : atkTeam;
+      const xgHNow = Number(iv.cum_xg_h || lastXgH);
+      const xgANow = Number(iv.cum_xg_a || lastXgA);
+
+      for (let f = 0; f < FPS && !VID_EXPORT_ABORT; f++) {
+        const u = f / (FPS - 1);
+        if (f === 0) setStepTargets(idx, 0);
+        if (f === Math.floor(FPS * 0.45)) setStepTargets(idx, 1);
+        // Smooth player motion
+        nodes.forEach(n => {
+          n.x += (n.tx - n.x) * 0.16;
+          n.y += (n.ty - n.y) * 0.16;
+        });
+
+        let bx, by, trail;
+        if (u < 0.42) {
+          const t = u / 0.42;
+          bx = startPt[0] + (wingPt[0] - startPt[0]) * t;
+          by = startPt[1] + (wingPt[1] - startPt[1]) * t;
+          trail = [startPt, [bx, by]];
+        } else if (u < 0.78) {
+          const t = (u - 0.42) / 0.36;
+          bx = wingPt[0] + (boxPt[0] - wingPt[0]) * t;
+          by = wingPt[1] + (boxPt[1] - wingPt[1]) * t;
+          trail = [startPt, wingPt, [bx, by]];
+        } else {
+          const t = (u - 0.78) / 0.22;
+          bx = boxPt[0] + (goalPt[0] - boxPt[0]) * t;
+          by = boxPt[1] + (goalPt[1] - boxPt[1]) * t;
+          trail = [wingPt, boxPt, [bx, by]];
+        }
+
+        const isScoringPhase = u >= 0.72;
+        const shNow = isScoringPhase ? st.sh : lastSh;
+        const saNow = isScoringPhase ? st.sa : lastSa;
+        const [evAx, evAy] = f2px(boxPt[0], boxPt[1]);
+
+        let evTxt = `${clock5} · ${atkTeam} Atağı · ${shName} (+${fmtNum(st.shotXg || 0.12, 2)} xG)`;
+        let isGoalB = false, isRedB = false;
+        if (st.redEv && u >= 0.55) {
+          evTxt = `${clock5} · KIRMIZI KART · ${st.redEv.team} (10 Kişi)`;
+          isRedB = true;
+        }
+        if (st.isGoal && isScoringPhase) {
+          evTxt = `GOL! · ${clock5} · ${shName} · ${st.sh} - ${st.sa}`;
+          isGoalB = true;
+        }
+
+        drawFrame({
+          sh: shNow, sa: saNow, clockTxt: clock5,
+          progress: (idx + u) / Math.max(1, steps.length),
+          xgH: xgHNow, xgA: xgANow,
+          zone: { xLo, xHi, yLo, yHi, isHome: isHomeAtt },
+          ball: [bx, by], trail,
+          hiName: st.shooter ? st.shooter.name : '', hiSide: st.attSide,
+          isGoalFlash: Boolean(st.isGoal && isScoringPhase),
+          goalPulse: isScoringPhase ? (u - 0.72) / 0.28 : 0,
+          eventText: evTxt, eventAnchorX: evAx, eventAnchorY: evAy,
+          isGoalBanner: isGoalB, isRedBanner: isRedB,
+        });
+        doneFrames++;
+        if (f % 6 === 0) setProg(`%${Math.min(99, Math.round((doneFrames / totalFrames) * 100))}`);
+        await waitFrame();
+      }
+      lastSh = st.sh; lastSa = st.sa; lastXgH = xgHNow; lastXgA = xgANow;
+    }
+
+    // Outro: 2.0s Full Time (MS)
+    for (let f = 0; f < FPS * 2 && !VID_EXPORT_ABORT; f++) {
+      drawFrame({
+        sh: lastSh, sa: lastSa, clockTxt: 'MS', progress: 1,
+        xgH: lastXgH, xgA: lastXgA, ball: [52.5, 34],
+        eventText: `MAÇ SONU · ${m.home} ${lastSh} - ${lastSa} ${m.away}`,
+        eventAnchorX: PX + PW / 2, eventAnchorY: PY + PH / 2,
+        isGoalBanner: true,
+      });
+      doneFrames++;
+      await waitFrame();
+    }
+
+    recorder.stop();
+    await recDone;
+    stream.getTracks().forEach(t => t.stop());
+
+    if (!VID_EXPORT_ABORT && chunks.length) {
+      const blob = new Blob(chunks, { type: mimeObj.mime || 'video/mp4' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = `${m.home || 'ev'}-vs-${m.away || 'dep'}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      a.href = url;
+      a.download = `ictus-${slug}-1080p.${mimeObj.ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showSimpleToast(`1080p Full HD video indirildi (.${mimeObj.ext}) ✓`);
+    } else if (VID_EXPORT_ABORT) {
+      showSimpleToast('Video kaydı iptal edildi.');
+    }
+  } catch (err) {
+    showSimpleToast('Video oluşturulamadı: ' + (err && err.message ? err.message : 'Hata'));
+  } finally {
+    VID_EXPORT_BUSY = false;
+    VID_EXPORT_ABORT = false;
+    if (btn) btn.classList.remove('playing');
+    setProg('1080p MP4');
+  }
 }
 
 /* ===== 5-MIN GOAL TEMPO CHART (12px AXIS, EVERY 15 MIN LABEL, READS TOKENS!) ===== */
