@@ -4826,7 +4826,8 @@ function extractModelSignals(m) {
       tip: L(`Beklenen toplam gol düşük (${fmtNum(xgTot, 2)} xG); kontrollü oyun öngörülüyor.`, `Low expected goal volume (${fmtNum(xgTot, 2)} xG); tight tactical game projected.`),
     });
   }
-  if (Math.abs(p1 - p2) >= 35.0) {
+  const isDrawSc = (rawSc === '0-0' || rawSc === '1-1' || rawSc === '2-2' || rawSc === '3-3');
+  if (Math.abs(p1 - p2) >= 35.0 && !isDrawSc) {
     sigs.push({
       cls: 'sig-mom',
       label: L('Net Güç Farkı Sinyali', 'Clear Rating Edge'),
@@ -13364,9 +13365,10 @@ function renderLivePage() {
   const progPct = m.state === 'post' ? 100 : (m.state === 'pre' ? 0 : Math.min(100, Math.max(2, Math.round((Number(m.minute || 0) / 90) * 100))));
   const preScFmt = String(m.pre_score || '1-1').replace('-', ' – ');
   const bmMatch = MATCHES.find(x => x.id === m.detail_id || x.id === m.match_id) || null;
+  const preArr = (Array.isArray(m.pre_hyb) && m.pre_hyb.length === 3) ? m.pre_hyb : [fc.p1, fc.px, fc.p2];
   const liveModelRef = bmMatch || {
     league: m.league,
-    Hyb1: fc.p1, HybX: fc.px, Hyb2: fc.p2,
+    Hyb1: Number(preArr[0]), HybX: Number(preArr[1]), Hyb2: Number(preArr[2]),
     H_xG: Number(m.pre_xg_h || 0), A_xG: Number(m.pre_xg_a || 0),
     predicted_score: m.pre_score || '',
     primary_pick: m.primary_pick || null,
