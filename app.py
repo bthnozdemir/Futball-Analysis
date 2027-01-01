@@ -505,6 +505,11 @@ class RenderApp:
             for m in self.bundle["matches"]
         ]
         pub_ov = {k: v for k, v in self.bundle["overview"].items() if k != "sportoto"}
+        live_lc_trt = ""
+        if isinstance(pub_ov.get("live_changes"), dict):
+            live_lc_trt = str(pub_ov["live_changes"].get("updated_trt") or "")
+        pub_ov["auto_updated_trt"] = str(self.bundle.get("auto_updated_trt") or "")
+        pub_ov["server_updated_trt"] = str(self._auto_odds_last_trt or pub_ov["auto_updated_trt"] or live_lc_trt)
         m_raw = json.dumps({"matches": pub_matches}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         m_gz = gzip.compress(m_raw, compresslevel=6)
         ov_raw = json.dumps(pub_ov, ensure_ascii=False, separators=(",", ":")).encode("utf-8")

@@ -28,8 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&display=swap" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   /* ===== 1. DESIGN TOKENS (ONLY PLACE WHERE HEX / SPACING / RADIUS ARE DEFINED) ===== */
   :root {
@@ -3281,7 +3280,7 @@
     </div>
     <button id="hdr-update" class="hdr-update unread" onclick="openChangesModal()" title="Son veri, kadro ve model güncellemelerini gör">
       <span class="update-dot"></span>
-      <span id="hdr-update-txt"><span class="hdr-upd-pre">Son güncelleme </span>02:15</span>
+      <span id="hdr-update-txt"><span class="hdr-upd-pre">Son güncelleme </span>…</span>
     </button>
     <div id="hdr-profile-wrap" class="prof-wrap show">
       <button id="hdr-login-btn" class="prof-login-btn" onclick="openOptionalLoginGate()">
@@ -4107,8 +4106,13 @@ function applyStaticI18n() {
 
   const hdrUpdEl = document.getElementById('hdr-update-txt');
   if (hdrUpdEl) {
-    if (OV && OV.live_changes && OV.live_changes.updated_trt) {
-      const tm = OV.live_changes.updated_trt.split('·').pop().trim();
+    const rawUpd = (OV && (OV.server_updated_trt || OV.auto_updated_trt))
+      || (OV && OV.live_changes && OV.live_changes.updated_trt)
+      || (LIVE_DATA && LIVE_DATA.updated_trt)
+      || '';
+    if (rawUpd) {
+      const mTime = String(rawUpd).match(/(\d{1,2}:\d{2})/);
+      const tm = mTime ? mTime[1] : String(rawUpd).split('·').pop().trim();
       hdrUpdEl.innerHTML = `<span class="hdr-upd-pre">${L('Son güncelleme ', 'Updated ')}</span>${escHtml(tm)}`;
     } else {
       hdrUpdEl.innerHTML = `<span class="hdr-upd-pre">${L('Son ', 'Last ')}</span>${L('Güncel', 'Fresh')}`;
@@ -4970,11 +4974,17 @@ function switchView(name, opts = {}) {
   }
   updateViewTitle(valid);
 
+  if (valid === 'cockpit' && MATCH_LIST_DIRTY && MATCHES.length) {
+    MATCH_LIST_DIRTY = false;
+    renderMatchList();
+  }
   if (valid !== 'sportoto' && typeof TOUR_ACTIVE !== 'undefined' && TOUR_ACTIVE) endTotoTour(false);
   if (valid === 'sportoto') {
     if (typeof refreshAuthConfigState === 'function') refreshAuthConfigState();
     if (HAS_SPECIAL_ACCESS && (!OV || !OV.sportoto || !Array.isArray(OV.sportoto.matches) || !OV.sportoto.matches.length) && typeof syncSpecialAccess === 'function') {
-      syncSpecialAccess();
+      syncSpecialAccess().then(() => scheduleTotoOptIfNeeded(true)).catch(() => {});
+    } else if (HAS_SPECIAL_ACCESS && (!TOTO_OPT_READY || !TOTO_ROWS.length)) {
+      scheduleTotoOptIfNeeded(true);
     }
   }
   if (valid === 'live') enterLiveView();
@@ -5617,7 +5627,7 @@ async function syncSpecialAccess() {
       } catch (_) {}
       setSpecialAccessState(true);
       if (OV && OV.sportoto && Array.isArray(OV.sportoto.matches) && OV.sportoto.matches.length) {
-        runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+        scheduleTotoOptIfNeeded(false);
       }
       return true;
     }
@@ -5761,7 +5771,7 @@ async function submitUserOnboarding() {
     renderProfileHeader();
     if (HAS_SPECIAL_ACCESS) {
       await loadSavedPlans();
-      runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+      scheduleTotoOptIfNeeded(false);
     }
     if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
   } finally {
@@ -5799,7 +5809,7 @@ async function initAuthSystem() {
             await syncSpecialAccess();
             if (HAS_SPECIAL_ACCESS) {
               await loadSavedPlans();
-              runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+              scheduleTotoOptIfNeeded(false);
             }
             if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
           } else {
@@ -5830,7 +5840,7 @@ async function initAuthSystem() {
       await syncSpecialAccess();
       if (HAS_SPECIAL_ACCESS) {
         await loadSavedPlans();
-        runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+        scheduleTotoOptIfNeeded(false);
       }
       if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
     } else {
@@ -5887,7 +5897,7 @@ async function handleGoogleGISResponse(response) {
           await syncSpecialAccess();
           if (HAS_SPECIAL_ACCESS) {
             await loadSavedPlans();
-            runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+            scheduleTotoOptIfNeeded(false);
           }
           if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
         } else {
@@ -7298,7 +7308,7 @@ async function init() {
   const authPromise = initAuthSystem().catch(() => {});
   const liveWarmPromise = (initRt.view === 'live')
     ? Promise.resolve(null)
-    : fetch('/api/live_matches').then(r => r.json()).then(lr => {
+    : fetch('/api/live_matches', { cache: 'no-store' }).then(r => r.json()).then(lr => {
         if (lr && !LIVE_DATA) {
           LIVE_DATA = lr;
           (lr.matches || []).forEach(m => { LIVE_PREV_SCORES[m.match_id] = { h: m.score_h, a: m.score_a }; });
@@ -7307,7 +7317,10 @@ async function init() {
         if (lr && lr.results_map) {
           MATCH_RESULTS = lr.results_map;
           PLANS_LAST_REFRESH = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (MATCHES.length) renderMatchList();
+          if (MATCHES.length) {
+            if (CURRENT_VIEW === 'cockpit') renderMatchList();
+            else MATCH_LIST_DIRTY = true;
+          }
           if (CURRENT_VIEW === 'plans') renderPlansView();
         }
         return lr;
@@ -7315,8 +7328,8 @@ async function init() {
 
   try {
     const [mRes, ovRes] = await Promise.all([
-      fetch('/api/matches').then(r => r.json()),
-      fetch('/api/overview').then(r => r.json()),
+      fetch('/api/matches', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/api/overview', { cache: 'no-store' }).then(r => r.json()),
     ]);
     MATCHES = mRes.matches || [];
     OV = ovRes;
@@ -7325,25 +7338,36 @@ async function init() {
     const startId = (initRt.matchId && MATCHES.some(m => m.id === initRt.matchId))
       ? initRt.matchId
       : ((MATCHES.find(m => !isMatchFinished(m)) || MATCHES[0] || {}).id || null);
-    renderMatchList();
-    // Hide loader right away once primary view data is ready; don't stall on secondary tabs!
+
+    // Only build the 111-row match list DOM right away if the user is on Haftanın Maçları!
+    if (CURRENT_VIEW === 'cockpit') {
+      MATCH_LIST_DIRTY = false;
+      renderMatchList();
+    } else {
+      MATCH_LIST_DIRTY = true;
+    }
+
+    // Hide loader IMMEDIATELY so clicks are active in <100ms (zero 3s freeze!)
     requestAnimationFrame(() => {
       const ldr = document.getElementById('app-loader');
       if (ldr) ldr.classList.add('hide');
     });
-    if (startId) {
-      if (initRt.view === 'cockpit' && initRt.mode === 'detail') {
-        await selectMatch(startId, false, false);
-        updateViewTitle('cockpit');
-      } else {
-        selectMatch(startId, false, false).catch(() => {});
-      }
+
+    // Only fetch & build heavy 2D stadium + Chart.js if user landed directly on a Match Detail URL!
+    if (startId && initRt.view === 'cockpit' && initRt.mode === 'detail') {
+      await selectMatch(startId, false, false);
+      updateViewTitle('cockpit');
     }
+
     Promise.allSettled([authPromise, liveWarmPromise]).then(() => {
       applySpecialBundleToState();
-      if (MATCHES.length) renderMatchList();
+      applyStaticI18n();
+      if (MATCHES.length) {
+        if (CURRENT_VIEW === 'cockpit') { MATCH_LIST_DIRTY = false; renderMatchList(); }
+        else MATCH_LIST_DIRTY = true;
+      }
       updateSavePlanButtons();
-      if (HAS_SPECIAL_ACCESS) runTotoOpt().then(() => updateSavePlanButtons()).catch(() => {});
+      if (HAS_SPECIAL_ACCESS) scheduleTotoOptIfNeeded(false);
     });
   } catch (err) {
     document.getElementById('hero-short-verdict').textContent = L('Veriler yüklenemedi. Lütfen sayfayı yenileyin.', 'Failed to load data. Please refresh the page.');
@@ -9445,8 +9469,27 @@ async function exportMatch1080pVideo() {
   }
 }
 
-/* ===== 5-MIN GOAL TEMPO CHART (12px AXIS, EVERY 15 MIN LABEL, READS TOKENS!) ===== */
+/* ===== 5-MIN GOAL TEMPO CHART (LAZY-LOADED CHART.JS ON DEMAND - ZERO BOOT BLOCKING!) ===== */
+let _CHARTJS_PROMISE = null;
+function ensureChartJs() {
+  if (typeof window.Chart === 'function') return Promise.resolve();
+  if (_CHARTJS_PROMISE) return _CHARTJS_PROMISE;
+  _CHARTJS_PROMISE = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
+    sc.async = true;
+    sc.onload = () => resolve();
+    sc.onerror = (e) => { _CHARTJS_PROMISE = null; reject(e); };
+    document.head.appendChild(sc);
+  });
+  return _CHARTJS_PROMISE;
+}
+
 function renderTempoChart() {
+  if (typeof window.Chart !== 'function') {
+    ensureChartJs().then(() => { if (CURRENT_DETAIL) renderTempoChart(); }).catch(() => {});
+    return;
+  }
   const ivs = (CURRENT_DETAIL.sim_5min || CURRENT_DETAIL.sim_10min).intervals;
   const m = CURRENT_DETAIL.match;
   const ctx = document.getElementById('tenMinCanvas').getContext('2d');
@@ -10752,6 +10795,30 @@ function applyZ00DrawLift(hyb, p00Pct) {
     hyb: [Number(newH1.toFixed(1)), Number(newHx.toFixed(1)), Number(newH2.toFixed(1))],
     boost: Number(d.toFixed(1)),
   };
+}
+
+let MATCH_LIST_DIRTY = false;
+let TOTO_OPT_READY = false;
+let TOTO_OPT_PENDING = false;
+
+function scheduleTotoOptIfNeeded(forceNow = false) {
+  if (!HAS_SPECIAL_ACCESS) return;
+  if (!forceNow && CURRENT_VIEW !== 'sportoto') {
+    TOTO_OPT_READY = false;
+    return;
+  }
+  if (TOTO_OPT_PENDING) return;
+  TOTO_OPT_PENDING = true;
+  // Yield 1 animation frame so tab switch & clicks stay 100% responsive before OR solver runs!
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      TOTO_OPT_PENDING = false;
+      runTotoOpt().then(() => {
+        TOTO_OPT_READY = true;
+        updateSavePlanButtons();
+      }).catch(() => {});
+    }, 16);
+  });
 }
 
 async function runTotoOpt() {
@@ -12459,7 +12526,11 @@ function renderLivePage() {
   if (prePredEl) prePredEl.style.display = 'none';
 }
 
-init();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+  init();
+}
 </script>
 </body>
 </html>
