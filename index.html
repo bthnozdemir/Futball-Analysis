@@ -3434,7 +3434,7 @@
             <span id="wk-st-live-lbl">Canlı</span>
             <span id="wk-st-live-cnt" class="wk-st-cnt">0</span>
           </button>
-          <button id="wk-st-value" type="button" class="wk-st-btn val-tab" role="tab" aria-selected="false" onclick="setWeeklyStatus('value', this)">
+          <button id="wk-st-value" type="button" class="wk-st-btn val-tab special-only" role="tab" aria-selected="false" onclick="setWeeklyStatus('value', this)">
             <span class="ms" style="font-size:14px">auto_awesome</span>
             <span id="wk-st-val-lbl">Yüksek Değerli</span>
             <span id="wk-st-val-cnt" class="wk-st-cnt">0</span>
@@ -4192,8 +4192,9 @@ function applyStaticI18n() {
   setTxt('#live-rail-title', L('Bugünün Maçları', "Today's Matches"));
   setTxt('#live-refresh-lbl', L('Yenile', 'Refresh'));
   setTxt('#live-pitch-title', L('Canlı Saha Görünümü', 'Live Pitch View'));
-  setTxt('#live-r1-title', L('Canlı 1X2 ve Çifte Şans', 'Live 1X2 & Double Chance'));
-  setTxt('#live-r2-title', L('KG ve Gol Alt / Üst', 'BTTS & Over / Under'));
+  const spMode = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
+  setTxt('#live-r1-title', spMode ? L('Canlı 1X2 ve Çifte Şans', 'Live 1X2 & Double Chance') : L('Canlı Sonuç Dağılımı', 'Live Result Distribution'));
+  setTxt('#live-r2-title', spMode ? L('KG ve Gol Alt / Üst', 'BTTS & Over / Under') : L('Gol Dağılımı ve Karşılıklı Gol', 'Goal Volume & Both Teams Score'));
   setTxt('#live-r3-title', L('Sıradaki Gol', 'Next Goal'));
   setTxt('#live-r4-title', L('En Olası Final Skorları', 'Most Likely Final Scores'));
 
@@ -4222,11 +4223,12 @@ function applyStaticI18n() {
   setTxt('.wk-ch-time', L('Saat', 'Time'));
   setTxt('.wk-ch-match', L('Karşılaşma', 'Match'));
   setTxt('.wk-ch-xg', L('Beklenen xG', 'Expected xG'));
-  setTxt('#wk-ch-sc-lbl', L('AI Skor Tahmini', 'AI Score Pick'));
-  setTxt('#wk-ch-p1-lbl', L('Ana Tahmin', 'Top Pick'));
-  setTxt('#wk-ch-p2-lbl', L('Alt / Üst', 'Over / Under'));
+  setTxt('#wk-ch-sc-lbl', spMode ? L('AI Skor Tahmini', 'AI Score Pick') : L('AI Skor Sim.', 'AI Score Sim'));
+  setTxt('#wk-ch-p1-lbl', spMode ? L('Ana Tahmin', 'Top Pick') : L('Maç Eğilimi', 'Match Lean'));
+  setTxt('#wk-ch-p2-lbl', spMode ? L('Alt / Üst', 'Over / Under') : L('Gol Temposu', 'Goal Tempo'));
   const fBtns = document.querySelectorAll('#panel-matches .rail-filter .seg-btn');
   if (fBtns.length >= 1) fBtns[0].textContent = L('Tümü', 'All');
+  if (fBtns.length >= 2 && fBtns[1].classList.contains('special-only')) fBtns[1].textContent = L("15'li Liste", '15-Match List');
 
   const pBtns = document.querySelectorAll('.match-hero .prob-top-row .seg-btn');
   if (pBtns.length >= 3) {
@@ -4649,7 +4651,7 @@ function renderHomePage() {
           <span class="ad-hex" style="width:36px;height:36px">${AD_HEX_SVG}</span>
           <div class="ad-lb-copy">
             <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 728×90</span></div>
-            <div class="ad-lb-title">${L('Haftanın 100+ Maçı Tek Ekranda: AI Skor, Çifte Şans ve Alt / Üst', 'All 100+ Weekly Fixtures: AI Score, Double Chance & Over / Under')}</div>
+            <div class="ad-lb-title">${L('Haftanın 100+ Maçı Tek Ekranda: 2D Stadyum, xG Dağılımı ve Gol Temposu', 'All 100+ Weekly Fixtures: 2D Stadium, xG Distribution & Goal Tempo')}</div>
             <div class="ad-lb-sub">${L('Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika.', 'Super Lig, EPL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium.')}</div>
           </div>
         </div>
@@ -4860,15 +4862,46 @@ function renderSignalPillsHtml(m) {
   return sigs.map(s => `<span class="sig-pill ${s.cls}" title="${s.tip}"><i class="sdot"></i>${s.label}</span>`).join('');
 }
 
+/* Two-Mode Pick Formatter:
+   - Special Mode (Admin + approved friends): crisp familiar MS 1 / ÇŞ 1X / 2,5 Üst labels
+   - Public Clean Mode (general visitors & AdSense bots): natural sports analytics language (Ev Üstün, Ev / Denge, 3+ Gol) */
+function formatPickPartsForMode(pick, isPrimary) {
+  if (!pick) return { lbl: '', pct: '' };
+  const spMode = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
+  const pctNum = (pick.pct != null && !isNaN(Number(pick.pct))) ? Math.round(Number(pick.pct)) : null;
+  const pctTxt = pctNum != null ? (isEN() ? `${pctNum}%` : `%${pctNum}`) : '';
+  if (spMode) {
+    const raw = L(pick.tr, pick.en);
+    const parts = String(raw || '').split(' · ');
+    return parts.length >= 2 ? { lbl: parts[0], pct: parts[1] } : { lbl: parts[0] || '', pct: pctTxt };
+  }
+  const code = String(pick.code || '').toLowerCase();
+  if (isPrimary) {
+    if (pick.kind === 'ms') {
+      if (code === '1') return { lbl: L('Ev Üstün', 'Home Edge'), pct: pctTxt };
+      if (code === '2') return { lbl: L('Dep. Üstün', 'Away Edge'), pct: pctTxt };
+      return { lbl: L('Denge', 'Balanced'), pct: pctTxt };
+    }
+    if (code === '1x') return { lbl: L('Ev / Denge', 'Home / Draw'), pct: pctTxt };
+    if (code === 'x2') return { lbl: L('Dep. / Denge', 'Away / Draw'), pct: pctTxt };
+    if (code === '12') return { lbl: L('Kazanan Çıkar', 'Decisive'), pct: pctTxt };
+    return { lbl: L('Dengeli', 'Balanced'), pct: pctTxt };
+  }
+  if (code === 'o25') return { lbl: L('3+ Gol', '3+ Goals'), pct: pctTxt };
+  if (code === 'u25') return { lbl: L('0–2 Gol', '0–2 Goals'), pct: pctTxt };
+  if (code === 'o15') return { lbl: L('2+ Gol', '2+ Goals'), pct: pctTxt };
+  if (code === 'u35') return { lbl: L('0–3 Gol', '0–3 Goals'), pct: pctTxt };
+  if (code === 'o35') return { lbl: L('4+ Gol', '4+ Goals'), pct: pctTxt };
+  if (code === 'u15') return { lbl: L('0–1 Gol', '0–1 Goals'), pct: pctTxt };
+  return { lbl: L('Gol Temposu', 'Goal Tempo'), pct: pctTxt };
+}
+
 function buildPrePickChipsHtml(m) {
   if (!m || (!m.primary_pick && !m.secondary_pick)) return '';
+  const spMode = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
   const thr = getLeagueConfThr(m.league);
   const lgNm = (LG_META[m.league] && LG_META[m.league].name) || shortLg(m.league);
   const mkBars = (t) => t > 0 ? `<i class="conf-bars" aria-hidden="true">${[1, 2, 3].map(k => `<i class="cb${k <= t ? ' on' : ''}"></i>`).join('')}</i>` : '';
-  const splitP = (txt) => {
-    const parts = String(txt || '').split(' · ');
-    return parts.length >= 2 ? { lbl: parts[0], pct: parts[1] } : { lbl: parts[0] || '', pct: '' };
-  };
   let out = '';
   if (m.primary_pick) {
     const pp = m.primary_pick;
@@ -4876,11 +4909,11 @@ function buildPrePickChipsHtml(m) {
     const p1Cls = `pick-${pp.kind || 'ms'}`;
     const stCls = t1 > 0 ? `conf-glow conf-t${t1}` : 'conf-dim';
     const need = pp.kind === 'dc' ? thr.dc : thr.ms;
-    const kLbl = pp.kind === 'dc' ? L('ÇŞ', 'DC') : 'MS';
+    const kLbl = spMode ? (pp.kind === 'dc' ? L('ÇŞ', 'DC') : 'MS') : L('Maç Eğilimi', 'Match Lean');
     const tip = t1 > 0
       ? L(`${confTierLabel(t1)} · ${lgNm} eşiği (${kLbl} ≥ %${need}) aşıldı`, `${confTierLabel(t1)} · ${lgNm} threshold (${kLbl} ≥ ${need}%) met`)
       : L(`${lgNm} dinamik eşiği: ${kLbl} ≥ %${need}`, `${lgNm} dynamic threshold: ${kLbl} ≥ ${need}%`);
-    const pt = splitP(L(pp.tr, pp.en));
+    const pt = formatPickPartsForMode(pp, true);
     const dot = p1Cls === 'pick-ms' ? `<span class="cdot ${pp.code === '2' ? 'a' : 'h'}"></span>` : '';
     out += `<span class="wk-chip ${p1Cls} ${stCls}" title="${tip}">${dot}<b>${pt.lbl}</b>${pt.pct ? `<span>${pt.pct}</span>` : ''}${t1 > 0 ? mkBars(t1) : ''}</span>`;
   }
@@ -4889,12 +4922,12 @@ function buildPrePickChipsHtml(m) {
     const t2 = getOUConfTier(m);
     const sc = String(sp.code || '').toLowerCase();
     const need = (sc === 'o15' || sc === 'u35') ? thr.ou15_35 : thr.ou25;
-    const kLbl = (sc === 'o15' || sc === 'u35') ? L('1,5 Ü / 3,5 A', '1.5 O / 3.5 U') : L('2,5 A/Ü', '2.5 O/U');
+    const kLbl = spMode ? ((sc === 'o15' || sc === 'u35') ? L('1,5 Ü / 3,5 A', '1.5 O / 3.5 U') : L('2,5 A/Ü', '2.5 O/U')) : L('Gol Temposu', 'Goal Tempo');
     const stCls = t2 > 0 ? `conf-glow conf-t${t2}` : 'conf-dim';
     const tip = t2 > 0
       ? L(`${confTierLabel(t2)} · ${lgNm} eşiği (${kLbl} ≥ %${need}) aşıldı`, `${confTierLabel(t2)} · ${lgNm} threshold (${kLbl} ≥ ${need}%) met`)
       : L(`${lgNm} dinamik eşiği: ${kLbl} ≥ %${need}`, `${lgNm} dynamic threshold: ${kLbl} ≥ ${need}%`);
-    const pt = splitP(L(sp.tr, sp.en));
+    const pt = formatPickPartsForMode(sp, false);
     out += `<span class="wk-chip pick-ou ${stCls}" title="${tip}"><b>${pt.lbl}</b>${pt.pct ? `<span>${pt.pct}</span>` : ''}${t2 > 0 ? mkBars(t2) : ''}</span>`;
   }
   return out;
@@ -5119,12 +5152,58 @@ function mobSwitch(tab) {
 }
 
 let ACTIVE_CHANGE_REV = 0;
+let ADMIN_FORCE_REFRESH_BUSY = false;
+
+async function runAdminForceRefresh() {
+  if (!isAdminUser() || ADMIN_FORCE_REFRESH_BUSY) return;
+  ADMIN_FORCE_REFRESH_BUSY = true;
+  const btn = document.getElementById('adm-force-refresh-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="ms" style="font-size:15px">hourglass_top</span> ${L('Güncelleniyor...', 'Refreshing...')}`;
+  }
+  try {
+    let tok = '';
+    if (SB_CLIENT && !CURRENT_USER.isDemo) {
+      const { data } = await SB_CLIENT.auth.getSession();
+      tok = data && data.session ? (data.session.access_token || '') : '';
+    }
+    const resp = await fetch('/api/admin/force_refresh', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(tok ? { 'Authorization': 'Bearer ' + tok } : {}),
+      },
+      body: JSON.stringify({}),
+    });
+    const res = await resp.json().catch(() => ({}));
+    if (!resp.ok || !res.ok) {
+      showSimpleToast(L('Güncelleme başarısız: ', 'Refresh failed: ') + (res.error || resp.status));
+    } else {
+      await syncOverviewFromServer(true);
+      showSimpleToast(L(
+        `Manuel güncelleme tamamlandı · ${res.updated_matches || 0} maç tazelendi ✓`,
+        `Manual refresh completed · ${res.updated_matches || 0} fixtures synced ✓`
+      ));
+      openChangesModal();
+    }
+  } catch (e) {
+    showSimpleToast(L('Bağlantı hatası', 'Connection error'));
+  } finally {
+    ADMIN_FORCE_REFRESH_BUSY = false;
+    const b2 = document.getElementById('adm-force-refresh-btn');
+    if (b2) {
+      b2.disabled = false;
+      b2.innerHTML = `<span class="ms" style="font-size:15px">sync</span> ${L('Şimdi Güncelle (Admin)', 'Refresh Now (Admin)')}`;
+    }
+  }
+}
 
 function getChangeRevisions() {
   const lc = OV.live_changes;
   if (!lc) return [];
   if (Array.isArray(lc.revisions) && lc.revisions.length > 0) return lc.revisions;
-  return [{ id: 'latest', tab_label: lc.updated_trt || 'Son', updated_trt: lc.updated_trt || '', headline: lc.headline || '', items: lc.items || [] }];
+  return [{ id: 'latest', tab_label: lc.updated_trt || L('Son', 'Latest'), updated_trt: lc.updated_trt || '', headline: lc.headline || '', items: lc.items || [] }];
 }
 
 function renderChangesRevision(idx) {
@@ -5132,12 +5211,12 @@ function renderChangesRevision(idx) {
   if (!revs.length) return;
   ACTIVE_CHANGE_REV = Math.max(0, Math.min(revs.length - 1, idx));
   const rev = revs[ACTIVE_CHANGE_REV];
-  document.getElementById('modal-title').textContent = `Manuel Güncellemeler · ${rev.updated_trt || rev.tab_label}`;
+  document.getElementById('modal-title').textContent = `${L('Veri Güncellemeleri', 'Data Updates')} · ${rev.updated_trt || rev.tab_label}`;
   document.querySelectorAll('#chg-tabs .chg-tab').forEach((b, i) => b.classList.toggle('active', i === ACTIVE_CHANGE_REV));
   const hdEl = document.getElementById('chg-hd');
   if (hdEl) {
     const hasLink = (rev.items || []).some(it => it && it.match_id);
-    hdEl.innerHTML = `<span>${rev.headline || 'Model ve kadro özeti'}</span><span class="rsec-sub">${(rev.items || []).length} kayıt${hasLink ? ' · maça tıkla' : ''}</span>`;
+    hdEl.innerHTML = `<span>${rev.headline || L('Model ve kadro özeti', 'Model & squad summary')}</span><span class="rsec-sub">${(rev.items || []).length} ${L('kayıt', 'updates')}${hasLink ? L(' · maça tıkla', ' · click match') : ''}</span>`;
   }
   const clsOf = t => t === 'steam' ? 'good' : (t === 'drift' ? 'warn' : (t === 'injury' ? 'bad' : ''));
   const listEl = document.getElementById('chg-list');
@@ -5162,12 +5241,24 @@ function openChangesModal() {
   if (hdrBtn) hdrBtn.classList.remove('unread');
   const revs = getChangeRevisions();
   const bodyEl = document.getElementById('modal-body');
+  const adminBarHtml = isAdminUser() ? `
+    <div class="adm-env-sync" style="margin-bottom:10px;background:rgba(21,128,61,0.06);border-color:rgba(21,128,61,0.28)">
+      <span style="font-size:12px">
+        <strong>${L('Yönetici Kontrolü:', 'Admin Control:')}</strong>
+        ${L('Tüm 10 ligdeki güncel olasılık ve ilk 11 verilerini beklemeden şimdi yenile.', 'Force-sync live probabilities and Starting XIs across all 10 leagues right now.')}
+      </span>
+      <button type="button" id="adm-force-refresh-btn" class="btn btn-primary btn-sm" ${ADMIN_FORCE_REFRESH_BUSY ? 'disabled' : ''} onclick="runAdminForceRefresh()">
+        <span class="ms" style="font-size:15px">${ADMIN_FORCE_REFRESH_BUSY ? 'hourglass_top' : 'sync'}</span>
+        ${ADMIN_FORCE_REFRESH_BUSY ? L('Güncelleniyor...', 'Refreshing...') : L('Şimdi Güncelle (Admin)', 'Refresh Now (Admin)')}
+      </button>
+    </div>` : '';
   if (!revs.length) {
-    document.getElementById('modal-title').textContent = 'Manuel Güncellemeler';
-    bodyEl.innerHTML = `<div class="rsec-sub">Güncelleme kaydı bulunamadı.</div>`;
+    document.getElementById('modal-title').textContent = L('Veri Güncellemeleri', 'Data Updates');
+    bodyEl.innerHTML = `${adminBarHtml}<div class="rsec-sub">${L('Güncelleme kaydı bulunamadı.', 'No updates recorded yet.')}</div>`;
   } else {
     bodyEl.innerHTML = `
-      <div id="chg-tabs" class="chg-tabs" role="tablist" aria-label="Güncelleme Sekmeleri">
+      ${adminBarHtml}
+      <div id="chg-tabs" class="chg-tabs" role="tablist" aria-label="${L('Güncelleme Sekmeleri', 'Update Tabs')}">
         ${revs.map((r, i) => `
           <button class="chg-tab ${i === 0 ? 'active' : ''}" role="tab" onclick="renderChangesRevision(${i})">
             ${i === 0 ? '<span class="ct-dot"></span>' : ''}<span>${r.tab_label}</span>
@@ -5674,6 +5765,15 @@ function setSpecialAccessState(allowed) {
       firstSeg.classList.add('active');
     }
   }
+  if (!HAS_SPECIAL_ACCESS && typeof WEEKLY_STATUS_FILTER !== 'undefined' && WEEKLY_STATUS_FILTER === 'value') {
+    WEEKLY_STATUS_FILTER = 'upcoming';
+    document.querySelectorAll('.wk-st-btn').forEach(b => {
+      const isAct = b.id === 'wk-st-upcoming';
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+  }
+  applyStaticI18n();
   renderHomePage();
   if (MATCHES.length) renderMatchList();
   renderProfileHeader();
@@ -8130,7 +8230,8 @@ function isMatchFinished(m) {
 }
 
 function setWeeklyStatus(st, btn) {
-  WEEKLY_STATUS_FILTER = st === 'finished' ? 'finished' : (st === 'value' ? 'value' : 'upcoming');
+  const allowVal = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
+  WEEKLY_STATUS_FILTER = st === 'finished' ? 'finished' : ((st === 'value' && allowVal) ? 'value' : 'upcoming');
   const activeBtnId = WEEKLY_STATUS_FILTER === 'finished'
     ? 'wk-st-finished'
     : (WEEKLY_STATUS_FILTER === 'value' ? 'wk-st-value' : 'wk-st-upcoming');
@@ -8457,7 +8558,7 @@ function evalMatchResultState(m) {
   const sc = sp && sp.code ? String(sp.code).toLowerCase() : '';
   const tot = sh + sa;
   const ouHit = sc === 'o15' ? tot >= 2 : (sc === 'u15' ? tot <= 1 : (sc === 'o25' ? tot >= 3 : (sc === 'u25' ? tot <= 2 : (sc === 'o35' ? tot >= 4 : (sc === 'u35' ? tot <= 3 : false)))));
-  if (ouHit) return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L('Alt/Üst ✓', 'O/U ✓') };
+  if (ouHit) return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: (typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS) ? L('Alt/Üst ✓', 'O/U ✓') : L('Tempo ✓', 'Tempo ✓') };
   return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
 }
 
@@ -8629,12 +8730,15 @@ function renderMatchList() {
       return WEEKLY_STATUS_FILTER === 'finished' ? (tb - ta) : (ta - tb);
     });
     if (!isValueView) {
+      const spModeLg = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
       const meta = LG_META[lg] || { name: shortLg(lg), country_tr: lg, country_en: lg, badge: `<span style="font-size:10px;font-weight:700">${shortLg(lg)}</span>`, flag: '' };
       const lgThr = getLeagueConfThr(lg);
-      const lgThrTip = L(
-        `${meta.name} dinamik güven eşiği (backtest): MS ≥ %${lgThr.ms} · ÇŞ ≥ %${lgThr.dc} · 2,5 A/Ü ≥ %${lgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${lgThr.ou15_35}`,
-        `${meta.name} dynamic confidence thresholds (backtest): MS ≥ ${lgThr.ms}% · DC ≥ ${lgThr.dc}% · 2.5 O/U ≥ ${lgThr.ou25}% · 1.5 O / 3.5 U ≥ ${lgThr.ou15_35}%`
-      );
+      const lgThrTip = spModeLg
+        ? L(`${meta.name} dinamik güven eşiği (backtest): MS ≥ %${lgThr.ms} · ÇŞ ≥ %${lgThr.dc} · 2,5 A/Ü ≥ %${lgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${lgThr.ou15_35}`, `${meta.name} dynamic confidence thresholds (backtest): MS ≥ ${lgThr.ms}% · DC ≥ ${lgThr.dc}% · 2.5 O/U ≥ ${lgThr.ou25}% · 1.5 O / 3.5 U ≥ ${lgThr.ou15_35}%`)
+        : L(`${meta.name} istatistiksel güven eşikleri: Ev/Dep ≥ %${lgThr.ms} · Çift Yön ≥ %${lgThr.dc} · Gol Temposu ≥ %${lgThr.ou25}`, `${meta.name} statistical confidence thresholds: Side ≥ ${lgThr.ms}% · Lean ≥ ${lgThr.dc}% · Tempo ≥ ${lgThr.ou25}%`);
+      const lgThrLbl = spModeLg
+        ? `${L('Eşik', 'Thr')}: MS %${lgThr.ms} · ÇŞ %${lgThr.dc} · 2,5 %${lgThr.ou25}`
+        : `${L('Güven Eşiği', 'Conf. Thr')}: %${lgThr.ms} · %${lgThr.dc} · %${lgThr.ou25}`;
       htmlParts.push(`
         <div class="wk-lg-hdr" title="${lgThrTip}">
           <div class="wk-lg-left">
@@ -8645,7 +8749,7 @@ function renderMatchList() {
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span class="wk-lg-thr" title="${lgThrTip}">${L('Eşik', 'Thr')}: MS %${lgThr.ms} · ÇŞ %${lgThr.dc} · 2,5 %${lgThr.ou25}</span>
+            <span class="wk-lg-thr" title="${lgThrTip}">${lgThrLbl}</span>
             <span class="wk-lg-cnt">${rows.length}</span>
           </div>
         </div>
@@ -8669,20 +8773,18 @@ function renderMatchList() {
       const predSc = m.predicted_score ? String(m.predicted_score).replace('-', ' – ') : '1 – 1';
       const pp = m.primary_pick;
       const sp = m.secondary_pick;
-      const splitPick = (txt) => {
-        const parts = String(txt || '').split(' · ');
-        return parts.length >= 2 ? { lbl: parts[0], pct: parts[1] } : { lbl: parts[0] || '', pct: '' };
-      };
-      const p1Raw = pp ? L(pp.tr, pp.en) : `${L('MS', 'Pick')} ${p1 >= p2 ? '1' : '2'}`;
+      const spModeRow = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
       const p1Cls = pp ? `pick-${pp.kind}` : 'pick-ms';
-      const p1Part = splitPick(p1Raw);
+      const p1Part = pp
+        ? formatPickPartsForMode(pp, true)
+        : { lbl: spModeRow ? `${L('MS', 'Pick')} ${p1 >= p2 ? '1' : '2'}` : (p1 >= p2 ? L('Ev Üstün', 'Home Edge') : L('Dep. Üstün', 'Away Edge')), pct: '' };
       const mThr = getLeagueConfThr(m.league);
       const mLgNm = (LG_META[m.league] && LG_META[m.league].name) || shortLg(m.league);
       const p1Need = (pp && pp.kind === 'dc') ? mThr.dc : mThr.ms;
-      const p1KindLbl = (pp && pp.kind === 'dc') ? L('ÇŞ', 'DC') : 'MS';
+      const p1KindLbl = spModeRow ? ((pp && pp.kind === 'dc') ? L('ÇŞ', 'DC') : 'MS') : L('Maç Eğilimi', 'Match Lean');
       const spCodeLow = sp ? String(sp.code || '').toLowerCase() : '';
       const ouNeed = (spCodeLow === 'o15' || spCodeLow === 'u35') ? mThr.ou15_35 : mThr.ou25;
-      const ouKindLbl = (spCodeLow === 'o15' || spCodeLow === 'u35') ? L('1,5 Ü / 3,5 A', '1.5 O / 3.5 U') : L('2,5 A/Ü', '2.5 O/U');
+      const ouKindLbl = spModeRow ? ((spCodeLow === 'o15' || spCodeLow === 'u35') ? L('1,5 Ü / 3,5 A', '1.5 O / 3.5 U') : L('2,5 A/Ü', '2.5 O/U')) : L('Gol Temposu', 'Goal Tempo');
       const p1Tier = getPrimaryConfTier(m);
       const ouTier = getOUConfTier(m);
       const p1Conf = p1Tier > 0;
@@ -8747,8 +8849,9 @@ function renderMatchList() {
       const ouBars = ouStateCls.includes('conf-glow') ? confBarsHtml(ouTier) : '';
       const p1Dot = p1Cls === 'pick-ms' ? `<span class="cdot ${pp && pp.code === '2' ? 'a' : 'h'}"></span>` : '';
       const p1Chip = `<span class="wk-chip ${p1Cls} ${p1StateCls}"${p1Tip ? ` title="${p1Tip}"` : ''}>${p1Dot}<b>${p1Part.lbl}</b>${p1Part.pct ? `<span>${p1Part.pct}${p1Mark}</span>` : (p1Mark ? `<span>${p1Mark}</span>` : '')}${p1Bars}</span>`;
-      const p2Raw = sp ? L(sp.tr, sp.en) : `2,5 ${m.Over25 >= 50 ? L('Üst', 'O') : L('Alt', 'U')}`;
-      const p2Part = splitPick(p2Raw);
+      const p2Part = sp
+        ? formatPickPartsForMode(sp, false)
+        : { lbl: spModeRow ? `2,5 ${m.Over25 >= 50 ? L('Üst', 'O') : L('Alt', 'U')}` : (m.Over25 >= 50 ? L('3+ Gol', '3+ Goals') : L('0–2 Gol', '0–2 Goals')), pct: '' };
       const p2Chip = `<span class="wk-chip pick-ou ${ouStateCls}"${ouTip ? ` title="${ouTip}"` : ''}><b>${p2Part.lbl}</b>${p2Part.pct ? `<span>${p2Part.pct}${ouMark}</span>` : (ouMark ? `<span>${ouMark}</span>` : '')}${ouBars}</span>`;
       const xgTxt = `${fmtNum(m.H_xG || 1.2, 2)} – ${fmtNum(m.A_xG || 1.1, 2)}`;
       const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : ((HAS_SPECIAL_ACCESS && m.is_sportoto) ? `#${m.sportoto_no} Liste · ${shortLg(m.league)}` : shortLg(m.league));
@@ -13421,10 +13524,11 @@ function renderLivePage() {
       <b>${fmtPct(val, 1)}</b>
       <span class="lp-card-d">${fmtDeltaTag(delta) || '<span class="lc-delta">–</span>'}</span>
     </div>`;
+  const spLive = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
   document.getElementById('live-prob-labels').innerHTML =
-    mkLiveProbCard('h', L('Ev (1)', 'Home (1)'), fc.p1, fc.d5_p1) +
-    mkLiveProbCard('x', L('Ber (X)', 'Draw (X)'), fc.px, fc.d5_px) +
-    mkLiveProbCard('a', L('Dep (2)', 'Away (2)'), fc.p2, fc.d5_p2);
+    mkLiveProbCard('h', spLive ? L('Ev (1)', 'Home (1)') : L('Ev Sahibi', 'Home'), fc.p1, fc.d5_p1) +
+    mkLiveProbCard('x', spLive ? L('Ber (X)', 'Draw (X)') : L('Beraberlik', 'Draw'), fc.px, fc.d5_px) +
+    mkLiveProbCard('a', spLive ? L('Dep (2)', 'Away (2)') : L('Deplasman', 'Away'), fc.p2, fc.d5_p2);
   document.getElementById('live-prob-track').innerHTML = `
     <div class="pseg h" style="width:${fc.p1}%"></div>
     <div class="pseg x" style="width:${fc.px}%"></div>
@@ -13513,19 +13617,19 @@ function renderLivePage() {
     }</div>`;
   }
 
-  // RIGHT PANEL: ALL LIVE MARKETS WITH 5-MIN DIRECTIONAL DELTAS & PRE-MATCH SCORE REF
+  // RIGHT PANEL: ALL LIVE DISTRIBUTIONS WITH 5-MIN DIRECTIONAL DELTAS (Two-Mode language compliant!)
   const max1x2 = Math.max(fc.p1, fc.px, fc.p2);
   document.getElementById('live-r1-sub').textContent = m.state === 'in' ? `${m.clock} · ${L('Son 5 dk', 'Last 5m')}` : m.kickoff_hhmm;
   document.getElementById('live-1x2-grid').innerHTML = `
-    <div class="lmkt-box ${fc.p1===max1x2?'hi':''}"><span>1 (${L('Ev', 'H')})</span><b>${fmtPct(fc.p1, 1)}</b>${fmtDeltaTag(fc.d5_p1)}</div>
-    <div class="lmkt-box ${fc.px===max1x2?'hi':''}"><span>X (${L('Ber', 'D')})</span><b>${fmtPct(fc.px, 1)}</b>${fmtDeltaTag(fc.d5_px)}</div>
-    <div class="lmkt-box ${fc.p2===max1x2?'hi':''}"><span>2 (${L('Dep', 'A')})</span><b>${fmtPct(fc.p2, 1)}</b>${fmtDeltaTag(fc.d5_p2)}</div>
+    <div class="lmkt-box ${fc.p1===max1x2?'hi':''}"><span>${spLive ? `1 (${L('Ev', 'H')})` : L('Ev', 'Home')}</span><b>${fmtPct(fc.p1, 1)}</b>${fmtDeltaTag(fc.d5_p1)}</div>
+    <div class="lmkt-box ${fc.px===max1x2?'hi':''}"><span>${spLive ? `X (${L('Ber', 'D')})` : L('Beraberlik', 'Draw')}</span><b>${fmtPct(fc.px, 1)}</b>${fmtDeltaTag(fc.d5_px)}</div>
+    <div class="lmkt-box ${fc.p2===max1x2?'hi':''}"><span>${spLive ? `2 (${L('Dep', 'A')})` : L('Deplasman', 'Away')}</span><b>${fmtPct(fc.p2, 1)}</b>${fmtDeltaTag(fc.d5_p2)}</div>
   `;
   const maxDc = Math.max(fc.dc_1x, fc.dc_12, fc.dc_x2);
   document.getElementById('live-dc-grid').innerHTML = `
-    <div class="lmkt-box ${fc.dc_1x===maxDc?'hi':''}"><span>1X</span><b>${fmtPct(fc.dc_1x, 1)}</b></div>
-    <div class="lmkt-box ${fc.dc_12===maxDc?'hi':''}"><span>12</span><b>${fmtPct(fc.dc_12, 1)}</b></div>
-    <div class="lmkt-box ${fc.dc_x2===maxDc?'hi':''}"><span>X2</span><b>${fmtPct(fc.dc_x2, 1)}</b></div>
+    <div class="lmkt-box ${fc.dc_1x===maxDc?'hi':''}"><span>${spLive ? '1X' : L('Ev / Denge', 'Home / Draw')}</span><b>${fmtPct(fc.dc_1x, 1)}</b></div>
+    <div class="lmkt-box ${fc.dc_12===maxDc?'hi':''}"><span>${spLive ? '12' : L('Kazanan Çıkar', 'Decisive')}</span><b>${fmtPct(fc.dc_12, 1)}</b></div>
+    <div class="lmkt-box ${fc.dc_x2===maxDc?'hi':''}"><span>${spLive ? 'X2' : L('Dep / Denge', 'Away / Draw')}</span><b>${fmtPct(fc.dc_x2, 1)}</b></div>
   `;
 
   const mkPair = (lbl, lTxt, lVal, rTxt, rVal, lDelta = null) => `
@@ -13535,13 +13639,20 @@ function renderLivePage() {
       <div class="lmkt-pair-v r"><span class="lmkt-pair-valwrap"><b>${fmtPct(rVal, 1)}</b></span><span>${rTxt}</span></div>
     </div>`;
   document.getElementById('live-r2-sub').textContent = `${L('Toplam', 'Total')} ${m.score_h + m.score_a} ${L('gol', 'goals')}`;
-  document.getElementById('live-ou-list').innerHTML = [
+  document.getElementById('live-ou-list').innerHTML = spLive ? [
     mkPair(L('KG', 'BTTS'), L('Var', 'Yes'), fc.btts, L('Yok', 'No'), fc.btts_no, fc.d5_btts),
     mkPair('1,5', L('Üst', 'Over'), fc.o15, L('Alt', 'Under'), fc.u15),
     mkPair('2,5', L('Üst', 'Over'), fc.o25, L('Alt', 'Under'), fc.u25, fc.d5_o25),
     mkPair('3,5', L('Üst', 'Over'), fc.o35, L('Alt', 'Under'), fc.u35),
     mkPair('4,5', L('Üst', 'Over'), fc.o45, L('Alt', 'Under'), fc.u45),
     mkPair(L('+1 Gol', '+1 Goal'), L('Ev', 'H'), fc.h_more_goal, L('Dep', 'A'), fc.a_more_goal),
+  ].join('') : [
+    mkPair(L('İki Takım Gol', 'Both Score'), L('Evet', 'Yes'), fc.btts, L('Hayır', 'No'), fc.btts_no, fc.d5_btts),
+    mkPair(L('2 Gol Barajı', '2-Goal Line'), L('2+ Gol', '2+'), fc.o15, L('0–1 Gol', '0–1'), fc.u15),
+    mkPair(L('3 Gol Barajı', '3-Goal Line'), L('3+ Gol', '3+'), fc.o25, L('0–2 Gol', '0–2'), fc.u25, fc.d5_o25),
+    mkPair(L('4 Gol Barajı', '4-Goal Line'), L('4+ Gol', '4+'), fc.o35, L('0–3 Gol', '0–3'), fc.u35),
+    mkPair(L('5 Gol Barajı', '5-Goal Line'), L('5+ Gol', '5+'), fc.o45, L('0–4 Gol', '0–4'), fc.u45),
+    mkPair(L('+1 Gol', '+1 Goal'), L('Ev', 'Home'), fc.h_more_goal, L('Dep', 'Away'), fc.a_more_goal),
   ].join('');
 
   const ng = fc.next_goal || { home: 0, away: 0, none: 100 };

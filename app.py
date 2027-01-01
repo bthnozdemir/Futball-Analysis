@@ -2590,6 +2590,15 @@ class RenderApp:
                 pass
         return {"ok": True, "save_locked": new_st["locked"], "save_lock_updated_at": now_str}, 200
 
+    def admin_force_refresh(self, auth_header: str) -> tuple[dict, int]:
+        email, err, code = self._verify_supabase_jwt(auth_header)
+        if not email:
+            return {"error": err}, code
+        if email != ADMIN_EMAIL:
+            return {"error": "forbidden"}, 403
+        res = self.trigger_auto_odds_refresh(force=True)
+        return res, 200
+
     def get_auth_config(self) -> dict:
         sb_url, sb_key = self._resolve_supabase_env()
         wlbl = str(self.bundle.get("week_label") or "Hafta 25")
@@ -2790,16 +2799,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/admin/special_access":
             res, code = APP.set_admin_special_access(str(body.get("email") or ""), bool(body.get("allowed", False)), self.headers.get("Authorization", ""))
             self._json(res, status=code)
+        elif path == "/api/admin/force_refresh":
+            res, code = APP.admin_force_refresh(self.headers.get("Authorization", ""))
+            self._json(res, status=code)
         else:
-            static_exts = (".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".json", ".map", ".woff", ".woff2", ".webp", ".txt", ".xml", ".mp4")
-            if norm_path.startswith("/api/") or norm_path.startswith("/static/") or norm_path.endswith(static_exts):
-                self._json({"error": "not found"}, 404)
-            else:
-                self.send_response(302)
-                self.send_header("Location", "/")
-                self.send_header("Cache-Control", "no-store")
-                self.send_header("Content-Length", "0")
-                self.end_headers()
+            self._json({"error": "not found"}, 404)
 
 
 class ICTUSHTTPServer(ThreadingHTTPServer):
