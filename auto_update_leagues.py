@@ -702,7 +702,8 @@ def _euro_sandwich_for(euro_map: dict, tid: str, tname: str, dt_ko: datetime | N
 def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, include_today_finished: bool = False) -> tuple[list[dict], dict[str, dict]]:
     now_utc = datetime.now(timezone.utc)
     today_ymd = now_utc.strftime("%Y%m%d")
-    end_upcoming_ymd = (now_utc + timedelta(days=22)).strftime("%Y%m%d")
+    # Smart prediction horizon: only predict matches <= 7 days ahead (avoids noisy 2-3 week early predictions!)
+    end_upcoming_ymd = (now_utc + timedelta(days=7)).strftime("%Y%m%d")
     start_hist_ymd = (now_utc - timedelta(days=150)).strftime("%Y%m%d")
 
     base_u = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard"
@@ -789,8 +790,10 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         except Exception:
             pass
 
-    # Pick next up to 10 upcoming matches (chronologically first matchweek!) + optionally today's finished matches (zero-leakage: hist_days < today_ymd)
+    # Pick ONLY each team's immediate NEXT unplayed match within <= 7 days (never predicts a team's 2nd/3rd future game before Match #1 finishes!)
     upcoming_list = []
+    seen_pre_teams: set[str] = set()
+    max_ko_utc = now_utc + timedelta(days=7, hours=12)
     n_pre = 0
     for e in sorted(up_evs.values(), key=lambda x: str((x.get("competitions") or [{}])[0].get("date") or x.get("date") or "")):
         comps = e.get("competitions") or []
@@ -808,8 +811,21 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         if not (ht and at):
             continue
         if st_state == "pre":
-            if n_pre >= 10:
+            ko_raw = str(c.get("date") or e.get("date") or "")
+            try:
+                dt_ev = datetime.fromisoformat(ko_raw.replace("Z", "+00:00"))
+                if dt_ev > max_ko_utc:
+                    continue
+            except Exception:
+                pass
+            hid_u = str((ht.get("team") or {}).get("id") or (ht.get("team") or {}).get("displayName") or "").lower()
+            aid_u = str((at.get("team") or {}).get("id") or (at.get("team") or {}).get("displayName") or "").lower()
+            if hid_u in seen_pre_teams or aid_u in seen_pre_teams:
                 continue
+            if n_pre >= 12:
+                continue
+            seen_pre_teams.add(hid_u)
+            seen_pre_teams.add(aid_u)
             n_pre += 1
         upcoming_list.append((e, c, ht, at))
 
