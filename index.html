@@ -950,6 +950,8 @@
   #view-cockpit .mrow.res-exact { background: #ECFDF3; border-left-color: var(--good); }
   #view-cockpit .mrow.res-side { background: #F5FBF7; border-left-color: rgba(21, 128, 61, 0.55); }
   #view-cockpit .mrow.res-miss { background: #FEF6F6; border-left-color: rgba(185, 28, 28, 0.42); }
+  #view-cockpit .mrow.res-pass { background: #F7F8F8; border-left-color: rgba(100, 116, 139, 0.42); }
+  .wk-tcol.pass b, .wk-tcol.pass span { color: var(--muted); }
 
   .wk-tcol {
     width: 64px; flex-shrink: 0; padding-right: 12px;
@@ -2325,14 +2327,18 @@
   .mrow.res-side:hover, .mrow.res-side.active { background: #E0F8EA; }
   .mrow.res-miss { background: var(--bad-tint); box-shadow: inset 3px 0 0 rgba(185, 28, 28, 0.45); }
   .mrow.res-miss:hover, .mrow.res-miss.active { background: #FDE5E5; }
+  .mrow.res-pass { background: #F4F6F6; box-shadow: inset 3px 0 0 rgba(100, 116, 139, 0.42); }
+  .mrow.res-pass:hover, .mrow.res-pass.active { background: #ECEFEF; }
   .mres-tag { font-weight: 700; }
   .mres-tag.exact { color: var(--good); }
   .mres-tag.side { color: var(--good); }
   .mres-tag.miss { color: var(--bad); }
+  .mres-tag.pass { color: var(--muted); }
   .mmp-btn.res-exact { background: #DCFCE7; border-color: var(--good); color: var(--ink); }
   .mmp-btn.res-side { background: var(--good-tint); border-color: rgba(21, 128, 61, 0.45); color: var(--ink); }
   .mmp-btn.res-miss { background: var(--bad-tint); border-color: rgba(185, 28, 28, 0.40); color: var(--ink); }
-  .mmp-btn.res-exact.active, .mmp-btn.res-side.active, .mmp-btn.res-miss.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
+  .mmp-btn.res-pass { background: #F1F5F9; border-color: rgba(100, 116, 139, 0.36); color: var(--ink); }
+  .mmp-btn.res-exact.active, .mmp-btn.res-side.active, .mmp-btn.res-miss.active, .mmp-btn.res-pass.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
 
   /* Left Rail Status Tabs & League Group Headers */
   .live-rail-tabs {
@@ -5269,7 +5275,7 @@ function renderLegalGate(declined = false) {
       </div>
       ${errBox}
       <div class="gate-actions" style="flex-direction:column;gap:8px;align-items:center">
-        ${(authReady && AUTH_CFG.google_client_id)
+        ${(authReady && AUTH_CFG.google_client_id && !isMobileOrSafari())
           ? `<div id="gis-btn-wrap" style="width:100%;display:flex;justify-content:center;min-height:44px"></div>
              <button id="gate-google-fallback" type="button" class="sf-link" style="font-size:11.5px;color:var(--muted)" onclick="signInWithGoogle()">${L('Alternatif Google yönlendirmesi ile giriş yap', 'Use alternative Google redirect')}</button>`
           : (authReady
@@ -5281,7 +5287,7 @@ function renderLegalGate(declined = false) {
               </button>`)}
       </div>
     `;
-    if (authReady && AUTH_CFG.google_client_id) {
+    if (authReady && AUTH_CFG.google_client_id && !isMobileOrSafari()) {
       setTimeout(() => mountGoogleGISButton(), 40);
     }
     return;
@@ -5745,9 +5751,22 @@ async function handleGoogleGISResponse(response) {
   }
 }
 
+/* Detect iOS, Safari, or mobile browsers where Google GSI popup (/gsi/transform) freezes on a black screen */
+function isMobileOrSafari() {
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(ua);
+  const isMob = /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
+  return isIOS || isSafari || isMob;
+}
+
 async function mountGoogleGISButton() {
   const wrap = document.getElementById('gis-btn-wrap');
   if (!wrap || !AUTH_CFG.google_client_id) return;
+  if (isMobileOrSafari()) {
+    wrap.innerHTML = `<button id="gate-google-btn" class="btn-google" onclick="signInWithGoogle()"><span>${L('Google (Gmail) ile Devam Et', 'Continue with Google (Gmail)')}</span></button>`;
+    return;
+  }
   if (!(window.google && window.google.accounts && window.google.accounts.id)) {
     // Lazy-load Google Identity Services ONLY when the user voluntarily opens the sign-in modal!
     if (!document.getElementById('gis-sdk-script')) {
@@ -5798,7 +5817,7 @@ async function signInWithGoogle() {
   AUTH_ERR_MSG = '';
   const btn = document.getElementById('gate-google-btn');
   if (btn) { btn.disabled = true; btn.innerHTML = `<span class="ms">hourglass_top</span><span>${L('Google yönlendiriliyor...', 'Redirecting to Google...')}</span>`; }
-  const redirectTo = window.location.origin + (window.location.pathname || '/');
+  const redirectTo = window.location.origin + '/';
   const { error } = await SB_CLIENT.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo, queryParams: { prompt: 'select_account' } },
@@ -7489,17 +7508,33 @@ function evalMatchResultState(m) {
   }
   const actualCode = sh > sa ? '1' : (sh === sa ? 'X' : '2');
   const pp = m.primary_pick;
-  if (pp && pp.kind === 'dc' && pp.code && pp.code.includes(actualCode)) {
-    return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L(`ÇŞ ${pp.code} ✓`, `DC ${pp.code} ✓`) };
-  }
-  if (pp && pp.kind === 'ms' && pp.code === actualCode) {
-    return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L('Taraf ✓', 'Side ✓') };
-  }
-  if (!pp) {
+  const p1Conf = typeof isConfidentPrimaryPick === 'function' ? isConfidentPrimaryPick(m) : true;
+  const ouConf = typeof isConfidentOUPick === 'function' ? isConfidentOUPick(m) : false;
+  let sideHit = false;
+  if (pp && pp.kind === 'dc' && pp.code && pp.code.includes(actualCode)) sideHit = true;
+  else if (pp && pp.kind === 'ms' && pp.code === actualCode) sideHit = true;
+  else if (!pp) {
     const probs = [Number(m.Hyb1 || 0), Number(m.HybX || 0), Number(m.Hyb2 || 0)];
     const favCode = probs[0] >= probs[1] && probs[0] >= probs[2] ? '1' : (probs[1] >= probs[2] ? 'X' : '2');
-    if (actualCode === favCode) return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L('Taraf ✓', 'Side ✓') };
+    if (actualCode === favCode) sideHit = true;
   }
+  if (!p1Conf && !ouConf) {
+    // Model did NOT pass dynamic confidence threshold on either column -> neutral soft gray (not counted as a red miss!)
+    return { cls: 'res-pass', tagCls: 'pass', scoreTxt: `${sh}–${sa}`, label: L('Eşik Altı', 'Pass') };
+  }
+  if (p1Conf) {
+    if (sideHit) {
+      const lbl = (pp && pp.kind === 'dc') ? L(`ÇŞ ${pp.code} ✓`, `DC ${pp.code} ✓`) : L('Taraf ✓', 'Side ✓');
+      return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: lbl };
+    }
+    return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
+  }
+  // Primary pick was below threshold (skipped), only O/U passed threshold -> evaluate row color by O/U outcome!
+  const sp = m.secondary_pick;
+  const sc = sp && sp.code ? String(sp.code).toLowerCase() : '';
+  const tot = sh + sa;
+  const ouHit = sc === 'o15' ? tot >= 2 : (sc === 'u15' ? tot <= 1 : (sc === 'o25' ? tot >= 3 : (sc === 'u25' ? tot <= 2 : (sc === 'o35' ? tot >= 4 : (sc === 'u35' ? tot <= 3 : false)))));
+  if (ouHit) return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: L('Alt/Üst ✓', 'O/U ✓') };
   return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
 }
 
@@ -7675,7 +7710,7 @@ function renderMatchList() {
       // Clean fixture rows: confidence is communicated directly via 3-tier green chip glow (zero conflicting legacy text badges!)
       const tTop = ev ? ev.scoreTxt : kp.hhmm;
       const tBot = ev ? ev.label.replace(' ✓', '') : kp.day;
-      const tCls = ev ? (ev.tagCls === 'miss' ? 'miss' : 'done') : '';
+      const tCls = ev ? (ev.tagCls === 'miss' ? 'miss' : (ev.tagCls === 'pass' ? 'pass' : 'done')) : '';
       const predSc = m.predicted_score ? String(m.predicted_score).replace('-', ' – ') : '1 – 1';
       const pp = m.primary_pick;
       const sp = m.secondary_pick;
