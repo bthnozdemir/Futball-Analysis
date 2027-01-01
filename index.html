@@ -1036,15 +1036,37 @@
   .wk-chip.pick-ou {
     background: var(--surface-subtle); border-color: var(--line);
   }
-  .wk-chip.conf-glow {
-    background: linear-gradient(180deg, #ECFDF3 0%, #DCFCE7 100%);
-    border-color: rgba(21, 128, 61, 0.58);
-    color: #14532D;
-    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.16), 0 0 10px rgba(22, 163, 74, 0.28);
+  /* 3-Tier Progressive Green Confidence Glow (Dynamic Per-League Backtest Thresholds) */
+  .wk-chip.conf-glow.conf-t1 {
+    background: linear-gradient(180deg, #F4FDF7 0%, #E7FAEE 100%);
+    border-color: rgba(21, 128, 61, 0.36);
+    color: #166534;
+    box-shadow: 0 0 6px rgba(22, 163, 74, 0.14);
   }
-  .wk-chip.conf-glow b { color: #15803D; }
-  .wk-chip.conf-glow span { color: #166534; }
-  .wk-chip.conf-glow .cdot { background: #16A34A; box-shadow: 0 0 6px rgba(22, 163, 74, 0.72); }
+  .wk-chip.conf-glow.conf-t1 b { color: #15803D; }
+  .wk-chip.conf-glow.conf-t1 span { color: #166534; }
+  .wk-chip.conf-glow.conf-t1 .cdot { background: #22C55E; }
+
+  .wk-chip.conf-glow.conf-t2 {
+    background: linear-gradient(180deg, #DCFCE7 0%, #BBF7D0 100%);
+    border-color: rgba(21, 128, 61, 0.68);
+    color: #14532D;
+    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.18), 0 0 11px rgba(22, 163, 74, 0.34);
+  }
+  .wk-chip.conf-glow.conf-t2 b { color: #14532D; }
+  .wk-chip.conf-glow.conf-t2 span { color: #15803D; font-weight: 700; }
+  .wk-chip.conf-glow.conf-t2 .cdot { background: #16A34A; box-shadow: 0 0 6px rgba(22, 163, 74, 0.72); }
+
+  .wk-chip.conf-glow.conf-t3 {
+    background: linear-gradient(180deg, #16A34A 0%, #15803D 100%);
+    border-color: #14532D;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.35), 0 0 16px rgba(22, 163, 74, 0.56);
+  }
+  .wk-chip.conf-glow.conf-t3 b { color: #FFFFFF; }
+  .wk-chip.conf-glow.conf-t3 span { color: #DCFCE7; font-weight: 700; }
+  .wk-chip.conf-glow.conf-t3 .cdot { background: #FFFFFF; box-shadow: 0 0 6px rgba(255, 255, 255, 0.85); }
+
   .wk-chip.conf-miss {
     background: var(--bad-tint);
     border-color: rgba(185, 28, 28, 0.4);
@@ -1054,25 +1076,23 @@
   .wk-chip.conf-miss .cdot { background: var(--bad); }
   .wk-chip.conf-skip { opacity: 0.62; }
   .wk-conf-legend {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
     margin: 0 12px 8px; padding: 7px 11px;
     border-radius: var(--r-cell);
-    background: linear-gradient(180deg, rgba(236, 253, 243, 0.72) 0%, rgba(248, 250, 249, 0.92) 100%);
-    border: 1px solid rgba(21, 128, 61, 0.22);
+    background: linear-gradient(180deg, rgba(236, 253, 243, 0.65) 0%, rgba(248, 250, 249, 0.92) 100%);
+    border: 1px solid rgba(21, 128, 61, 0.20);
     font-size: 11.5px; line-height: 1.4; color: var(--ink-soft);
   }
+  .wk-leg-scale { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: wrap; }
   .wk-leg-chip {
-    display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
-    padding: 2px 8px; border-radius: 99px;
-    background: linear-gradient(180deg, #ECFDF3 0%, #DCFCE7 100%);
-    border: 1px solid rgba(21, 128, 61, 0.52);
-    box-shadow: 0 0 8px rgba(22, 163, 74, 0.22);
-    font-size: 11px; font-weight: 700; color: #15803D; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    padding: 2px 7px; border-radius: 99px;
+    font-size: 10.5px; font-weight: 700; white-space: nowrap;
   }
-  .wk-leg-dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: #16A34A; box-shadow: 0 0 5px rgba(22, 163, 74, 0.75);
-  }
+  .wk-leg-chip.t1 { background: #EDFDF3; border: 1px solid rgba(21, 128, 61, 0.34); color: #166534; }
+  .wk-leg-chip.t2 { background: #CCFCE0; border: 1px solid rgba(21, 128, 61, 0.65); color: #14532D; box-shadow: 0 0 8px rgba(22, 163, 74, 0.28); }
+  .wk-leg-chip.t3 { background: linear-gradient(180deg, #16A34A 0%, #15803D 100%); border: 1px solid #14532D; color: #FFFFFF; box-shadow: 0 0 10px rgba(22, 163, 74, 0.48); }
+  .wk-leg-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
   .wk-leg-txt { flex: 1; min-width: 180px; }
   .wk-leg-txt b { color: #15803D; font-weight: 700; }
   .split-active .wk-conf-legend { display: none; }
@@ -3319,8 +3339,12 @@
           </button>
         </div>
         <div id="wk-conf-legend" class="wk-conf-legend" role="note">
-          <span class="wk-leg-chip"><span class="wk-leg-dot"></span><span id="wk-leg-badge">Yüksek Güven</span></span>
-          <span id="wk-leg-txt" class="wk-leg-txt">Model yalnızca o ligin dinamik güven eşiğini aşan tahminlere <b>yeşil</b> yakar; ana model öngörüsü olarak bu seçimler geçerlidir. Eşik altı seçimler bilgilendirme amaçlıdır (tuttuysa sade ✓ ile gösterilir).</span>
+          <span class="wk-leg-scale">
+            <span class="wk-leg-chip t1"><span class="wk-leg-dot"></span><span id="wk-leg-t1">Güvenli</span></span>
+            <span class="wk-leg-chip t2"><span class="wk-leg-dot"></span><span id="wk-leg-t2">Güçlü</span></span>
+            <span class="wk-leg-chip t3"><span class="wk-leg-dot"></span><span id="wk-leg-t3">Çok Yüksek</span></span>
+          </span>
+          <span id="wk-leg-txt" class="wk-leg-txt">Yeşil parlaklık, o ligin dinamik güven eşiğinin ne kadar aşıldığını gösterir; yalnızca yeşil yananlar geçerli model öngörüsüdür (eşik altı tuttuysa sade ✓).</span>
         </div>
         <div class="wk-col-hd" aria-hidden="true">
           <span class="wk-ch-time">Saat</span>
@@ -4159,12 +4183,14 @@ function applyStaticI18n() {
   if (wkInp) wkInp.placeholder = L('Takım ara (Ev sahibi veya deplasman)...', 'Search team (Home or Away)...');
   setTxt('#wk-st-up-lbl', L('Yaklaşan', 'Upcoming'));
   setTxt('#wk-st-fin-lbl', L('Bitti', 'Finished'));
-  setTxt('#wk-leg-badge', L('Yüksek Güven', 'High Confidence'));
+  setTxt('#wk-leg-t1', L('Güvenli', 'Solid'));
+  setTxt('#wk-leg-t2', L('Güçlü', 'Strong'));
+  setTxt('#wk-leg-t3', L('Çok Yüksek', 'Peak'));
   const legEl = document.getElementById('wk-leg-txt');
   if (legEl) {
     legEl.innerHTML = L(
-      'Model yalnızca o ligin dinamik güven eşiğini aşan tahminlere <b>yeşil</b> yakar; ana model öngörüsü olarak bu seçimler geçerlidir. Eşik altı seçimler bilgilendirme amaçlıdır (tuttuysa sade ✓ ile gösterilir).',
-      'The model highlights picks exceeding each league\'s dynamic confidence threshold in <b>green</b> as primary model selections. Picks below threshold are informational only (marked with a plain ✓ if hit).'
+      'Yeşil parlaklık, o ligin dinamik güven eşiğinin ne kadar aşıldığını gösterir; yalnızca yeşil yananlar geçerli model öngörüsüdür (eşik altı tuttuysa sade ✓).',
+      'Green glow intensity reflects how far above each league\'s dynamic threshold a pick sits; only green-lit picks are primary model selections (plain ✓ if below-threshold hit).'
     );
   }
   setTxt('#sf-about-lnk', L('Hakkımızda', 'About'));
@@ -4553,73 +4579,63 @@ function getLegalSections() {
   ];
 }
 
-/* ===== BACKTEST-CALIBRATED AI CONFIDENCE & SCORE-VS-SIDE EXPLAINER (NO MODEL CHANGES) ===== */
+/* ===== UNIFIED DYNAMIC-THRESHOLD AI CONFIDENCE EXPLAINER (100% SYNCED WITH 3-TIER GREEN GLOW!) ===== */
 function computeAiConfidenceMeta(m) {
   const p1 = Number(m.Hyb1 ?? m.p1 ?? 33.3);
   const px = Number(m.HybX ?? m.px ?? 33.3);
   const p2 = Number(m.Hyb2 ?? m.p2 ?? 33.3);
   const favProb = Math.max(p1, px, p2);
   const favSide = (p1 >= px && p1 >= p2) ? '1' : (px >= p2 ? 'X' : '2');
-  const favName = favSide === '1' ? L('Ev', 'Home') : (favSide === '2' ? L('Dep', 'Away') : L('Ber', 'Draw'));
   const hasRisk = Boolean(m.upset_risk);
+  const t1 = typeof getPrimaryConfTier === 'function' ? getPrimaryConfTier(m) : 0;
+  const t2 = typeof getOUConfTier === 'function' ? getOUConfTier(m) : 0;
+  const maxT = Math.max(t1, t2);
+  const thr = typeof getLeagueConfThr === 'function' ? getLeagueConfThr(m && m.league) : { ms: 55, dc: 72, ou25: 60, ou15_35: 74 };
 
   let tier = 'low', cls = 'low';
-  let lbl = L('Dengeli', 'Balanced');
+  let lbl = L('Eşik Altı · Dengeli', 'Below Threshold · Balanced');
   let shortLbl = L('Eşik Altı', 'Below Thr.');
   let tip = L(
-    `AI tek taraf güven eşiği (%55) geçilmedi (En yüksek taraf: %${Math.round(favProb)}). Yakın oranlı maçlarda Ana Tahmin otomatik Çifte Şans verilir.`,
-    `Single-side threshold (55%) not met (top side: ${Math.round(favProb)}%). Close fixtures default to Double Chance.`
+    `Bu maçta ne Ana Tahmin ne de Alt/Üst bu ligin dinamik güven eşiğini (MS %${thr.ms} · ÇŞ %${thr.dc} · 2,5 %${thr.ou25}) aşmıyor.`,
+    `Neither Top Pick nor O/U exceeds this league's dynamic thresholds (MS ${thr.ms}% · DC ${thr.dc}% · O/U 2.5 ${thr.ou25}%).`
   );
-  if (favProb >= 65 && !hasRisk) {
-    tier = 'high'; cls = 'high';
-    lbl = L('Yüksek Güven (%65+)', 'High Confidence (65%+)');
-    shortLbl = L('Yüksek Güven', 'High Conf.');
-    tip = L(
-      `Yüksek güven eşiği (%65+) aşıldı (%${Math.round(favProb)}). 1.644 gerçek maç testinde bu eşikte 1X2 isabeti %74,6.`,
-      `High-confidence threshold (65%+) met (${Math.round(favProb)}%). Historical 1X2 accuracy at this tier: 74.6% across 1,644 matches.`
-    );
-  } else if (favProb >= 55) {
-    tier = 'mid'; cls = 'mid';
-    lbl = hasRisk ? L('Orta Güven · Riskli', 'Moderate · Drift Risk') : L('Orta Güven (%55+)', 'Moderate Conf. (55%+)');
-    shortLbl = L('Orta Güven', 'Mod. Conf.');
-    tip = L(
-      `Orta güven eşiği (%55+) aşıldı (%${Math.round(favProb)}). 1.644 gerçek maç testinde bu eşikte 1X2 isabeti %66,1.`,
-      `Moderate-confidence threshold (55%+) met (${Math.round(favProb)}%). Historical 1X2 accuracy at this tier: 66.1%.`
-    );
-  }
+  let divNote = '';
 
-  // Detect side vs single AI score divergence (e.g. MS 2 58% while AI single score is 0-0!)
-  const rawSc = String(m.predicted_score || m.pre_score || '').trim().replace(/\s+/g, '').replace('–', '-');
-  const sp = rawSc.split('-').map(x => parseInt(x, 10));
-  let divKind = '', divTag = '', divNote = '';
-  if (sp.length === 2 && !isNaN(sp[0]) && !isNaN(sp[1])) {
-    const scSide = sp[0] > sp[1] ? '1' : (sp[0] === sp[1] ? 'X' : '2');
-    const tags = (m.z00_ctx && Array.isArray(m.z00_ctx.tags_tr) && m.z00_ctx.tags_tr.length)
-      ? m.z00_ctx.tags_tr.slice(0, 2).join(' + ')
-      : '';
-    if (sp[0] === 0 && sp[1] === 0 && favSide !== 'X') {
-      divKind = 'z00';
-      divTag = L('0-0 Kilit Sinyali', '0-0 Lock Signal');
-      divNote = L(
-        `${favName} galibiyeti tüm galibiyet skorlarının toplamıyla (%${Math.round(favProb)}) önde; ancak${tags ? ` ${tags} sinyaliyle` : ''} tekil en olası skor olarak 0-0 öne çıktı.`,
-        `${favName} leads across all winning scorelines combined (${Math.round(favProb)}%), while context lock signals elevated 0-0 as the single most likely score.`
-      );
-    } else if (scSide !== favSide && favProb >= 50) {
-      divKind = 'split';
-      divTag = L('Tek Skor ≠ Taraf', 'Score ≠ Side');
-      divNote = L(
-        `${favName} tarafı tüm olası skorların toplamıyla (%${Math.round(favProb)}) önde; ancak tek hücre olarak en yüksek skor ${sp[0]}-${sp[1]} görünüyor.`,
-        `${favName} leads across combined winning scorelines (${Math.round(favProb)}%), while ${sp[0]}-${sp[1]} is the single highest-probability score cell.`
-      );
-    }
-  }
-  if (!divNote && tier === 'low') {
-    divNote = L(
-      `Tek taraf %55 güven eşiğini geçmediği için (en yüksek %${Math.round(favProb)}) Ana Tahmin otomatik Çifte Şans seçildi.`,
-      `Top side (${Math.round(favProb)}%) is below the 55% single-side threshold; Top Pick automatically uses Double Chance.`
+  if (hasRisk) {
+    tier = 'mid'; cls = 'mid';
+    lbl = L('Oran Kayması · Dikkat', 'Market Drift · Caution');
+    shortLbl = L('Oran Kayması', 'Drift');
+    tip = L(
+      `Maç öncesi piyasa olasılıklarında favori aleyhine sert kayma (-2,5p+) tespit edildi; güven seviyesi otomatik yumuşatıldı.`,
+      `Sharp pre-match probability drift (-2.5p+) detected against the favorite; confidence tier softened automatically.`
+    );
+    divNote = tip;
+  } else if (t1 > 0 && t2 > 0) {
+    tier = 'high'; cls = 'high';
+    lbl = maxT >= 3 ? L('Çok Yüksek Güven (Taraf + Gol)', 'Peak Confidence (Side + Goals)') : L('Çift Güven (Taraf + Gol)', 'Dual Confidence (Side + Goals)');
+    shortLbl = maxT >= 3 ? L('Çok Yüksek', 'Peak') : L('Çift Güven', 'Dual');
+    tip = L(
+      `Hem Ana Tahmin hem Alt/Üst bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3 ve ${t2}/3).`,
+      `Both Top Pick and O/U exceed this league's dynamic confidence threshold (Tier ${t1}/3 and ${t2}/3).`
+    );
+  } else if (t1 > 0) {
+    tier = t1 >= 2 ? 'high' : 'mid'; cls = t1 >= 2 ? 'high' : 'mid';
+    lbl = t1 >= 3 ? L('Ana Tahmin · Çok Yüksek Güven', 'Top Pick · Peak Confidence') : (t1 === 2 ? L('Ana Tahmin · Güçlü Güven', 'Top Pick · Strong Confidence') : L('Ana Tahmin Güvenli', 'Top Pick Confident'));
+    shortLbl = t1 >= 3 ? L('Çok Yüksek', 'Peak') : L('Taraf Güvenli', 'Side Conf.');
+    tip = L(
+      `Ana Tahmin bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3); Alt/Üst eşik altında kaldığı için yalnızca bilgilendirme amaçlı.`,
+      `Top Pick exceeds this league's dynamic threshold (Tier ${t1}/3); O/U is below threshold (informational only).`
+    );
+  } else if (t2 > 0) {
+    tier = t2 >= 2 ? 'high' : 'mid'; cls = t2 >= 2 ? 'high' : 'mid';
+    lbl = t2 >= 3 ? L('Alt / Üst · Çok Yüksek Güven', 'O / U · Peak Confidence') : (t2 === 2 ? L('Alt / Üst · Güçlü Güven', 'O / U · Strong Confidence') : L('Alt / Üst Güvenli', 'O / U Confident'));
+    shortLbl = t2 >= 3 ? L('Çok Yüksek', 'Peak') : L('Gol Güvenli', 'Goals Conf.');
+    tip = L(
+      `Alt/Üst tahmini bu ligin dinamik güven eşiğini aştı (Seviye ${t2}/3); taraf tahmini eşik altında.`,
+      `O/U pick exceeds this league's dynamic threshold (Tier ${t2}/3); match side is below threshold.`
     );
   }
-  return { tier, cls, lbl, shortLbl, tip, favProb, favSide, divKind, divTag, divNote };
+  return { tier, cls, lbl, shortLbl, tip, favProb, favSide, divKind: '', divTag: '', divNote };
 }
 
 function openLegalModal() {
@@ -7289,24 +7305,60 @@ function getLeagueConfThr(lg) {
   };
 }
 
-function isConfidentPrimaryPick(m) {
+/* 3-Tier Confidence Levels (0 = below threshold, 1 = Solid, 2 = Strong, 3 = Peak) */
+function getPrimaryConfTier(m) {
   const pp = m && m.primary_pick;
-  if (!pp) return false;
+  if (!pp) return 0;
   const pct = Number(pp.pct || 0);
   const thr = getLeagueConfThr(m && m.league);
-  if (pp.kind === 'ms') return pct >= thr.ms;
-  if (pp.kind === 'dc') return pct >= thr.dc;
-  return false;
+  let tier = 0;
+  if (pp.kind === 'ms') {
+    const d = pct - thr.ms;
+    if (d >= 11) tier = 3;
+    else if (d >= 5) tier = 2;
+    else if (d >= 0) tier = 1;
+  } else if (pp.kind === 'dc') {
+    const d = pct - thr.dc;
+    if (d >= 8) tier = 3;
+    else if (d >= 4) tier = 2;
+    else if (d >= 0) tier = 1;
+  }
+  if (tier > 1 && m && m.upset_risk) tier = 1; // Soften tier on sharp pre-match adverse drift
+  return tier;
 }
 
-function isConfidentOUPick(m) {
+function getOUConfTier(m) {
   const sp = m && m.secondary_pick;
-  if (!sp) return false;
+  if (!sp) return 0;
   const code = String(sp.code || '').toLowerCase();
   const pct = Number(sp.pct || 0);
   const thr = getLeagueConfThr(m && m.league);
-  if (code === 'o15' || code === 'u35') return pct >= thr.ou15_35;
-  return pct >= thr.ou25;
+  if (code === 'o15' || code === 'u35') {
+    const d = pct - thr.ou15_35;
+    if (d >= 8) return 3;
+    if (d >= 4) return 2;
+    if (d >= 0) return 1;
+    return 0;
+  }
+  const d = pct - thr.ou25;
+  if (d >= 9) return 3;
+  if (d >= 4) return 2;
+  if (d >= 0) return 1;
+  return 0;
+}
+
+function confTierLabel(t) {
+  if (t >= 3) return L('Çok Yüksek Güven', 'Peak Confidence');
+  if (t === 2) return L('Güçlü Güven', 'Strong Confidence');
+  return L('Güvenli', 'Solid Confidence');
+}
+
+function isConfidentPrimaryPick(m) {
+  return getPrimaryConfTier(m) > 0;
+}
+
+function isConfidentOUPick(m) {
+  return getOUConfTier(m) > 0;
 }
 
 function fmtAccPct(pct) {
@@ -7620,12 +7672,7 @@ function renderMatchList() {
       const p1 = Math.round(m.Hyb1), px = Math.round(m.HybX), p2 = Math.round(m.Hyb2);
       const mx = Math.max(p1, px, p2);
       const ev = evalMatchResultState(m);
-      // NEVER show upset risk or pre-match AI confidence pills on finished matches!
-      const showRisk = Boolean(m.upset_risk && !ev);
-      const riskPill = showRisk ? `<span class="risk-pill" title="${L('Açılıştan -2,5p üzeri olasılık değişimi', 'Opening probability shift >= 2.5p')}">${L('Sürpriz Riski', 'Risk')}</span>` : '';
-      const aiC = !ev ? computeAiConfidenceMeta(m) : null;
-      const confMini = aiC ? `<span class="ai-conf-mini ${aiC.cls}" title="${aiC.tip}">${aiC.shortLbl}</span>` : '';
-      const divMini = (aiC && aiC.divTag) ? `<span class="ai-div-pill" title="${aiC.divNote}">${aiC.divTag}</span>` : '';
+      // Clean fixture rows: confidence is communicated directly via 3-tier green chip glow (zero conflicting legacy text badges!)
       const tTop = ev ? ev.scoreTxt : kp.hhmm;
       const tBot = ev ? ev.label.replace(' ✓', '') : kp.day;
       const tCls = ev ? (ev.tagCls === 'miss' ? 'miss' : 'done') : '';
@@ -7646,8 +7693,10 @@ function renderMatchList() {
       const spCodeLow = sp ? String(sp.code || '').toLowerCase() : '';
       const ouNeed = (spCodeLow === 'o15' || spCodeLow === 'u35') ? mThr.ou15_35 : mThr.ou25;
       const ouKindLbl = (spCodeLow === 'o15' || spCodeLow === 'u35') ? L('1,5 Ü / 3,5 A', '1.5 O / 3.5 U') : L('2,5 A/Ü', '2.5 O/U');
-      const p1Conf = isConfidentPrimaryPick(m);
-      const ouConf = isConfidentOUPick(m);
+      const p1Tier = getPrimaryConfTier(m);
+      const ouTier = getOUConfTier(m);
+      const p1Conf = p1Tier > 0;
+      const ouConf = ouTier > 0;
       let p1StateCls = '', ouStateCls = '', p1Mark = '', ouMark = '';
       let p1Tip = '', ouTip = '';
       if (ev) {
@@ -7657,11 +7706,11 @@ function renderMatchList() {
         const actCode = sh > sa ? '1' : (sh === sa ? 'X' : '2');
         const p1Hit = Boolean(pp && ((pp.kind === 'dc' && pp.code && String(pp.code).includes(actCode)) || (pp.kind === 'ms' && pp.code === actCode)));
         if (p1Conf && pp) {
-          p1StateCls = p1Hit ? 'conf-glow' : 'conf-miss';
+          p1StateCls = p1Hit ? `conf-glow conf-t${p1Tier}` : 'conf-miss';
           p1Mark = p1Hit ? ' ✓' : ' ✗';
           p1Tip = p1Hit
-            ? L(`${mLgNm} dinamik eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı · Tuttu`, `${mLgNm} dynamic threshold (${p1KindLbl} ≥ ${p1Need}%) met · Hit`)
-            : L(`${mLgNm} dinamik eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı · Kaçtı`, `${mLgNm} dynamic threshold (${p1KindLbl} ≥ ${p1Need}%) met · Missed`);
+            ? L(`${confTierLabel(p1Tier)} (${mLgNm} ${p1KindLbl} ≥ %${p1Need}) · Tuttu`, `${confTierLabel(p1Tier)} (${mLgNm} ${p1KindLbl} ≥ ${p1Need}%) · Hit`)
+            : L(`${confTierLabel(p1Tier)} (${mLgNm} ${p1KindLbl} ≥ %${p1Need}) · Kaçtı`, `${confTierLabel(p1Tier)} (${mLgNm} ${p1KindLbl} ≥ ${p1Need}%) · Missed`);
         } else {
           p1StateCls = 'conf-skip';
           p1Mark = p1Hit ? ' ✓' : '';
@@ -7672,11 +7721,11 @@ function renderMatchList() {
         const sc = spCodeLow;
         const ouHit = Boolean(sp && (sc === 'o15' ? tot >= 2 : (sc === 'u15' ? tot <= 1 : (sc === 'o25' ? tot >= 3 : (sc === 'u25' ? tot <= 2 : (sc === 'o35' ? tot >= 4 : (sc === 'u35' ? tot <= 3 : false)))))));
         if (ouConf && sp) {
-          ouStateCls = ouHit ? 'conf-glow' : 'conf-miss';
+          ouStateCls = ouHit ? `conf-glow conf-t${ouTier}` : 'conf-miss';
           ouMark = ouHit ? ' ✓' : ' ✗';
           ouTip = ouHit
-            ? L(`${mLgNm} dinamik eşiği (${ouKindLbl} ≥ %${ouNeed}) aşıldı · Tuttu`, `${mLgNm} dynamic threshold (${ouKindLbl} ≥ ${ouNeed}%) met · Hit`)
-            : L(`${mLgNm} dinamik eşiği (${ouKindLbl} ≥ %${ouNeed}) aşıldı · Kaçtı`, `${mLgNm} dynamic threshold (${ouKindLbl} ≥ ${ouNeed}%) met · Missed`);
+            ? L(`${confTierLabel(ouTier)} (${mLgNm} ${ouKindLbl} ≥ %${ouNeed}) · Tuttu`, `${confTierLabel(ouTier)} (${mLgNm} ${ouKindLbl} ≥ ${ouNeed}%) · Hit`)
+            : L(`${confTierLabel(ouTier)} (${mLgNm} ${ouKindLbl} ≥ %${ouNeed}) · Kaçtı`, `${confTierLabel(ouTier)} (${mLgNm} ${ouKindLbl} ≥ ${ouNeed}%) · Missed`);
         } else {
           ouStateCls = 'conf-skip';
           ouMark = ouHit ? ' ✓' : '';
@@ -7686,14 +7735,15 @@ function renderMatchList() {
         }
       } else {
         if (p1Conf) {
-          p1StateCls = 'conf-glow';
-          p1Tip = L(`${mLgNm} dinamik güven eşiği aşıldı (${p1KindLbl} ≥ %${p1Need})`, `${mLgNm} dynamic threshold met (${p1KindLbl} ≥ ${p1Need}%)`);
+          p1StateCls = `conf-glow conf-t${p1Tier}`;
+          const driftNote = m.upset_risk ? L(' (oran kayması nedeniyle yumuşatıldı)', ' (softened due to market drift)') : '';
+          p1Tip = L(`${confTierLabel(p1Tier)} · ${mLgNm} eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı${driftNote}`, `${confTierLabel(p1Tier)} · ${mLgNm} threshold (${p1KindLbl} ≥ ${p1Need}%) met${driftNote}`);
         } else {
           p1Tip = L(`${mLgNm} dinamik güven eşiği: ${p1KindLbl} ≥ %${p1Need}`, `${mLgNm} dynamic threshold: ${p1KindLbl} ≥ ${p1Need}%`);
         }
         if (ouConf) {
-          ouStateCls = 'conf-glow';
-          ouTip = L(`${mLgNm} dinamik güven eşiği aşıldı (${ouKindLbl} ≥ %${ouNeed})`, `${mLgNm} dynamic threshold met (${ouKindLbl} ≥ ${ouNeed}%)`);
+          ouStateCls = `conf-glow conf-t${ouTier}`;
+          ouTip = L(`${confTierLabel(ouTier)} · ${mLgNm} eşiği (${ouKindLbl} ≥ %${ouNeed}) aşıldı`, `${confTierLabel(ouTier)} · ${mLgNm} threshold (${ouKindLbl} ≥ ${ouNeed}%) met`);
         } else {
           ouTip = L(`${mLgNm} dinamik güven eşiği: ${ouKindLbl} ≥ %${ouNeed}`, `${mLgNm} dynamic threshold: ${ouKindLbl} ≥ ${ouNeed}%`);
         }
@@ -7712,7 +7762,7 @@ function renderMatchList() {
             <div class="wk-teams">
               <span class="wk-trow"><span class="wk-dot h"></span><span class="wk-tname">${m.home}</span></span>
               <span class="wk-trow"><span class="wk-dot a"></span><span class="wk-tname">${m.away}</span></span>
-              <span class="wk-tsub"><span>${resSub}</span>${confMini}${divMini}${riskPill}</span>
+              <span class="wk-tsub"><span>${resSub}</span></span>
             </div>
             <span class="wk-xg-col">${xgTxt}</span>
             <div class="wk-1x2" aria-label="1 X 2 yüzdeleri">
@@ -7728,7 +7778,7 @@ function renderMatchList() {
             </div>
           </div>
           <div class="wk-mob-bar">
-            <span class="wk-mob-left">${resSub} · <span class="wk-mob-score">AI: ${predSc}</span>${confMini}${divMini}${riskPill}</span>
+            <span class="wk-mob-left">${resSub} · <span class="wk-mob-score">AI: ${predSc}</span></span>
             <span class="wk-mob-right">${p1Chip}${p2Chip}</span>
           </div>
         </button>`);
