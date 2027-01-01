@@ -946,7 +946,7 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
 
         if p_curr is not None:
             max_shift_pp = float(np.max(np.abs(p_curr - p_open))) * 100.0
-            w_mkt = min(0.75, 0.45 + 0.06 * max_shift_pp)
+            w_mkt = min(0.90, 0.80 + 0.03 * max_shift_pp)
             logits = (1.0 - w_mkt) * np.log(np.clip(pv, 1e-4, 1.0)) + w_mkt * np.log(np.clip(p_curr, 1e-4, 1.0))
             flb = 0.045 * float((p_curr[0] - p_curr[2]) ** 3)
             logits[0] += flb

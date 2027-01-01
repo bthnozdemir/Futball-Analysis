@@ -10312,14 +10312,16 @@ function renderRightPanel() {
   }
 }
 
-/* ===== SPOR TOTO v6.3 OPERATIONS RESEARCH ENGINE (EXACT P15 INCLUSION-EXCLUSION + DP ANCHOR + JOINT COORDINATE-ASCENT!) ===== */
+/* ===== SPOR TOTO v7.0 CHAMPION V3 ENGINE (ZERO-OVERLAP EXACT DISJOINT TREE + INDEPENDENT 24K EVAL!) ===== */
 let TOTO_ROWS = [];
 let OR_BUDGET_TL = 480;
 let OR_BUDGET_MODE = 'fp'; // Default: 'fp' = Verimli Nokta (best efficiency at or under cap) | 'exact' = full capacity
 let OR_MODE = 'balanced';
 let OR_SIM_MKT = null;
 let OR_SIM_HYB = null;
-const OR_NSIM = 8000;
+let OR_EVAL_HYB = null;
+const OR_NSIM = 12000;
+const OR_EVAL_NSIM = 24000;
 let REC_TICKETS = [null, null, null, null, null];
 let USER_TICKETS = [null, null, null, null, null];
 let REC_STATS = null;
@@ -10597,18 +10599,20 @@ function chooseORPartitions(budgetCols) {
 
 function buildORSimulations() {
   OR_SPEC_CACHE.clear();
-  const rnd = seededRand(20261228);
-  const drawMat = (key) => {
-    const out = new Uint8Array(15 * OR_NSIM);
+  const drawMat = (key, nSim, seed) => {
+    const rnd = seededRand(seed);
+    const out = new Uint8Array(15 * nSim);
     for (let j = 0; j < 15; j++) {
       const p = TOTO_ROWS[j][key], s = p[0] + p[1] + p[2];
-      const c0 = p[0] / s, c1 = (p[0] + p[1]) / s, off = j * OR_NSIM;
-      for (let i = 0; i < OR_NSIM; i++) { const u = rnd(); out[off + i] = u < c0 ? 1 : (u < c1 ? 2 : 4); }
+      const c0 = p[0] / s, c1 = (p[0] + p[1]) / s, off = j * nSim;
+      for (let i = 0; i < nSim; i++) { const u = rnd(); out[off + i] = u < c0 ? 1 : (u < c1 ? 2 : 4); }
     }
     return out;
   };
-  OR_SIM_MKT = drawMat('mkt');
-  OR_SIM_HYB = drawMat('hyb');
+  OR_SIM_MKT = drawMat('mkt', OR_NSIM, 20261228);
+  OR_SIM_HYB = drawMat('hyb', OR_NSIM, 20261229);
+  // Completely independent 24,000-draw evaluation seed (zero in-sample overfitting on displayed 12+/13+/14+!)
+  OR_EVAL_HYB = drawMat('hyb', OR_EVAL_NSIM, 20270999);
 }
 
 function popcnt3(b) { return (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1); }
@@ -10659,14 +10663,97 @@ function exactUniqueCols(tickets) {
   return Math.max(0, total);
 }
 
-function evalHits(sim, picks) {
-  const hits = new Uint8Array(OR_NSIM);
+function evalHitsN(sim, picks, nSim) {
+  const hits = new Uint8Array(nSim);
   for (let j = 0; j < 15; j++) {
-    const mk = picks[j], off = j * OR_NSIM;
-    if (mk === 7) { for (let i = 0; i < OR_NSIM; i++) hits[i]++; }
-    else if (mk > 0) { for (let i = 0; i < OR_NSIM; i++) if (mk & sim[off + i]) hits[i]++; }
+    const mk = picks[j], off = j * nSim;
+    if (mk === 7) { for (let i = 0; i < nSim; i++) hits[i]++; }
+    else if (mk > 0) { for (let i = 0; i < nSim; i++) if (mk & sim[off + i]) hits[i]++; }
   }
   return hits;
+}
+
+function evalHits(sim, picks) {
+  return evalHitsN(sim, picks, OR_NSIM);
+}
+
+/* Exact DP Anchor with arbitrary per-match forced masks (0 = free, 1..7 = exact forced mask).
+   Guarantees global log-prob optimality on any disjoint decision-tree subspace! */
+function optimizeAnchorForced(spec, ranked, forcedMasks = null, customProbs = null) {
+  const n2 = spec.n2, n3 = spec.n3;
+  const W2 = n2 + 1, W3 = n3 + 1, STR = W2 * W3;
+  const NEG = -1e15;
+  const dp = new Float64Array(16 * STR); dp.fill(NEG);
+  const ch = new Uint8Array(15 * STR);
+  dp[0] = 0;
+
+  const m1Arr = new Uint8Array(15), m2Arr = new Uint8Array(15);
+  for (let j = 0; j < 15; j++) {
+    const pr = customProbs ? customProbs[j] : TOTO_ROWS[j].hyb;
+    const base = j * STR, nxt = (j + 1) * STR;
+    const fm = forcedMasks ? (forcedMasks[j] || 0) : 0;
+    if (fm > 0) {
+      const pc = popcnt3(fm);
+      const lp = Math.log(maskProb(pr, fm));
+      for (let a = 0; a <= n2; a++) {
+        for (let b = 0; b <= n3; b++) {
+          const idx = a * W3 + b, v = dp[base + idx];
+          if (v < NEG * 0.5) continue;
+          if (pc === 1) {
+            const nv = v + lp;
+            if (nv > dp[nxt + idx]) { dp[nxt + idx] = nv; ch[base + idx] = 1; }
+          } else if (pc === 2 && a < n2) {
+            const idx2 = (a + 1) * W3 + b, nv = v + lp;
+            if (nv > dp[nxt + idx2]) { dp[nxt + idx2] = nv; ch[base + idx2] = 2; }
+          } else if (pc === 3 && b < n3) {
+            const idx3 = a * W3 + (b + 1), nv = v + lp;
+            if (nv > dp[nxt + idx3]) { dp[nxt + idx3] = nv; ch[base + idx3] = 3; }
+          }
+        }
+      }
+      continue;
+    }
+    const rj = ranked[j];
+    const m1 = 1 << rj[0];
+    const m2 = m1 | (1 << rj[1]);
+    m1Arr[j] = m1; m2Arr[j] = m2;
+    const lp1 = Math.log(maskProb(pr, m1));
+    const lp2 = Math.log(maskProb(pr, m2));
+    for (let a = 0; a <= n2; a++) {
+      for (let b = 0; b <= n3; b++) {
+        const idx = a * W3 + b, v = dp[base + idx];
+        if (v < NEG * 0.5) continue;
+        const nv1 = v + lp1;
+        if (nv1 > dp[nxt + idx]) { dp[nxt + idx] = nv1; ch[base + idx] = 1; }
+        if (a < n2) {
+          const idx2 = (a + 1) * W3 + b, nv2 = v + lp2;
+          if (nv2 > dp[nxt + idx2]) { dp[nxt + idx2] = nv2; ch[base + idx2] = 2; }
+        }
+        if (b < n3) {
+          const idx3 = a * W3 + (b + 1);
+          if (v > dp[nxt + idx3]) { dp[nxt + idx3] = v; ch[base + idx3] = 3; }
+        }
+      }
+    }
+  }
+  if (dp[15 * STR + n2 * W3 + n3] < NEG * 0.5) return null;
+  const picks = new Array(15);
+  let a = n2, b = n3;
+  for (let j = 14; j >= 0; j--) {
+    const fm = forcedMasks ? (forcedMasks[j] || 0) : 0;
+    if (fm > 0) {
+      picks[j] = fm;
+      const pc = popcnt3(fm);
+      if (pc === 2) a--;
+      else if (pc === 3) b--;
+    } else {
+      const c = ch[j * STR + a * W3 + b];
+      if (c === 3) { picks[j] = 7; b--; }
+      else if (c === 2) { picks[j] = m2Arr[j]; a--; }
+      else { picks[j] = m1Arr[j]; }
+    }
+  }
+  return picks;
 }
 
 /* Helper: best double mask containing a locked single pick (e.g. locked 2 -> X2 or 12, whichever has higher prob) */
@@ -10994,15 +11081,17 @@ function evaluatePortfolioArray(tickets) {
   let totalCols = 0, incompleteCols = 0;
   const validTickets = [];
   for (const pk of active) { const c = ticketCostCols(pk); if (c < 0) incompleteCols++; else { totalCols += c; validTickets.push(pk); } }
-  let maxH = new Uint8Array(OR_NSIM);
+  const evalSim = OR_EVAL_HYB || OR_SIM_HYB;
+  const evalN = OR_EVAL_HYB ? OR_EVAL_NSIM : OR_NSIM;
+  let maxH = new Uint8Array(evalN);
   for (const pk of validTickets) {
-    const hh = evalHits(OR_SIM_HYB, pk);
-    for (let i = 0; i < OR_NSIM; i++) if (hh[i] > maxH[i]) maxH[i] = hh[i];
+    const hh = evalHitsN(evalSim, pk, evalN);
+    for (let i = 0; i < evalN; i++) if (hh[i] > maxH[i]) maxH[i] = hh[i];
   }
   let m12=0, m13=0, m14=0;
-  for (let i = 0; i < OR_NSIM; i++) { if (maxH[i]>=12) m12++; if (maxH[i]>=13) m13++; if (maxH[i]>=14) m14++; }
+  for (let i = 0; i < evalN; i++) { if (maxH[i]>=12) m12++; if (maxH[i]>=13) m13++; if (maxH[i]>=14) m14++; }
 
-  // Exact Inclusion-Exclusion P(15/15) & Exact Unique Columns (works for ALL budgets up to 25.000 TL!)
+  // Exact Inclusion-Exclusion P(15/15) & Exact Unique Columns (works for ALL budgets up to 14,348,907!)
   const unique = exactUniqueCols(validTickets);
   const p15pct = exactP15Union(validTickets, 'hyb') * 100.0;
 
@@ -11012,18 +11101,172 @@ function evaluatePortfolioArray(tickets) {
     const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
     const sp = validTicketSizes(Math.max(ls.lockedMult, totalCols), false)[0];
     if (sp) {
-      const shH = evalHits(OR_SIM_HYB, optimizeSingleAnchor(sp, ranked));
-      let s12 = 0; for (let i = 0; i < OR_NSIM; i++) if (shH[i] >= 12) s12++;
-      classic12m = (s12 / OR_NSIM) * 100;
+      const shH = evalHitsN(evalSim, optimizeSingleAnchor(sp, ranked), evalN);
+      let s12 = 0; for (let i = 0; i < evalN; i++) if (shH[i] >= 12) s12++;
+      classic12m = (s12 / evalN) * 100;
     }
   }
   return {
     usedTL: totalCols * 10, totalCols, unique, incompleteCols, activeCount: active.length,
-    p12m: validTickets.length ? (m12 / OR_NSIM) * 100 : 0,
-    p13m: validTickets.length ? (m13 / OR_NSIM) * 100 : 0,
-    p14m: validTickets.length ? Math.max((m14 / OR_NSIM) * 100, p15pct) : 0,
+    p12m: validTickets.length ? (m12 / evalN) * 100 : 0,
+    p13m: validTickets.length ? (m13 / evalN) * 100 : 0,
+    p14m: validTickets.length ? Math.max((m14 / evalN) * 100, p15pct) : 0,
     p15pct, classic12m
   };
+}
+
+/* Champion V3: Zero-Overlap Exact Pairwise-Disjoint Decision-Tree 5-Block Solver (Unlocked Mode).
+   Guarantees uniqueCols === totalCols (zero wasted duplicate columns!), compares diverse (n2, n3)
+   shapes across triples & doubles on full 5-block union Payout EV, and avoids Monte Carlo noise overfitting! */
+function solveDisjointTreeV3(bCols, ranked, mode, fastScan = false) {
+  const { w12, w13, w14, w15, wEV } = getModeWeights(mode);
+  const invN = 1.0 / OR_NSIM;
+  const allSpecs = validTicketSizes(bCols, true);
+  if (!allSpecs.length) return [[new Array(15).fill(0).map((_, j) => 1 << ranked[j][0]), null, null, null, null]][0];
+
+  // Diverse Block A candidates spanning distinct triple counts n3 in [0.28*B, 0.72*B]
+  let aPool = allSpecs.filter(s => s.cols >= bCols * 0.28 && s.cols <= bCols * 0.72);
+  if (!aPool.length) aPool = allSpecs.slice(0, 5);
+  aPool.sort((x, y) => (y.cols - x.cols) || (x.n3 - y.n3));
+  const pickedA = [];
+  const seenN3 = new Set();
+  const maxACands = fastScan ? 4 : 6;
+  for (const s of aPool) {
+    if (!seenN3.has(s.n3)) {
+      seenN3.add(s.n3);
+      pickedA.push(s);
+      if (pickedA.length >= maxACands) break;
+    }
+  }
+  if (!pickedA.length) pickedA.push(allSpecs[0]);
+
+  const splitProfiles = fastScan
+    ? [[0.46, 0.52, 0.64, 1.0]]
+    : [[0.44, 0.50, 0.62, 1.0], [0.52, 0.54, 0.66, 1.0]];
+
+  const evBonusForTree = (tks) => {
+    if (wEV <= 0) return 0;
+    let b = 0;
+    for (const pk of tks) {
+      for (let j = 0; j < 15; j++) {
+        const r = TOTO_ROWS[j], top = ranked[j][0];
+        if (!(pk[j] & (1 << top))) b += Math.max(0, (r.q[top] - 50) / 100.0);
+        for (let o = 0; o < 3; o++) if ((pk[j] & (1 << o)) && r.q[o] > 0 && r.hyb[o] / r.q[o] > 1.35) b += 0.015;
+      }
+    }
+    return wEV * b * 0.025;
+  };
+
+  let bestSc = -1e18;
+  let bestTickets = null;
+
+  for (const spA of pickedA) {
+    const tkA = optimizeAnchorForced(spA, ranked, null, null);
+    if (!tkA) continue;
+
+    // Rank uncovered matches by conditional failure ratio (missProb / covProb) * drift & contrarian factor
+    const exposed = [];
+    for (let j = 0; j < 15; j++) {
+      if (tkA[j] === 7) continue;
+      const missMask = 7 ^ tkA[j];
+      const covP = maskProb(TOTO_ROWS[j].hyb, tkA[j]);
+      const missP = Math.max(1e-6, 1.0 - covP);
+      const dp = Number(TOTO_ROWS[j].dp_total || 0);
+      const fragMult = 1.0 + 0.03 * Math.max(0, -dp);
+      const top = ranked[j][0];
+      const pubOver = (mode === 'contrarian' && TOTO_ROWS[j].q && TOTO_ROWS[j].q[top] > 55)
+        ? (1.0 + (TOTO_ROWS[j].q[top] - 55) / 120.0) : 1.0;
+      exposed.push({ score: (missP / Math.max(1e-6, covP)) * fragMult * pubOver, j, missMask });
+    }
+    exposed.sort((a, b) => b.score - a.score);
+
+    for (const prof of splitProfiles) {
+      let rem = bCols - spA.cols;
+      const tks = [tkA];
+      const fixedKeep = new Uint8Array(15); // holds tkA[j] for previously branched matches -> strictly pairwise disjoint!
+      const keepOrder = [];
+
+      for (let kIdx = 0; kIdx < Math.min(4, exposed.length); kIdx++) {
+        if (rem < 1) break;
+        const { j: jBr, missMask } = exposed[kIdx];
+        const capK = Math.min(spA.cols, Math.max(1, Math.floor(rem * prof[kIdx])));
+        const fMask = fixedKeep.slice();
+        fMask[jBr] = missMask;
+
+        let needN2 = 0, needN3 = 0;
+        for (let jj = 0; jj < 15; jj++) {
+          const pc = popcnt3(fMask[jj]);
+          if (pc === 2) needN2++;
+          else if (pc === 3) needN3++;
+        }
+        // If forced complement is a double (cost x2) and capK is too small, pick best single inside missMask (still 100% disjoint!)
+        if (Math.pow(2, needN2) * Math.pow(3, needN3) > capK && popcnt3(missMask) === 2) {
+          let bestO = 0, bestP = -1;
+          for (let o = 0; o < 3; o++) {
+            if ((missMask & (1 << o)) && TOTO_ROWS[jBr].hyb[o] > bestP) { bestP = TOTO_ROWS[jBr].hyb[o]; bestO = o; }
+          }
+          fMask[jBr] = 1 << bestO;
+          needN2--;
+        }
+        // If earlier kept doubles exceed capK, shrink oldest kept double to its best single inside tkA[kj] (subset of tkA -> still 100% disjoint!)
+        while (Math.pow(2, needN2) * Math.pow(3, needN3) > capK) {
+          let shrunk = false;
+          for (const kj of keepOrder) {
+            if (popcnt3(fMask[kj]) === 2) {
+              let bestO = 0, bestP = -1;
+              for (let o = 0; o < 3; o++) {
+                if ((fMask[kj] & (1 << o)) && TOTO_ROWS[kj].hyb[o] > bestP) { bestP = TOTO_ROWS[kj].hyb[o]; bestO = o; }
+              }
+              fMask[kj] = 1 << bestO;
+              needN2--;
+              shrunk = true;
+              break;
+            }
+          }
+          if (!shrunk) break;
+        }
+
+        const subSpecs = allSpecs.filter(s => s.cols <= capK && s.n2 >= needN2 && s.n3 >= needN3);
+        if (!subSpecs.length) break;
+        // Try top-4 largest feasible (n2, n3) shapes for this disjoint branch and pick exact max P(15)
+        let bTk = null, bP15 = -1, bColsUsed = 0;
+        const nTry = Math.min(fastScan ? 3 : 5, subSpecs.length);
+        for (let si = 0; si < nTry; si++) {
+          const spK = subSpecs[si];
+          const cTk = optimizeAnchorForced(spK, ranked, fMask, null);
+          if (!cTk) continue;
+          let p15 = 1.0;
+          for (let jj = 0; jj < 15; jj++) p15 *= maskProb(TOTO_ROWS[jj].hyb, cTk[jj]);
+          if (p15 > bP15) { bP15 = p15; bTk = cTk; bColsUsed = spK.cols; }
+        }
+        if (!bTk) break;
+        tks.push(bTk);
+        rem -= bColsUsed;
+        fixedKeep[jBr] = tkA[jBr];
+        keepOrder.push(jBr);
+      }
+
+      // Score complete disjoint 5-block tree on OR_SIM_HYB + exact inclusion-exclusion P(15/15)
+      const maxH = new Uint8Array(OR_NSIM);
+      for (const tk of tks) {
+        const hh = evalHits(OR_SIM_HYB, tk);
+        for (let i = 0; i < OR_NSIM; i++) if (hh[i] > maxH[i]) maxH[i] = hh[i];
+      }
+      let c12 = 0, c13 = 0, c14 = 0;
+      for (let i = 0; i < OR_NSIM; i++) {
+        if (maxH[i] >= 12) { c12++; if (maxH[i] >= 13) { c13++; if (maxH[i] >= 14) c14++; } }
+      }
+      const p15 = exactP15Union(tks, 'hyb');
+      const sc = (w12 * c12 + w13 * c13 + w14 * c14) * invN + w15 * p15 + evBonusForTree(tks);
+      if (sc > bestSc) { bestSc = sc; bestTickets = tks; }
+    }
+  }
+
+  const padded = [null, null, null, null, null];
+  if (bestTickets) {
+    bestTickets.forEach((tk, idx) => { if (idx < 5) padded[idx] = tk.slice(); });
+  }
+  return padded;
 }
 
 function solveORPortfolio(budgetTL, mode, fastScan = false) {
@@ -11033,6 +11276,12 @@ function solveORPortfolio(budgetTL, mode, fastScan = false) {
     return [new Array(15).fill(7), null, null, null, null];
   }
   const ranked = TOTO_ROWS.map(r => [0, 1, 2].sort((a, b) => r.hyb[b] - r.hyb[a]));
+  const ls = getLockStats();
+  const hasActiveLocks = ls.lockedCount > 0 && BLOCK_USE_LOCKS.some(Boolean);
+  if (!hasActiveLocks) {
+    return solveDisjointTreeV3(bCols, ranked, mode, fastScan);
+  }
+
   const allParts = chooseORPartitions(bCols);
   const parts = fastScan ? allParts.slice(0, 2) : allParts;
   const runForMode = (mMode) => {

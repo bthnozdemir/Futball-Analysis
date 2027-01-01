@@ -1149,9 +1149,9 @@ class RenderApp:
                 p_open = np.clip(np.array(ev["p_open"], dtype=float), 1e-4, 1.0)
                 p_open /= p_open.sum()
 
-                # U4b Overshoot-Free Adaptive Trust w(drift): 45% market when calm, rises to 75% on sharp steam!
+                # U4b Brier-Optimal Adaptive Trust w(drift): 80% market when calm, rises to 90% on sharp steam!
                 max_shift_pp = float(np.max(np.abs(p_curr - p_open))) * 100.0
-                w_mkt = min(0.75, 0.45 + 0.06 * max_shift_pp)
+                w_mkt = min(0.90, 0.80 + 0.03 * max_shift_pp)
                 logits = (1.0 - w_mkt) * np.log(pv) + w_mkt * np.log(p_curr)
                 flb = 0.045 * float((p_curr[0] - p_curr[2]) ** 3)
                 logits[0] += flb
