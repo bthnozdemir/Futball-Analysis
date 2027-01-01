@@ -8243,63 +8243,98 @@ function setWeeklyStatus(st, btn) {
   renderMatchList();
 }
 
-/* Phase 27 Backtest-Proven High-Value Signal Engine (STRICTLY MODEL'S OWN GREEN-LIT PICKS!).
-   - Rule 1: NEVER includes any match that failed our model's dynamic league threshold (t1 === 0 && t2 === 0).
-   - Rule 2: Excludes low-yield 1.10-1.30 picks (ÇŞ 1X/X2, 1.5 Üst, 3.5 Alt, and >69% ultra-short favorites).
-   - Surfaces ONLY green-lit Tekli MS 1/2 (52%-69% sweet-spot value, boosted by sharp inflow) & Strong/Peak 2,5 A/Ü! */
+/* Phase 27 Strict Dual-Gate High-Value Engine (AND intersection: 1) Model Green-Lit AND 2) Real Value Over Market!).
+   - Gate 1: Must pass our model's dynamic league confidence threshold (t1 > 0 or t2 >= 2).
+   - Gate 2: Real usable market price (excludes 1.10-1.25 heavy favorites where Mkt > 66% on MS or > 74% on DC)
+             AND genuine edge: our stat model assigns HIGHER probability than the market (Stat > Mkt) OR sharp inflow (dp >= +2.5pp)! */
 function getHighValueSignal(m) {
   if (!m || isMatchFinished(m)) return null;
   const t1 = getPrimaryConfTier(m);
   const t2 = getOUConfTier(m);
-  if (t1 === 0 && t2 === 0) return null; // Strictly model's own green-lit selections ONLY!
+  if (t1 === 0 && t2 === 0) return null;
 
   const pp = m.primary_pick || null;
   const sp = m.secondary_pick || null;
   const sc = sp ? String(sp.code || '').toLowerCase() : '';
+  const p1 = Number(m.P1 || 0), px = Number(m.PX || 0), p2 = Number(m.P2 || 0);
+  const m1 = Number(m.Mkt1 || m.Hyb1 || 0), mx = Number(m.MktX || m.HybX || 0), m2 = Number(m.Mkt2 || m.Hyb2 || 0);
   const dp = Number(m.dp_total || 0);
   const totXg = Number(m.H_xG || 0) + Number(m.A_xG || 0);
   const cands = [];
 
-  // 1. Green-lit Single MS 1 / MS 2 in true value zone (pct <= 69%, ~1.45-1.95 fair value, NOT 1.12 heavy favs!)
+  // 1. Green-lit Single MS 1 / MS 2 with usable market price (Mkt <= 66%) AND (Model > Market >= +1.5p OR sharp inflow >= +2.5p)
   if (t1 > 0 && pp && pp.kind === 'ms') {
-    const pct = Number(pp.pct || 0);
-    const pt = formatPickPartsForMode(pp, true);
-    const pickLbl = pt.pct ? `${pt.lbl} · ${pt.pct}` : pt.lbl;
-    if (pct <= 69.0) {
-      if (dp >= 2.5) {
-        const dpTxt = '+' + fmtNum(dp, 1);
+    const code = String(pp.code || '');
+    const statP = code === '1' ? p1 : (code === '2' ? p2 : px);
+    const mktP = code === '1' ? m1 : (code === '2' ? m2 : mx);
+    const edge = statP - mktP;
+    if (mktP > 0 && mktP <= 66.0 && (edge >= 1.5 || dp >= 2.5)) {
+      const pt = formatPickPartsForMode(pp, true);
+      const pickLbl = pt.pct ? `${pt.lbl} · ${pt.pct}` : pt.lbl;
+      if (edge >= 1.5) {
         cands.push({
-          score: 110 + dp + t1 * 3,
+          score: 112 + edge * 2.5 + Math.max(0, dp) + t1 * 3,
           tierCls: 't-steam',
-          tag: L('Akış + Tekli', 'Flow + Single'),
+          tag: L('Model > Piyasa', 'Model > Market'),
           pick: pickLbl,
-          reason: L(`Model yeşil (Seviye ${t1}/3) · açılıştan ${dpTxt}p güçlü yönelim`, `Model green (Tier ${t1}/3) · strong ${dpTxt}pp inflow from open`),
+          reason: L(
+            `Eşik üstü yeşil (Seviye ${t1}/3) · Model %${fmtNum(statP, 1)} vs Piyasa %${fmtNum(mktP, 1)} (+${fmtNum(edge, 1)}p değer farkı)`,
+            `Green pick (Tier ${t1}/3) · Model ${fmtNum(statP, 1)}% vs Market ${fmtNum(mktP, 1)}% (+${fmtNum(edge, 1)}pp edge)`
+          ),
         });
       } else {
         cands.push({
-          score: 88 + t1 * 5 + Math.max(0, dp),
-          tierCls: 't-crowd',
-          tag: L('Model Tekli', 'Model Single'),
+          score: 102 + dp * 2.0 + t1 * 3,
+          tierCls: 't-steam',
+          tag: L('Akış + Tekli', 'Flow + Single'),
           pick: pickLbl,
-          reason: L(`Lig dinamik eşiğini aşan tekli seçim (Seviye ${t1}/3 · dengeli değer bandı)`, `League-threshold single pick (Tier ${t1}/3 · balanced value zone)`),
+          reason: L(
+            `Eşik üstü yeşil (Seviye ${t1}/3) · Piyasa %${fmtNum(mktP, 1)} iken açılıştan +${fmtNum(dp, 1)}p akış`,
+            `Green pick (Tier ${t1}/3) · +${fmtNum(dp, 1)}pp inflow on ${fmtNum(mktP, 1)}% market`
+          ),
         });
       }
     }
   }
 
-  // 2. Green-lit Strong/Peak 2.5 Over or 2.5 Under (t2 >= 2 -> ~1.50-1.85 value; strictly excludes 1.5 Üst & 3.5 Alt!)
+  // 2. Green-lit DC ONLY when market price is usable (Mkt <= 74%) AND Model > Market >= +3.0p!
+  if (t1 > 0 && pp && pp.kind === 'dc') {
+    const code = String(pp.code || '');
+    const statP = (code.includes('1') ? p1 : 0) + (code.includes('X') ? px : 0) + (code.includes('2') ? p2 : 0);
+    const mktP = (code.includes('1') ? m1 : 0) + (code.includes('X') ? mx : 0) + (code.includes('2') ? m2 : 0);
+    const edge = statP - mktP;
+    if (mktP > 0 && mktP <= 74.0 && edge >= 3.0) {
+      const pt = formatPickPartsForMode(pp, true);
+      const pickLbl = pt.pct ? `${pt.lbl} · ${pt.pct}` : pt.lbl;
+      const dpBit = dp >= 2.5 ? L(` · +${fmtNum(dp, 1)}p akış`, ` · +${fmtNum(dp, 1)}pp flow`) : '';
+      cands.push({
+        score: 96 + edge * 2.2 + Math.max(0, dp) + t1 * 2,
+        tierCls: 't-crowd',
+        tag: L('Değer Farkı', 'Value Edge'),
+        pick: pickLbl,
+        reason: L(
+          `Eşik üstü yeşil (Seviye ${t1}/3) · Model %${fmtNum(statP, 1)} vs Piyasa %${fmtNum(mktP, 1)} (+${fmtNum(edge, 1)}p${dpBit})`,
+          `Green pick (Tier ${t1}/3) · Model ${fmtNum(statP, 1)}% vs Market ${fmtNum(mktP, 1)}% (+${fmtNum(edge, 1)}pp${dpBit})`
+        ),
+      });
+    }
+  }
+
+  // 3. Peak-tier 2.5 O/U (Tier 3/3 OR Tier 2/3 with extreme xG >= 3.60) in usable value zone (pct <= 72%)
   if (t2 >= 2 && sp && (sc === 'o25' || sc === 'u25')) {
     const pct = Number(sp.pct || 0);
-    const pt = formatPickPartsForMode(sp, false);
-    const pickLbl = pt.pct ? `${pt.lbl} · ${pt.pct}` : pt.lbl;
-    const isOver = sc === 'o25';
-    cands.push({
-      score: 94 + t2 * 4 + (pct - 60.0) * 0.5,
-      tierCls: 't-tempo',
-      tag: isOver ? L('Elit 2,5 Üst', 'Elite O2.5') : L('Elit 2,5 Alt', 'Elite U2.5'),
-      pick: pickLbl,
-      reason: L(`Model yeşil (Seviye ${t2}/3) · ${fmtNum(totXg, 2)} toplam xG`, `Model green (Tier ${t2}/3) · ${fmtNum(totXg, 2)} total xG`),
-    });
+    const isPeak = (t2 >= 3) || (sc === 'o25' && totXg >= 3.60) || (sc === 'u25' && totXg > 0 && totXg <= 2.05);
+    if (isPeak && pct <= 72.0) {
+      const pt = formatPickPartsForMode(sp, false);
+      const pickLbl = pt.pct ? `${pt.lbl} · ${pt.pct}` : pt.lbl;
+      cands.push({
+        score: 90 + t2 * 4 + (pct - 60.0) * 0.4,
+        tierCls: 't-tempo',
+        tag: sc === 'o25' ? L('Elit 2,5 Üst', 'Elite O2.5') : L('Elit 2,5 Alt', 'Elite U2.5'),
+        pick: pickLbl,
+        reason: L(`Eşik üstü yeşil (Seviye ${t2}/3) · ${fmtNum(totXg, 2)} toplam xG`, `Green pick (Tier ${t2}/3) · ${fmtNum(totXg, 2)} total xG`),
+      });
+    }
   }
 
   if (!cands.length) return null;
@@ -8699,7 +8734,7 @@ function renderMatchList() {
   if (isValueView) {
     htmlParts.push(`
       <div class="wk-val-banner">
-        <span><strong>${L('Yüksek Değerli (Modelin Yeşil Seçimleri):', 'High-Value (Model Green Picks Only):')}</strong> ${L('Yalnızca dinamik güven eşiğini geçip yeşil yanan seçimler arasından düşük getirili ÇŞ / 1,5 Üst / 3,5 Alt elenir; tekli MS 1-2 (%52-%69 değer bandı + akış) ve güçlü 2,5 Alt/Üst (Seviye 2-3/3) sıralanır.', 'Filtered strictly from model green-lit picks: low-yield DC / 1.5 O / 3.5 U are excluded, keeping single MS 1-2 (52%-69% value zone + flow) and strong Tier 2-3/3 2.5 O/U.')}</span>
+        <span><strong>${L('Yüksek Değerli (Çift Filtre: Eşik Üstü + Model > Piyasa):', 'High-Value (Dual Gate: Green Pick + Model > Market):')}</strong> ${L('Hem dinamik güven eşiğini geçip yeşil yanan hem de piyasada makul değer bandında (1,15-1,25 düşük oranlar hariç) modelimizin piyasadan yüksek olasılık veya güçlü akış yakaladığı seçkin maçlar.', 'Strictly green-lit picks in usable value zones (excluding 1.15-1.25 heavy favorites) where our model beats the market probability or catches sharp inflow.')}</span>
       </div>`);
   }
   if (searchedAcrossAll) {
