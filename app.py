@@ -24,7 +24,13 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import numpy as np
 
-from auto_update_leagues import _is_sportoto_week_finished, _set_sportoto_pending_if_finished
+from auto_update_leagues import (
+    FORMATION_SLOTS,
+    _build_xi,
+    _is_bus_form,
+    _is_sportoto_week_finished,
+    _set_sportoto_pending_if_finished,
+)
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -1274,9 +1280,134 @@ class RenderApp:
                 lc["revisions"] = revs[:10]
                 lc["headline"] = rev_auto["headline"]
                 lc["items"] = rev_auto["items"]
-        if updated_cnt > 0:
+        xi_cnt = self._refresh_confirmed_lineups_all_leagues()
+        if updated_cnt > 0 or xi_cnt > 0:
             self._rebuild_http_caches()
         return updated_cnt
+
+    def _refresh_confirmed_lineups_all_leagues(self) -> int:
+        """Auto-sync official confirmed Starting XIs & formations from ESPN across ALL 11 leagues (T-75m..T+95m, 0 TL)."""
+        now_trt = datetime.now(TRT_TZ)
+        targets: list[tuple[dict, str, str]] = []
+        with self._odds_lock:
+            for m in self.bundle.get("matches", []):
+                if m.get("confirmed_xi_synced"):
+                    continue
+                lg = str(m.get("league") or "")
+                if lg not in LIVE_LEAGUES:
+                    continue
+                m_eid = re.search(r"(\d{6,})$", str(m.get("id") or ""))
+                if not m_eid:
+                    continue
+                dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
+                if dt_m is None:
+                    continue
+                mins_to_ko = (dt_m - now_trt).total_seconds() / 60.0
+                if -95.0 <= mins_to_ko <= 75.0:
+                    targets.append((m, lg, m_eid.group(1)))
+        if not targets:
+            return 0
+
+        def _fetch_one(item):
+            m, lg, eid = item
+            try:
+                url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/summary?event={eid}"
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICTUS-XI)", "Cache-Control": "no-cache"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    return m, json.loads(r.read().decode("utf-8"))
+            except Exception:
+                return m, {}
+
+        synced = 0
+        hhmm = now_trt.strftime("%H:%M")
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(_fetch_one, targets[:16]))
+
+        with self._odds_lock:
+            for m, sd in results:
+                rosters = sd.get("rosters") or []
+                if len(rosters) < 2:
+                    continue
+                det = self.bundle.get("match_details", {}).get(m["id"])
+                if not det:
+                    continue
+                parsed_sides: dict[str, dict] = {}
+                for ros in rosters:
+                    ha = str(ros.get("homeAway") or "").lower()
+                    tname = str((ros.get("team") or {}).get("displayName") or "")
+                    if ha not in ("home", "away"):
+                        if _team_match_score(m["home"], tname) >= _team_match_score(m["away"], tname):
+                            ha = "home"
+                        else:
+                            ha = "away"
+                    starters = []
+                    for p in ros.get("roster") or []:
+                        if not p.get("starter"):
+                            continue
+                        ath = p.get("athlete") or {}
+                        pos = str((p.get("position") or {}).get("abbreviation") or "M")
+                        starters.append({
+                            "id": int(ath.get("id") or 0),
+                            "full": str(ath.get("displayName") or ath.get("shortName") or "Oyuncu"),
+                            "jersey": str(p.get("jersey") or ""),
+                            "pos": pos,
+                            "is_gk": pos.upper() in ("G", "GK"),
+                        })
+                    if len(starters) >= 10:
+                        parsed_sides[ha] = {
+                            "players": starters[:11],
+                            "formation": str(ros.get("formation") or "").strip(),
+                        }
+                if "home" not in parsed_sides or "away" not in parsed_sides:
+                    continue
+
+                note_parts = []
+                for side_key, tac_key, t_lbl, out_key in (
+                    ("home", "home_tactics", f"Ev ({m['home']})", "home_out"),
+                    ("away", "away_tactics", f"Dep ({m['away']})", "away_out"),
+                ):
+                    tac = det.get(tac_key)
+                    if not isinstance(tac, dict):
+                        continue
+                    old_names = [str(p.get("name") or "") for p in (tac.get("xi") or [])]
+                    old_surnames = {nm.split()[-1].lower(): nm for nm in old_names if nm}
+                    info = parsed_sides[side_key]
+                    off_form = info["formation"] or tac.get("primary_formation") or "4-2-3-1"
+                    slot_form = off_form if off_form in FORMATION_SLOTS else (
+                        "3-4-2-1" if off_form.startswith(("3-", "5-")) else ("4-3-3" if off_form.startswith("4-3") else ("4-4-2" if off_form.startswith("4-4") else "4-2-3-1"))
+                    )
+                    st_stats = tac.get("stats") or {}
+                    att_elo = int(st_stats.get("oa_att_elo") or 52)
+                    def_elo = int(st_stats.get("oa_def_elo") or 52)
+                    new_xi = _build_xi(m[side_key], info["players"], slot_form, att_elo, def_elo)
+                    new_surnames = {str(p.get("name") or "").split()[-1].lower() for p in new_xi if p.get("name")}
+                    dropped = [orig for sn, orig in old_surnames.items() if sn not in new_surnames]
+                    tac["xi"] = new_xi
+                    tac["primary_formation"] = off_form
+                    tac["formations_dist"] = [{"formation": off_form, "count": 1, "pct": 100.0}]
+                    tac["excluded_out"] = dropped[:6]
+                    m[out_key] = dropped[:6]
+                    if dropped:
+                        note_parts.append(f"{t_lbl} {off_form} [Resmi 11'de yok: {', '.join(dropped[:4])}]")
+                    else:
+                        note_parts.append(f"{t_lbl} {off_form} [Beklenen 11 ile aynı]")
+
+                # Update 5-back bus context if official formation changed
+                if isinstance(m.get("z00_ctx"), dict):
+                    ht_f = str((det.get("home_tactics") or {}).get("primary_formation") or "")
+                    at_f = str((det.get("away_tactics") or {}).get("primary_formation") or "")
+                    m["z00_ctx"]["bus_sum"] = _is_bus_form(ht_f) + _is_bus_form(at_f)
+
+                full_note = f"Resmi İlk 11 Doğrulandı ({hhmm}): " + " · ".join(note_parts)
+                m["injury_notes"] = full_note
+                m["confirmed_xi_synced"] = True
+                if isinstance(det.get("match"), dict):
+                    det["match"]["injury_notes"] = full_note
+                    det["match"]["confirmed_xi_synced"] = True
+                    det["match"]["home_out"] = m.get("home_out", [])
+                    det["match"]["away_out"] = m.get("away_out", [])
+                synced += 1
+        return synced
 
     def _load_results_cache(self) -> dict[str, dict]:
         try:

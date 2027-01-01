@@ -1,8 +1,8 @@
-name: ICTUS Football Daily 9-League & Spor Toto Auto Update
+name: ICTUS Football Daily 11-League Auto Update
 
 on:
   schedule:
-    # Daily at 01:00 UTC (04:00 TRT): refreshes all 9 leagues and auto-rolls Spor Toto week once finished
+    # Daily at 01:00 UTC (04:00 TRT): refreshes all 11 leagues (including Serie A & Saudi Pro League)
     - cron: '0 1 * * *'
   workflow_dispatch:
 
@@ -24,7 +24,7 @@ jobs:
       - name: Install numpy
         run: pip install --no-cache-dir numpy
 
-      - name: Run 9-league U4b Champion auto-updater
+      - name: Run 11-league U4b Champion auto-updater
         run: python auto_update_leagues.py
 
       - name: Commit & push updated deploy_bundle.json
@@ -33,7 +33,7 @@ jobs:
           git config user.email "bot@ictusfootball.local"
           if ! git diff --quiet deploy_bundle.json; then
             git add deploy_bundle.json
-            git commit -m "Auto-update 9-league U4b fixtures and ratings"
+            git commit -m "Auto-update 11-league U4b fixtures and ratings"
             git push
           else
             echo "No fixture changes detected."

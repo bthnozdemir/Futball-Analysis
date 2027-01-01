@@ -1,15 +1,18 @@
-name: ICTUS 30-Min Autonomous Refresh
+name: ICTUS 10-Min Keep-Alive & Auto Refresh
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # Runs every 10 minutes 24/7 (prevents Render Free 15-min spin-down -> ~744h/750h free monthly quota, 0 TL!)
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 jobs:
-  ping-and-refresh:
+  keep-alive-and-refresh:
     runs-on: ubuntu-latest
     steps:
-      - name: Wake Render & trigger rate-limited 30-min odds refresh
+      - name: Keep Render awake (/healthz) & trigger adaptive odds + official XI sync
         run: |
+          curl -fsS --retry 2 --retry-delay 5 --max-time 45 "https://ictusfootball.onrender.com/healthz" || true
+          echo ""
           curl -fsS --max-time 60 "https://ictusfootball.onrender.com/api/auto_refresh" || true
           echo ""
