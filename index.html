@@ -1038,36 +1038,49 @@
   .wk-chip.pick-ou {
     background: var(--surface-subtle); border-color: var(--line);
   }
-  /* 3-Tier Progressive Green Confidence Glow (Dynamic Per-League Backtest Thresholds) */
+  /* 3-Tier Cohesive Soft-Emerald Confidence Glow + 3-Box Signal Meter */
   .wk-chip.conf-glow.conf-t1 {
-    background: linear-gradient(180deg, #F4FDF7 0%, #E7FAEE 100%);
-    border-color: rgba(21, 128, 61, 0.36);
-    color: #166534;
-    box-shadow: 0 0 6px rgba(22, 163, 74, 0.14);
+    background: linear-gradient(180deg, #E2FBE9 0%, #CCF7DC 100%);
+    border-color: rgba(21, 128, 61, 0.56);
+    color: #14532D;
+    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.12), 0 0 8px rgba(22, 163, 74, 0.22);
   }
   .wk-chip.conf-glow.conf-t1 b { color: #15803D; }
-  .wk-chip.conf-glow.conf-t1 span { color: #166534; }
-  .wk-chip.conf-glow.conf-t1 .cdot { background: #22C55E; }
+  .wk-chip.conf-glow.conf-t1 span { color: #166534; font-weight: 700; }
+  .wk-chip.conf-glow.conf-t1 .cdot { background: #16A34A; box-shadow: 0 0 5px rgba(22, 163, 74, 0.65); }
 
   .wk-chip.conf-glow.conf-t2 {
-    background: linear-gradient(180deg, #DCFCE7 0%, #BBF7D0 100%);
-    border-color: rgba(21, 128, 61, 0.68);
+    background: linear-gradient(180deg, #D5F9E2 0%, #B8F3CD 100%);
+    border-color: rgba(21, 128, 61, 0.72);
     color: #14532D;
-    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.18), 0 0 11px rgba(22, 163, 74, 0.34);
+    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.18), 0 0 11px rgba(22, 163, 74, 0.30);
   }
   .wk-chip.conf-glow.conf-t2 b { color: #14532D; }
   .wk-chip.conf-glow.conf-t2 span { color: #15803D; font-weight: 700; }
-  .wk-chip.conf-glow.conf-t2 .cdot { background: #16A34A; box-shadow: 0 0 6px rgba(22, 163, 74, 0.72); }
+  .wk-chip.conf-glow.conf-t2 .cdot { background: #15803D; box-shadow: 0 0 6px rgba(22, 163, 74, 0.75); }
 
   .wk-chip.conf-glow.conf-t3 {
-    background: linear-gradient(180deg, #16A34A 0%, #15803D 100%);
-    border-color: #14532D;
-    color: #FFFFFF;
-    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.35), 0 0 16px rgba(22, 163, 74, 0.56);
+    background: linear-gradient(180deg, #C5F7D7 0%, #A2EEBE 100%);
+    border-color: #15803D;
+    color: #0F4F29;
+    box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.24), 0 0 14px rgba(22, 163, 74, 0.42);
   }
-  .wk-chip.conf-glow.conf-t3 b { color: #FFFFFF; }
-  .wk-chip.conf-glow.conf-t3 span { color: #DCFCE7; font-weight: 700; }
-  .wk-chip.conf-glow.conf-t3 .cdot { background: #FFFFFF; box-shadow: 0 0 6px rgba(255, 255, 255, 0.85); }
+  .wk-chip.conf-glow.conf-t3 b { color: #0F4F29; }
+  .wk-chip.conf-glow.conf-t3 span { color: #14532D; font-weight: 800; }
+  .wk-chip.conf-glow.conf-t3 .cdot { background: #14532D; box-shadow: 0 0 7px rgba(21, 128, 61, 0.85); }
+
+  .conf-bars {
+    display: inline-flex; align-items: center; gap: 2px;
+    margin-left: 3px; flex-shrink: 0; font-style: normal;
+  }
+  .conf-bars .cb {
+    display: inline-block; width: 3.5px; height: 9px; border-radius: 1.5px;
+    background: rgba(21, 128, 61, 0.20);
+  }
+  .conf-bars .cb.on {
+    background: #15803D;
+    box-shadow: 0 0 3px rgba(21, 128, 61, 0.35);
+  }
 
   .wk-chip.conf-miss {
     background: var(--bad-tint);
@@ -1077,6 +1090,7 @@
   .wk-chip.conf-miss b, .wk-chip.conf-miss span { color: var(--bad); }
   .wk-chip.conf-miss .cdot { background: var(--bad); }
   .wk-chip.conf-skip { opacity: 0.62; }
+  .wk-chip.conf-dim { opacity: 0.72; }
   .wk-conf-legend {
     display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
     margin: 0 12px 8px; padding: 7px 11px;
@@ -1091,9 +1105,9 @@
     padding: 2px 7px; border-radius: 99px;
     font-size: 10.5px; font-weight: 700; white-space: nowrap;
   }
-  .wk-leg-chip.t1 { background: #EDFDF3; border: 1px solid rgba(21, 128, 61, 0.34); color: #166534; }
-  .wk-leg-chip.t2 { background: #CCFCE0; border: 1px solid rgba(21, 128, 61, 0.65); color: #14532D; box-shadow: 0 0 8px rgba(22, 163, 74, 0.28); }
-  .wk-leg-chip.t3 { background: linear-gradient(180deg, #16A34A 0%, #15803D 100%); border: 1px solid #14532D; color: #FFFFFF; box-shadow: 0 0 10px rgba(22, 163, 74, 0.48); }
+  .wk-leg-chip.t1 { background: #E2FBE9; border: 1px solid rgba(21, 128, 61, 0.52); color: #15803D; }
+  .wk-leg-chip.t2 { background: #D0F8DF; border: 1px solid rgba(21, 128, 61, 0.70); color: #14532D; box-shadow: 0 0 7px rgba(22, 163, 74, 0.22); }
+  .wk-leg-chip.t3 { background: #BCEFD0; border: 1px solid #15803D; color: #0F4F29; box-shadow: 0 0 10px rgba(22, 163, 74, 0.34); }
   .wk-leg-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
   .wk-leg-txt { flex: 1; min-width: 180px; }
   .wk-leg-txt b { color: #15803D; font-weight: 700; }
@@ -3346,11 +3360,11 @@
         </div>
         <div id="wk-conf-legend" class="wk-conf-legend" role="note">
           <span class="wk-leg-scale">
-            <span class="wk-leg-chip t1"><span class="wk-leg-dot"></span><span id="wk-leg-t1">Güvenli</span></span>
-            <span class="wk-leg-chip t2"><span class="wk-leg-dot"></span><span id="wk-leg-t2">Güçlü</span></span>
-            <span class="wk-leg-chip t3"><span class="wk-leg-dot"></span><span id="wk-leg-t3">Çok Yüksek</span></span>
+            <span class="wk-leg-chip t1"><span id="wk-leg-t1">Güvenli</span><i class="conf-bars"><i class="cb on"></i><i class="cb"></i><i class="cb"></i></i></span>
+            <span class="wk-leg-chip t2"><span id="wk-leg-t2">Güçlü</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb"></i></i></span>
+            <span class="wk-leg-chip t3"><span id="wk-leg-t3">Çok Yüksek</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb on"></i></i></span>
           </span>
-          <span id="wk-leg-txt" class="wk-leg-txt">Yeşil parlaklık, o ligin dinamik güven eşiğinin ne kadar aşıldığını gösterir; yalnızca yeşil yananlar geçerli model öngörüsüdür (eşik altı tuttuysa sade ✓).</span>
+          <span id="wk-leg-txt" class="wk-leg-txt">Yeşil yananlar o ligin dinamik güven eşiğini aşan geçerli öngörülerdir; yanındaki 3 kutu güven seviyesini gösterir (eşik altı tuttuysa sade ✓).</span>
         </div>
         <div class="wk-col-hd" aria-hidden="true">
           <span class="wk-ch-time">Saat</span>
@@ -4195,8 +4209,8 @@ function applyStaticI18n() {
   const legEl = document.getElementById('wk-leg-txt');
   if (legEl) {
     legEl.innerHTML = L(
-      'Yeşil parlaklık, o ligin dinamik güven eşiğinin ne kadar aşıldığını gösterir; yalnızca yeşil yananlar geçerli model öngörüsüdür (eşik altı tuttuysa sade ✓).',
-      'Green glow intensity reflects how far above each league\'s dynamic threshold a pick sits; only green-lit picks are primary model selections (plain ✓ if below-threshold hit).'
+      'Yeşil yananlar o ligin dinamik güven eşiğini aşan geçerli öngörülerdir; yanındaki 3 kutu güven seviyesini gösterir (eşik altı tuttuysa sade ✓).',
+      'Green-lit picks exceed each league\'s dynamic confidence threshold; the 3 bars show confidence tier (plain ✓ if below-threshold hit).'
     );
   }
   setTxt('#sf-about-lnk', L('Hakkımızda', 'About'));
@@ -7774,20 +7788,27 @@ function renderMatchList() {
           const driftNote = m.upset_risk ? L(' (oran kayması nedeniyle yumuşatıldı)', ' (softened due to market drift)') : '';
           p1Tip = L(`${confTierLabel(p1Tier)} · ${mLgNm} eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı${driftNote}`, `${confTierLabel(p1Tier)} · ${mLgNm} threshold (${p1KindLbl} ≥ ${p1Need}%) met${driftNote}`);
         } else {
+          p1StateCls = 'conf-dim';
           p1Tip = L(`${mLgNm} dinamik güven eşiği: ${p1KindLbl} ≥ %${p1Need}`, `${mLgNm} dynamic threshold: ${p1KindLbl} ≥ ${p1Need}%`);
         }
         if (ouConf) {
           ouStateCls = `conf-glow conf-t${ouTier}`;
           ouTip = L(`${confTierLabel(ouTier)} · ${mLgNm} eşiği (${ouKindLbl} ≥ %${ouNeed}) aşıldı`, `${confTierLabel(ouTier)} · ${mLgNm} threshold (${ouKindLbl} ≥ ${ouNeed}%) met`);
         } else {
+          ouStateCls = 'conf-dim';
           ouTip = L(`${mLgNm} dinamik güven eşiği: ${ouKindLbl} ≥ %${ouNeed}`, `${mLgNm} dynamic threshold: ${ouKindLbl} ≥ ${ouNeed}%`);
         }
       }
+      const confBarsHtml = (t) => t > 0
+        ? `<i class="conf-bars" aria-hidden="true">${[1, 2, 3].map(k => `<i class="cb${k <= t ? ' on' : ''}"></i>`).join('')}</i>`
+        : '';
+      const p1Bars = p1StateCls.includes('conf-glow') ? confBarsHtml(p1Tier) : '';
+      const ouBars = ouStateCls.includes('conf-glow') ? confBarsHtml(ouTier) : '';
       const p1Dot = p1Cls === 'pick-ms' ? `<span class="cdot ${pp && pp.code === '2' ? 'a' : 'h'}"></span>` : '';
-      const p1Chip = `<span class="wk-chip ${p1Cls} ${p1StateCls}"${p1Tip ? ` title="${p1Tip}"` : ''}>${p1Dot}<b>${p1Part.lbl}</b>${p1Part.pct ? `<span>${p1Part.pct}${p1Mark}</span>` : (p1Mark ? `<span>${p1Mark}</span>` : '')}</span>`;
+      const p1Chip = `<span class="wk-chip ${p1Cls} ${p1StateCls}"${p1Tip ? ` title="${p1Tip}"` : ''}>${p1Dot}<b>${p1Part.lbl}</b>${p1Part.pct ? `<span>${p1Part.pct}${p1Mark}</span>` : (p1Mark ? `<span>${p1Mark}</span>` : '')}${p1Bars}</span>`;
       const p2Raw = sp ? L(sp.tr, sp.en) : `2,5 ${m.Over25 >= 50 ? L('Üst', 'O') : L('Alt', 'U')}`;
       const p2Part = splitPick(p2Raw);
-      const p2Chip = `<span class="wk-chip pick-ou ${ouStateCls}"${ouTip ? ` title="${ouTip}"` : ''}><b>${p2Part.lbl}</b>${p2Part.pct ? `<span>${p2Part.pct}${ouMark}</span>` : (ouMark ? `<span>${ouMark}</span>` : '')}</span>`;
+      const p2Chip = `<span class="wk-chip pick-ou ${ouStateCls}"${ouTip ? ` title="${ouTip}"` : ''}><b>${p2Part.lbl}</b>${p2Part.pct ? `<span>${p2Part.pct}${ouMark}</span>` : (ouMark ? `<span>${ouMark}</span>` : '')}${ouBars}</span>`;
       const xgTxt = `${fmtNum(m.H_xG || 1.2, 2)} – ${fmtNum(m.A_xG || 1.1, 2)}`;
       const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : ((HAS_SPECIAL_ACCESS && m.is_sportoto) ? `#${m.sportoto_no} Liste` : shortLg(m.league));
       htmlParts.push(`
