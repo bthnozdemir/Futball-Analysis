@@ -5019,16 +5019,20 @@ function renderHomePage() {
         </div>
         <div class="hv-coupon-box">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
-            <span>${L('10 Lig U4b Olasılık ve Skor Kalibrasyonu', '10-League U4b Score & Flow Calibration')}</span>
-            <span style="color:var(--good)">${L('Kör Test Verisi', 'Backtest Data')}</span>
+            <span>${L('10 Lig U4b Kör Test Doğrulaması (2026-27)', '10-League U4b Blind OOS Verification (2026-27)')}</span>
+            <span style="color:var(--good)">${L('1.517 Kör Maç', '1,517 OOS')}</span>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('Klasik Medyan Skor Yaklaşımı (İlk 3)', 'Classic Median Scoreline (Top-3)')}</span><b>${L('%29,0', '29.0%')}</b></div>
-            <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:72%"></div></div>
+            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('Maç Eğilimi (Dinamik Güven Eşiği Üstü)', 'Match Lean (Above Dynamic Threshold)')}</span><b style="color:var(--good)">${L('%75,7', '75.7%')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:76%"></div></div>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('ICTUS U4b Hibrit Motor (İlk 3)', 'ICTUS U4b Hybrid Engine (Top-3)')}</span><b style="color:var(--good)">${L('%31,6 (+2,6 puan)', '31.6% (+2.6 pp)')}</b></div>
-            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:84%"></div></div>
+            <div class="hv-bar-hd"><span style="color:var(--home);font-weight:700">${L('Gol Temposu (Dinamik Güven Eşiği Üstü)', 'Goal Tempo (Above Dynamic Threshold)')}</span><b style="color:var(--home)">${L('%70,5', '70.5%')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill" style="width:71%;background:var(--home)"></div></div>
+          </div>
+          <div class="hv-bar-row">
+            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('İlk 3 Skor Kapsaması (Medyan %29,0 vs U4b)', 'Top-3 Score Coverage (Median 29.0% vs U4b)')}</span><b style="color:var(--ink)">${L('%31,6 (+2,6p)', '31.6% (+2.6pp)')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:64%"></div></div>
           </div>
         </div>
       </div>
