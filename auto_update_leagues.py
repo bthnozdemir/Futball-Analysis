@@ -1241,17 +1241,71 @@ def main():
     st_finished = _is_sportoto_week_finished(bundle, now_trt)
     print(f"  [SPORTOTO] Current week finished (+4h post-last-KO)? {st_finished} (now={now_trt.strftime('%Y-%m-%d %H:%M TRT')})", flush=True)
 
-    # Preserve active 15 Spor Toto matches AND finished matches since MODEL_EPOCH_TRT (2026-12-30, max 60 / last 14 days)
+    # Preserve active 15 Spor Toto matches AND ALL finished matches since MODEL_EPOCH_TRT (2026-12-30 -> cumulative track record!)
+    # First: fetch all 10 leagues from ESPN (gives both new upcoming fixtures AND real final scores for existing matches that just finished!)
+    fetched_by_lg: dict[str, tuple[list[dict], dict]] = {}
+    espn_fin_map: dict[tuple[str, str, str], tuple[int, int]] = {}
+    for lg, lbl, country in ALL_LEAGUES:
+        try:
+            ms, ds = _fetch_league_season_and_upcoming(lg, lbl, euro_map)
+            fetched_by_lg[lg] = (ms, ds)
+        except Exception as exc:
+            print(f"  [WARN] [{lg}] fetch skipped: {exc}", flush=True)
+            fetched_by_lg[lg] = ([], {})
+    # Also fetch last 4 days' ESPN scoreboards across all 10 leagues so EVERY previously predicted match that finished gets its real score stamped!
+    def _stamp_day(spec):
+        lg_, ymd_ = spec
+        try:
+            d_ = _http_json(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg_}/scoreboard?dates={ymd_}", timeout=10)
+            out_ = []
+            for e_ in d_.get("events") or []:
+                c_ = (e_.get("competitions") or [{}])[0]
+                if ((c_.get("status") or {}).get("type") or {}).get("state") != "post":
+                    continue
+                tms_ = c_.get("competitors") or []
+                ht_ = next((t for t in tms_ if t.get("homeAway") == "home"), None)
+                at_ = next((t for t in tms_ if t.get("homeAway") == "away"), None)
+                if ht_ and at_:
+                    try:
+                        hn_ = str((ht_.get("team") or {}).get("displayName") or "").strip().lower()
+                        an_ = str((at_.get("team") or {}).get("displayName") or "").strip().lower()
+                        out_.append((lg_, hn_, an_, int(ht_.get("score")), int(at_.get("score"))))
+                    except Exception:
+                        pass
+            return out_
+        except Exception:
+            return []
+
+    stamp_specs = [
+        (lg, (now_trt - timedelta(days=d)).strftime("%Y%m%d"))
+        for lg, _, _ in ALL_LEAGUES
+        for d in range(0, 5)
+    ]
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        for chunk in pool.map(_stamp_day, stamp_specs):
+            for lg_, hn_, an_, hg_, ag_ in chunk:
+                espn_fin_map[(lg_, hn_, an_)] = (hg_, ag_)
+
     kept_matches: list[dict] = []
     kept_details: dict = {}
     preserved_keys: set[tuple[str, str, str]] = set()
-    cutoff_fin_dt = max(MODEL_EPOCH_TRT, now_trt - timedelta(days=14))
+    cutoff_fin_dt = MODEL_EPOCH_TRT
     fin_candidates: list[tuple[datetime, dict]] = []
     for m in bundle.get("matches", []):
+        lg_m = str(m.get("league") or "")
+        hn_m = str(m.get("home") or "").strip().lower()
+        an_m = str(m.get("away") or "").strip().lower()
         dt_m = _parse_trt_dt(str(m.get("kickoff_utc") or ""))
+        # Stamp real ESPN final score onto previously predicted matches that finished since last run (NEVER alters pre-match predictions!)
+        if not (isinstance(m.get("final_score"), dict) and m["final_score"].get("state") == "post"):
+            sc_hit = espn_fin_map.get((lg_m, hn_m, an_m))
+            if sc_hit is not None and dt_m is not None and dt_m <= (now_trt - timedelta(hours=1)):
+                m["final_score"] = {"state": "post", "score_h": sc_hit[0], "score_a": sc_hit[1], "clock": "MS"}
+                if m["id"] in bundle.get("match_details", {}) and isinstance(bundle["match_details"][m["id"]].get("match"), dict):
+                    bundle["match_details"][m["id"]]["match"]["final_score"] = m["final_score"]
         is_recent_fin = bool(
             dt_m is not None
-            and cutoff_fin_dt <= dt_m <= (now_trt - timedelta(hours=2))
+            and cutoff_fin_dt <= dt_m <= (now_trt - timedelta(hours=1))
             and isinstance(m.get("final_score"), dict)
             and m["final_score"].get("state") == "post"
         )
@@ -1260,11 +1314,11 @@ def main():
             kept_matches.append(m)
             if m["id"] in bundle.get("match_details", {}):
                 kept_details[m["id"]] = bundle["match_details"][m["id"]]
-            preserved_keys.add((str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower()))
+            preserved_keys.add((lg_m, hn_m, an_m))
         elif is_recent_fin:
             fin_candidates.append((dt_m, m))
     fin_candidates.sort(key=lambda x: x[0], reverse=True)
-    for _, m in fin_candidates[:60]:
+    for _, m in fin_candidates[:600]:
         key = (str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower())
         if key in preserved_keys:
             continue
@@ -1279,11 +1333,7 @@ def main():
 
     added_total = 0
     for lg, lbl, country in ALL_LEAGUES:
-        try:
-            ms, ds = _fetch_league_season_and_upcoming(lg, lbl, euro_map)
-        except Exception as exc:
-            print(f"  [WARN] [{lg}] fetch skipped: {exc}", flush=True)
-            continue
+        ms, ds = fetched_by_lg.get(lg, ([], {}))
         new_cnt = 0
         for m in ms:
             key = (str(m.get("league") or ""), str(m.get("home") or "").lower(), str(m.get("away") or "").lower())

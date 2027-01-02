@@ -1265,10 +1265,26 @@
   .wk-st-btn.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
   .wk-st-btn.live-jump { border-color: rgba(21,128,61,0.34); color: var(--good); background: rgba(21,128,61,0.06); }
   .wk-st-btn.live-jump:hover { background: rgba(21,128,61,0.14); border-color: rgba(21,128,61,0.55); }
+  .wk-st-btn.live-jump.is-idle { border-color: var(--line-strong); color: var(--ink-secondary); background: var(--surface-subtle); }
+  .wk-st-btn.live-jump.is-idle .wk-live-dot { background: var(--muted); box-shadow: none; }
   .wk-live-dot {
     width: 7px; height: 7px; border-radius: 50%; background: var(--good); flex-shrink: 0;
     box-shadow: 0 0 0 2px rgba(21,128,61,0.22);
   }
+  .hero-fin-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; background: var(--ink); color: #FFFFFF; margin-bottom: 3px;
+  }
+  .hero-fin-badge.pre { background: var(--surface-subtle); color: var(--muted); border: 1px solid var(--line); }
+  .hero-pre-ai {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 3px;
+    padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600;
+    background: var(--surface-subtle); color: var(--ink-secondary); border: 1px solid var(--line);
+  }
+  .hero-pre-ai.exact { background: var(--good-tint); color: var(--good); border-color: var(--good-line); }
+  .hpi-tag.hit { background: var(--good-tint); color: var(--good); border-color: var(--good-line); }
+  .hpi-tag.miss { background: var(--bad-tint); color: var(--bad); border-color: rgba(185,28,28,0.25); }
   .wk-st-btn.val-tab { border-color: rgba(180,83,9,0.34); color: #9A3412; background: rgba(245,158,11,0.09); }
   .wk-st-btn.val-tab:hover { background: rgba(245,158,11,0.18); border-color: rgba(180,83,9,0.52); }
   .wk-st-btn.val-tab.active { background: #14532D; border-color: #14532D; color: #FFFFFF; }
@@ -4256,7 +4272,7 @@ function applyStaticI18n() {
     pmBtns[2].textContent = L('Dep', 'Away');
   }
   setTxt('.tempo-panel .panel-title', L('Gol Temposu (5 dk · dilime tıkla)', 'Goal Tempo (5-min · click bar)'));
-  setTxt('#lbl-weekly-insight', L('Haftanın Piyasa İçgörüsü', 'Weekly Market Insight'));
+  setTxt('#lbl-weekly-insight', spMode ? L('Haftanın Piyasa İçgörüsü', 'Weekly Market Insight') : L('Maç İstatistik Özeti', 'Match Analytics Summary'));
   const rTitles = document.querySelectorAll('.right-panel .rsec-title');
   if (rTitles.length >= 3) {
     rTitles[1].textContent = L('Gol Beklentisi ve Bitiricilik', 'Expected Goals & Finishing');
@@ -5776,6 +5792,17 @@ function setSpecialAccessState(allowed) {
   applyStaticI18n();
   renderHomePage();
   if (MATCHES.length) renderMatchList();
+  if (CURRENT_DETAIL && CURRENT_DETAIL.match) {
+    const bm = MATCHES.find(x => x.id === CURRENT_DETAIL.match.id);
+    if (bm && HAS_SPECIAL_ACCESS) {
+      CURRENT_DETAIL.match.is_sportoto = bm.is_sportoto;
+      CURRENT_DETAIL.match.sportoto_no = bm.sportoto_no;
+      CURRENT_DETAIL.match.toto_q = bm.toto_q;
+      CURRENT_DETAIL.match.pq_fav = bm.pq_fav;
+    }
+    renderHero();
+    renderRightPanel();
+  }
   renderProfileHeader();
 }
 
@@ -8041,6 +8068,16 @@ function scheduleOverviewAutoSync() {
   }
 }
 
+function syncLiveShortcutBadge(liveObj) {
+  const arr = (liveObj && Array.isArray(liveObj.matches)) ? liveObj.matches : [];
+  const inCnt = arr.filter(x => x && x.state === 'in').length;
+  const lce = document.getElementById('wk-st-live-cnt');
+  if (lce) lce.textContent = String(inCnt);
+  const lbtn = document.getElementById('wk-st-live');
+  if (lbtn) lbtn.classList.toggle('is-idle', inCnt === 0);
+  return inCnt;
+}
+
 /* ===== INIT ===== */
 async function init() {
   document.documentElement.lang = LANG;
@@ -8068,8 +8105,7 @@ async function init() {
     : fetch('/api/live_matches', { cache: 'no-store' }).then(r => r.json()).then(lr => {
         if (lr && !LIVE_DATA) {
           LIVE_DATA = lr;
-          const lce = document.getElementById('wk-st-live-cnt');
-          if (lce) lce.textContent = String((lr && Array.isArray(lr.matches)) ? lr.matches.length : 0);
+          syncLiveShortcutBadge(lr);
           (lr.matches || []).forEach(m => { LIVE_PREV_SCORES[m.match_id] = { h: m.score_h, a: m.score_a }; });
           if (!LIVE_SELECTED_ID && lr.matches && lr.matches.length) LIVE_SELECTED_ID = lr.matches[0].match_id;
         }
@@ -8569,7 +8605,10 @@ function evalMatchResultState(m) {
   }
   if (p1Conf) {
     if (sideHit) {
-      const lbl = (pp && pp.kind === 'dc') ? L(`ÇŞ ${pp.code} ✓`, `DC ${pp.code} ✓`) : L('Taraf ✓', 'Side ✓');
+      const spModeEv = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
+      const lbl = spModeEv
+        ? ((pp && pp.kind === 'dc') ? L(`ÇŞ ${pp.code} ✓`, `DC ${pp.code} ✓`) : L('Taraf ✓', 'Side ✓'))
+        : (pp ? `${formatPickPartsForMode(pp, true).lbl} ✓` : L('Eğilim ✓', 'Lean ✓'));
       return { cls: 'res-side', tagCls: 'side', scoreTxt: `${sh}–${sa}`, label: lbl };
     }
     return { cls: 'res-miss', tagCls: 'miss', scoreTxt: `${sh}–${sa}`, label: L('MS', 'FT') };
@@ -8640,14 +8679,12 @@ function renderMatchList() {
       if (hv) { valCnt++; valMap.set(m.id, hv); }
     }
   });
-  const liveCnt = (LIVE_DATA && Array.isArray(LIVE_DATA.matches)) ? LIVE_DATA.matches.length : 0;
+  syncLiveShortcutBadge(LIVE_DATA);
   const upCntEl = document.getElementById('wk-st-up-cnt');
   const finCntEl = document.getElementById('wk-st-fin-cnt');
-  const liveCntEl = document.getElementById('wk-st-live-cnt');
   const valCntEl = document.getElementById('wk-st-val-cnt');
   if (upCntEl) upCntEl.textContent = String(upCnt);
   if (finCntEl) finCntEl.textContent = String(finCnt);
-  if (liveCntEl) liveCntEl.textContent = String(liveCnt);
   if (valCntEl) valCntEl.textContent = String(valCnt);
 
   let list = leagueList.filter(m => {
@@ -8951,6 +8988,15 @@ async function selectMatch(matchId, fromUser = false, morphToDetail = false) {
     setCockpitMode('detail', true, matchId);
   }
   CURRENT_DETAIL = await fetch('/api/match/' + encodeURIComponent(matchId)).then(r => r.json());
+  if (CURRENT_DETAIL && CURRENT_DETAIL.match && HAS_SPECIAL_ACCESS) {
+    const bm = MATCHES.find(x => x.id === CURRENT_DETAIL.match.id);
+    if (bm) {
+      CURRENT_DETAIL.match.is_sportoto = bm.is_sportoto;
+      CURRENT_DETAIL.match.sportoto_no = bm.sportoto_no;
+      CURRENT_DETAIL.match.toto_q = bm.toto_q;
+      CURRENT_DETAIL.match.pq_fav = bm.pq_fav;
+    }
+  }
   renderMatchList();
   renderHero();
   buildPitchSVG();
@@ -9019,17 +9065,45 @@ function renderHero() {
   const fsq = arr => (Array.isArray(arr) ? arr : String(arr || '').split(/[-\s,]+/).filter(Boolean)).map(c => `<span class="fsq fsq-${c}">${c}</span>`).join('');
   const hExp = fs ? fs.home_fin_xg : m.H_xG;
   const aExp = fs ? fs.away_fin_xg : m.A_xG;
-  const scTxt = (predicted_score || '1-1').replace('-', ' – ');
-  const fmtHpi = (obj) => {
+  const spHero = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
+  const predScTxt = (predicted_score || '1-1').replace('-', ' – ');
+  const resFin = getMatchResultObj(m);
+  const isFin = Boolean(resFin && resFin.state === 'post');
+  const shFin = isFin ? Number(resFin.score_h || 0) : 0;
+  const saFin = isFin ? Number(resFin.score_a || 0) : 0;
+  const finScTxt = isFin ? `${shFin} – ${saFin}` : predScTxt;
+  const exactHit = isFin && String(predicted_score || '').trim().replace(/\s+/g, '') === `${shFin}-${saFin}`;
+  const actCodeFin = shFin > saFin ? '1' : (shFin === saFin ? 'X' : '2');
+  const totFin = shFin + saFin;
+
+  const fmtHpi = (obj, isPrimary) => {
     if (!obj) return '';
-    const parts = String(L(obj.tr, obj.en) || '').split(' · ');
+    const pt = formatPickPartsForMode(obj, isPrimary);
+    let stCls = '', mark = '';
+    if (isFin) {
+      let ok = false;
+      if (isPrimary) {
+        ok = obj.kind === 'dc' ? (obj.code && String(obj.code).includes(actCodeFin)) : (obj.code === actCodeFin);
+      } else {
+        const sc = String(obj.code || '').toLowerCase();
+        ok = sc === 'o15' ? totFin >= 2 : (sc === 'u15' ? totFin <= 1 : (sc === 'o25' ? totFin >= 3 : (sc === 'u25' ? totFin <= 2 : (sc === 'o35' ? totFin >= 4 : (sc === 'u35' ? totFin <= 3 : false)))));
+      }
+      stCls = ok ? 'hit' : 'miss';
+      mark = ok ? ' ✓' : ' ✗';
+    }
     const dot = obj.kind === 'ms' ? `<span class="cdot ${obj.code === '2' ? 'a' : 'h'}" style="width:6px;height:6px;border-radius:50%;background:${obj.code === '2' ? 'var(--away)' : 'var(--home)'}"></span>` : '';
-    return `<span class="hpi-tag ${obj.kind ? 'pick-' + obj.kind : ''}">${dot}<b>${parts[0]}</b>${parts[1] ? `<span>${parts[1]}</span>` : ''}</span>`;
+    return `<span class="hpi-tag ${obj.kind ? 'pick-' + obj.kind : ''} ${stCls}">${dot}<b>${pt.lbl}</b>${pt.pct ? `<span>${pt.pct}${mark}</span>` : (mark ? `<span>${mark}</span>` : '')}</span>`;
   };
   const picksInline = (pp || sp) ? `
     <div class="hero-picks-inline">
-      ${fmtHpi(pp)}${fmtHpi(sp)}
+      ${fmtHpi(pp, true)}${fmtHpi(sp, false)}
     </div>` : '';
+  const heroTopBadge = isFin
+    ? `<span class="hero-fin-badge">${L('Maç Sonucu', 'Full Time')}</span>`
+    : `<span class="hero-fin-badge pre">${spHero ? L('AI Skor Tahmini', 'AI Score Pick') : L('AI Skor Simülasyonu', 'AI Score Sim')}</span>`;
+  const preAiLine = isFin
+    ? `<div class="hero-pre-ai ${exactHit ? 'exact' : ''}"><span>${spHero ? L('Maç Öncesi AI Tahmini', 'Pre-Match AI Pick') : L('Maç Öncesi AI Sim.', 'Pre-Match AI Sim')}: <b>${predScTxt}</b>${exactHit ? ` · ${L('Tam Skor ✓', 'Exact ✓')}` : ''}</span></div>`
+    : '';
 
   document.getElementById('hero-top').innerHTML = `
     <div class="hero-team">
@@ -9043,7 +9117,9 @@ function renderHero() {
       </div>
     </div>
     <div class="hero-center">
-      <div id="hero-score" class="hero-score">${scTxt}</div>
+      ${heroTopBadge}
+      <div id="hero-score" class="hero-score">${finScTxt}</div>
+      ${preAiLine}
       <div id="hero-xg" class="hero-xg"><span class="xg-lbl">${L('Beklenen gol', 'Expected goals')}</span><span class="xg-val">${fmtNum(hExp)} – ${fmtNum(aExp)}</span></div>
       ${picksInline}
     </div>
@@ -10474,21 +10550,24 @@ function renderRightPanel() {
   SCENARIO_SEED = 0;
   CURRENT_SCENARIO = buildMatchScenario(CURRENT_DETAIL, 0);
 
-  // Weekly Critical Market Probability & Divergence Insight Card (pure probabilities, ZERO raw decimal odds!)
-  const lbl1x2 = isEN() ? ['1 (Home)', 'X (Draw)', '2 (Away)'] : ['1 (Ev)', 'X (Berabere)', '2 (Dep)'];
+  // Weekly Critical Market Probability & Divergence Insight Card (Two-Mode strictly enforced!)
+  const spDet = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
+  const lbl1x2 = spDet
+    ? (isEN() ? ['1 (Home)', 'X (Draw)', '2 (Away)'] : ['1 (Ev)', 'X (Berabere)', '2 (Dep)'])
+    : (isEN() ? ['Home', 'Draw', 'Away'] : ['Ev Sahibi', 'Beraberlik', 'Deplasman']);
   const dpTot = Number(m.dp_total || 0);
-  const pq = Number(m.pq_fav || 0);
-  const qFav = m.toto_q ? m.toto_q[favIdx] : null;
+  const pq = spDet ? Number(m.pq_fav || 0) : 0;
+  const qFav = (spDet && m.toto_q) ? m.toto_q[favIdx] : null;
   const modArr = [m.P1, m.PX, m.P2];
   const mktArr = m.Mkt1 != null ? [m.Mkt1, m.MktX, m.Mkt2] : null;
-  let insCls = 'home', insIcon = 'insights', insBadge = L('Dengeli Piyasa', 'Balanced Market');
+  let insCls = 'home', insIcon = 'insights', insBadge = L('Dengeli Dağılım', 'Balanced Profile');
   if (dpTot >= 2.0) {
-    insCls = 'good'; insIcon = 'trending_up'; insBadge = `${L('Güçlü Piyasa Akışı', 'Sharp Market Move')} ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p`;
+    insCls = 'good'; insIcon = 'trending_up'; insBadge = `${L('Güçlü Akış', 'Sharp Move')} ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p`;
   } else if (dpTot <= -1.8) {
-    insCls = 'warn'; insIcon = 'trending_down'; insBadge = `${L('Olasılık Gevşemesi', 'Market Drift')} ${fmtNum(dpTot, 1)}p`;
-  } else if (pq >= 1.40) {
+    insCls = 'warn'; insIcon = 'trending_down'; insBadge = `${L('Olasılık Gevşemesi', 'Probability Drift')} ${fmtNum(dpTot, 1)}p`;
+  } else if (spDet && pq >= 1.40) {
     insCls = 'good'; insIcon = 'bolt'; insBadge = `${L('Yüksek Ayrışma', 'High Divergence')} ${fmtNum(pq)}×`;
-  } else if (pq > 0 && pq <= 0.78 && hyb[favIdx] < 55) {
+  } else if (spDet && pq > 0 && pq <= 0.78 && hyb[favIdx] < 55) {
     insCls = 'bad'; insIcon = 'warning'; insBadge = `${L('Toplum Yığılması', 'Public Overweight')} (${fmtNum(pq)}×)`;
   } else if (mktArr) {
     insCls = 'home'; insIcon = 'analytics'; insBadge = `${lbl1x2[favIdx]} ${L('Dengeli', 'Steady')}`;
@@ -10498,17 +10577,21 @@ function renderRightPanel() {
     : `${L('Model', 'Model')} ${fmtPct(hyb[favIdx])}`;
   const edgeTxt = mktArr
     ? `${L('Model', 'Model')} ${fmtPct(modArr[favIdx])} · ${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}`
-    : `v6.5 ${L('Model', 'Model')} ${fmtPct(modArr[favIdx])}`;
-  const crowdTxt = qFav != null ? `${L('Toplum', 'Public')} ${fmtPct(qFav)}` : `${L('Beklenen', 'Projected')} ${(predicted_score || '1-1').replace('-', '–')}`;
+    : `U4b ${L('Model', 'Model')} ${fmtPct(modArr[favIdx])}`;
+  const crowdTxt = (spDet && qFav != null) ? `${L('Toplum', 'Public')} ${fmtPct(qFav)}` : `${L('Simülasyon', 'Projected')} ${(predicted_score || '1-1').replace('-', '–')}`;
   const insBox = document.getElementById('weekly-insight-box');
   if (insBox) {
     insBox.className = `insight-card ${insCls}`;
+    const rawTrNote = String(m.flow_note_tr || '');
+    const cleanTrNote = (!spDet && /toplum tercihi|ayrışma|spor toto/i.test(rawTrNote))
+      ? `U4b istatistik motoru ${lbl1x2[favIdx]} tarafı için %${fmtNum(hyb[favIdx], 1)} olasılık ve toplam ${fmtNum((m.H_xG || 1.2) + (m.A_xG || 1.1), 2)} xG öngörüyor.`
+      : (rawTrNote || 'Olasılık dağılımı dengeli; taktik eşleşme belirleyici olacak.').replace(/(\d)\.(\d)/g, '$1,$2');
     const noteBody = isEN()
-      ? (dpTot >= 2.0 ? `Global market probability moved ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p toward ${lbl1x2[favIdx]}.`
-        : (dpTot <= -1.8 ? `Caution: ${fmtNum(dpTot, 1)}p drift against ${lbl1x2[favIdx]}; fixture is tightening.`
-        : (pq >= 1.40 ? `Model and market back ${lbl1x2[favIdx]} while public consensus is low (${fmtNum(pq)}× divergence).`
-        : 'Market probabilities are steady; tactical execution will decide the margin.')))
-      : (m.flow_note_tr || 'Piyasa olasılıkları sakin; taktik eşleşme belirleyici olacak.').replace(/(\d)\.(\d)/g, '$1,$2');
+      ? (dpTot >= 2.0 ? `Probability shifted ${dpTot > 0 ? '+' : ''}${fmtNum(dpTot, 1)}p toward ${lbl1x2[favIdx]}.`
+        : (dpTot <= -1.8 ? `Notice: ${fmtNum(dpTot, 1)}p drift against ${lbl1x2[favIdx]}; fixture is tightening.`
+        : (spDet && pq >= 1.40 ? `Model and market back ${lbl1x2[favIdx]} while public consensus is low (${fmtNum(pq)}× divergence).`
+        : `U4b statistical engine projects ${fmtNum(hyb[favIdx], 1)}% for ${lbl1x2[favIdx]} and ${fmtNum((m.H_xG || 1.2) + (m.A_xG || 1.1), 2)} total xG.`)))
+      : cleanTrNote;
     insBox.innerHTML = `
       <div class="ins-top">
         <span class="ins-badge"><span class="ms">${insIcon}</span>${insBadge}</span>
@@ -10525,7 +10608,7 @@ function renderRightPanel() {
   const preChips = buildPrePickChipsHtml(m);
   const sigPills = renderSignalPillsHtml(m);
   const pinChip = mktArr ? `<span class="driver-chip">${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}${Math.abs(dpTot) >= 1.5 ? ` · ${dpTot > 0 ? '▲ +' : '▼ '}${fmtNum(dpTot, 1)}p` : ''}</span>` : '';
-  const valChip = (m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">${L('Ayrışma', 'Divergence')} ${fmtNum(m.pq_fav)}×</span>` : '';
+  const valChip = (spDet && m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">${L('Ayrışma', 'Divergence')} ${fmtNum(m.pq_fav)}×</span>` : '';
   document.getElementById('hero-short-verdict').innerHTML = `
     <span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>
     ${preChips}
@@ -10538,16 +10621,16 @@ function renderRightPanel() {
   const hasInj = m.injury_notes && m.injury_notes.length > 3 && !m.injury_notes.includes('Otomatik');
   document.getElementById('btn-open-injury').style.display = hasInj ? 'inline-flex' : 'none';
 
-  // KPI strip with clear tooltip for Ayrışma / Divergence
+  // KPI strip (Public Clean Mode shows 3+ Gol / İki Takım Gol / İlk Yarı Gol; Special Mode keeps Ayrışma!)
   let valMain = fmtPct(mc.fh_goal_pct || 68), valLbl = L('İlk yarı gol', '1H Goal'), valTip = L('İlk 45 dakikada en az 1 gol olma ihtimali.', 'Probability of at least one goal in the first 45 minutes.');
-  if (m.toto_q && m.pq_fav != null) {
+  if (spDet && m.toto_q && m.pq_fav != null) {
     valMain = `${fmtNum(m.pq_fav)}×`;
     valLbl = L('Ayrışma', 'Divergence');
     valTip = L(`Model olasılığının toplum tercih dağılımına (%${m.toto_q[favIdx]}) oranı; 1,30× üzeri düşük tercih edilen istatistiksel ayrışmayı gösterir.`, `Ratio of model probability to public consensus (${m.toto_q[favIdx]}%); values above 1.30× signal statistical divergence from crowd consensus.`);
   }
   document.getElementById('kpi-strip').innerHTML = `
-    <div class="kpi-cell"><b>${fmtPct(m.Over25)}</b><span>${L('2,5 Üst', 'Over 2.5')}</span></div>
-    <div class="kpi-cell"><b>${fmtPct(mc.btts_pct)}</b><span>${L('KG Var', 'BTTS')}</span></div>
+    <div class="kpi-cell"><b>${fmtPct(m.Over25)}</b><span>${spDet ? L('2,5 Üst', 'Over 2.5') : L('3+ Gol', '3+ Goals')}</span></div>
+    <div class="kpi-cell"><b>${fmtPct(mc.btts_pct)}</b><span>${spDet ? L('KG Var', 'BTTS') : L('İki Takım Gol', 'Both Score')}</span></div>
     <div class="kpi-cell"><b>${valMain}</b><span>${valLbl} <button class="tip-btn" data-tip="${valTip}" aria-label="Info">?</button></span></div>
   `;
 
@@ -13160,8 +13243,7 @@ async function fetchLiveMatches(force = false) {
     }
     list.forEach(m => { LIVE_PREV_SCORES[m.match_id] = { h: m.score_h, a: m.score_a }; });
     LIVE_DATA = res;
-    const lce2 = document.getElementById('wk-st-live-cnt');
-    if (lce2) lce2.textContent = String((res && Array.isArray(res.matches)) ? res.matches.length : 0);
+    syncLiveShortcutBadge(res);
     if (res && res.results_map) {
       MATCH_RESULTS = res.results_map;
       if (MATCHES.length) renderMatchList();

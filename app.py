@@ -538,7 +538,14 @@ class RenderApp:
         ov_gz = gzip.compress(ov_raw, compresslevel=6)
         det_cache: dict[str, tuple[bytes, bytes]] = {}
         for mid, det in self.bundle["match_details"].items():
-            dr = json.dumps(det, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            # Public /api/match/<id> strips Special-Mode crowding/Spor Toto fields (re-hydrated via /api/special_bundle for approved users!)
+            if isinstance(det, dict) and isinstance(det.get("match"), dict):
+                pub_m = {k: v for k, v in det["match"].items() if k not in strip_keys}
+                pub_det = dict(det)
+                pub_det["match"] = pub_m
+            else:
+                pub_det = det
+            dr = json.dumps(pub_det, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             det_cache[mid] = (dr, gzip.compress(dr, compresslevel=6))
         with self._cache_lock:
             self._html_gz = html_gz
