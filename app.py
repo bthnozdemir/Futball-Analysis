@@ -3001,7 +3001,7 @@ class Handler(BaseHTTPRequestHandler):
         legal_html = render_legal_page(norm_path, self._base_url())
         if legal_html is not None:
             gz = gzip.compress(legal_html, compresslevel=5) if self._accepts_gzip() else None
-            self._send_bytes(legal_html, gz, "text/html; charset=utf-8", cache_ctrl="public, max-age=3600")
+            self._send_bytes(legal_html, gz, "text/html; charset=utf-8", cache_ctrl="public, max-age=60, must-revalidate")
             return
         if norm_path == "/robots.txt":
             raw = build_robots_txt(self._base_url())
