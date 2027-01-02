@@ -44,6 +44,7 @@ from u4b_shield import (
     compute_u4b_shield,
     pick_calibrated_exact_score,
 )
+from player_event_engine import compute_confirmed_xi_adjustment
 
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
@@ -1553,21 +1554,36 @@ class RenderApp:
                 pv = np.clip(np.array(base["P"], dtype=float) / 100.0, 1e-4, 1.0)
                 pv /= pv.sum()
 
-                # Apply disciplined confirmed-XI absence adjustment on pure v6 model prior & baseline xG (zero double-count)
+                # Phase 31 Confirmed-XI Adjustment (replaces harmful legacy flat 0.08*n_out & 1-0.03*n_out rules
+                # which degraded 1X2 LL +0.0027..+0.0057 and O/U 2.5 LL +0.0049 p=0.0000 in Blind OOS!).
+                # Applies event-weighted xi_xga_delta strictly to pure prior pv & xG (never over-shifts closing odds).
                 orig_hx, orig_ax = float(base["xg"][0]), float(base["xg"][1])
                 if m.get("confirmed_xi_synced"):
-                    n_hout = min(3, len(m.get("home_out") or []))
-                    n_aout = min(3, len(m.get("away_out") or []))
-                    if n_hout > 0 or n_aout > 0:
-                        xi_shift = max(-0.24, min(0.24, 0.08 * float(n_aout - n_hout)))
+                    ev_p = self.bundle.get("p_ev") or {}
+                    ev_t = self.bundle.get("t_ev") or {}
+                    det_m = self.bundle.get("match_details", {}).get(m["id"]) or {}
+                    h_ids = [str(p.get("id") or "") for p in ((det_m.get("home_tactics") or {}).get("xi") or []) if p.get("id")]
+                    a_ids = [str(p.get("id") or "") for p in ((det_m.get("away_tactics") or {}).get("xi") or []) if p.get("id")]
+                    th_ev = ev_t.get(str(m.get("home_id") or ""))
+                    ta_ev = ev_t.get(str(m.get("away_id") or ""))
+                    xi_adj = compute_confirmed_xi_adjustment(
+                        h_ids, a_ids, th_ev, ta_ev, ev_p,
+                        odds_mode=("closing" if ev else "pure"),
+                    )
+                    if xi_adj["logit_shift_1x2"] != 0.0:
                         pv_log = np.log(pv)
-                        pv_log[0] += xi_shift
-                        pv_log[2] -= xi_shift
+                        pv_log[0] += xi_adj["logit_shift_1x2"]
+                        pv_log[2] -= xi_adj["logit_shift_1x2"]
                         pv_log -= pv_log.max()
                         pv = np.exp(pv_log)
                         pv /= pv.sum()
-                        orig_hx *= max(0.90, 1.0 - 0.03 * n_hout)
-                        orig_ax *= max(0.90, 1.0 - 0.03 * n_aout)
+                    if not ev:
+                        orig_hx *= xi_adj["goal_mult_h"]
+                        orig_ax *= xi_adj["goal_mult_a"]
+                    m["live_xi_delta_h"] = xi_adj["xi_xga_delta_h"]
+                    m["live_xi_delta_a"] = xi_adj["xi_xga_delta_a"]
+                    m["backup_gk_h"] = xi_adj["backup_gk_h"]
+                    m["backup_gk_a"] = xi_adj["backup_gk_a"]
                     new_p1 = round(float(pv[0] * 100.0), 1)
                     new_px = round(float(pv[1] * 100.0), 1)
                     m["P1"], m["PX"], m["P2"] = new_p1, new_px, round(100.0 - new_p1 - new_px, 1)

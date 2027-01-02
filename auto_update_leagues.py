@@ -30,9 +30,11 @@ from u4b_shield import (
     predict_graph_1x2,
     solve_ridge_match_graph,
 )
+from player_event_engine import build_compact_event_ratings, parse_match_player_events
 
 BASE_DIR = Path(__file__).resolve().parent
 BUNDLE_PATH = BASE_DIR / "deploy_bundle.json"
+EVENT_CACHE_PATH = BASE_DIR.parent / "data" / "processed" / "live_10lg_player_event_cache.json"
 TRT_TZ = timezone(timedelta(hours=3))
 MODEL_EPOCH_TRT = datetime(2027, 1, 2, 22, 0, tzinfo=TRT_TZ)
 
@@ -811,6 +813,29 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         except Exception:
             pass
 
+    # Phase 31: Parse cached/fetched summaries into compact spatial xG & player event records
+    ev_cache: dict[str, dict] = {}
+    try:
+        if EVENT_CACHE_PATH.exists():
+            ev_cache = json.loads(EVENT_CACHE_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        ev_cache = {}
+    hist_by_eid = {str(x[1]): x for x in parsed_hist}
+
+    # Build b50 (0.5*goals + 0.5*spatial_xg) dual-horizon 40d/160d Ridge Match-Graphs
+    b50_edges = []
+    for item in parsed_hist:
+        ko_i, eid_i, hid_i, aid_i, hg_i, ag_i = item[:6]
+        ev_i = ev_cache.get(str(eid_i))
+        if ev_i and float(ev_i.get("xg_h") or 0.0) > 0.0:
+            xh_b = 0.5 * float(hg_i) + 0.5 * float(ev_i["xg_h"])
+            xa_b = 0.5 * float(ag_i) + 0.5 * float(ev_i["xg_a"])
+        else:
+            xh_b, xa_b = float(hg_i), float(ag_i)
+        b50_edges.append((ko_i, eid_i, hid_i, aid_i, xh_b, xa_b))
+    b50_gnet_40 = solve_ridge_match_graph(b50_edges, now_utc.timestamp(), half_life_days=40.0, ridge_lam=8.0)
+    b50_gnet_160 = solve_ridge_match_graph(b50_edges, now_utc.timestamp(), half_life_days=160.0, ridge_lam=8.0)
+
     # Solve League-Wide Dual-Horizon Ridge Match-Graph (40d / 140d / 160d, opponent-adjusted, zero leakage)
     gnet = solve_ridge_match_graph(parsed_hist, now_utc.timestamp(), half_life_days=140.0, ridge_lam=8.0)
     gnet_40 = solve_ridge_match_graph(parsed_hist, now_utc.timestamp(), half_life_days=40.0, ridge_lam=8.0)
@@ -872,8 +897,24 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         except Exception:
             return eid, {}
 
+    cache_dirty = False
     with ThreadPoolExecutor(max_workers=10) as pool:
         for eid, sd in pool.map(_fetch_sum, needed_eids):
+            if sd and eid in hist_by_eid and eid not in ev_cache:
+                try:
+                    ko_e, _, h_e, a_e, hg_e, ag_e = hist_by_eid[eid][:6]
+                    comp_ev = parse_match_player_events(sd, h_e, a_e, "", "", int(hg_e), int(ag_e))
+                    comp_ev["hid"] = str(h_e)
+                    comp_ev["aid"] = str(a_e)
+                    try:
+                        comp_ev["ts"] = datetime.fromisoformat(str(ko_e).replace("Z", "+00:00")).timestamp()
+                    except Exception:
+                        comp_ev["ts"] = now_utc.timestamp() - 86400.0
+                    comp_ev["lg"] = lg
+                    ev_cache[str(eid)] = comp_ev
+                    cache_dirty = True
+                except Exception:
+                    pass
             for ros in sd.get("rosters") or []:
                 tid = str((ros.get("team") or {}).get("id") or "")
                 if not tid:
@@ -907,6 +948,26 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
                     except Exception:
                         pass
 
+    if cache_dirty:
+        try:
+            EVENT_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            EVENT_CACHE_PATH.write_text(json.dumps(ev_cache, separators=(",", ":")), encoding="utf-8")
+        except Exception:
+            pass
+    # Refresh b50 graphs with newly parsed summaries before scoring upcoming fixtures
+    b50_edges_fresh = []
+    for item in parsed_hist:
+        ko_i, eid_i, hid_i, aid_i, hg_i, ag_i = item[:6]
+        ev_i = ev_cache.get(str(eid_i))
+        if ev_i and float(ev_i.get("xg_h") or 0.0) > 0.0:
+            xh_b = 0.5 * float(hg_i) + 0.5 * float(ev_i["xg_h"])
+            xa_b = 0.5 * float(ag_i) + 0.5 * float(ev_i["xg_a"])
+        else:
+            xh_b, xa_b = float(hg_i), float(ag_i)
+        b50_edges_fresh.append((ko_i, eid_i, hid_i, aid_i, xh_b, xa_b))
+    b50_gnet_40 = solve_ridge_match_graph(b50_edges_fresh, now_utc.timestamp(), half_life_days=40.0, ridge_lam=8.0) or b50_gnet_40
+    b50_gnet_160 = solve_ridge_match_graph(b50_edges_fresh, now_utc.timestamp(), half_life_days=160.0, ridge_lam=8.0) or b50_gnet_160
+
     matches_out, details_out = [], {}
     now_trt_dt = datetime.now(TRT_TZ)
     for e, c, ht, at in upcoming_list:
@@ -938,12 +999,14 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         pv_elo = np.array([float(np.tril(mst, -1).sum()), float(np.trace(mst)), float(np.triu(mst, 1).sum())])
         pv_elo /= pv_elo.sum()
 
-        # Blend 55% opponent-adjusted Ridge Match-Graph + 45% Elo/Goals prior
-        gnet_vec = predict_graph_1x2(gnet, hid, aid)
+        # Blend 50% Phase 31 spatial-xG+goals Ridge Match-Graph (b50_160) + 50% Elo/Goals prior
+        # (OOS dLL=-0.0039, p=0.0240 vs pure Elo, 3/3 spatial leagues won); fallback to goal gnet.
+        b50_vec = predict_graph_1x2(b50_gnet_160, hid, aid)
+        gnet_vec = b50_vec if b50_vec is not None else predict_graph_1x2(gnet, hid, aid)
         if gnet_vec is not None:
             pg_arr = np.clip(np.array(gnet_vec, dtype=float), 1e-4, 1.0)
             pg_arr /= pg_arr.sum()
-            lg_pv = 0.55 * np.log(pg_arr) + 0.45 * np.log(np.clip(pv_elo, 1e-4, 1.0))
+            lg_pv = 0.50 * np.log(pg_arr) + 0.50 * np.log(np.clip(pv_elo, 1e-4, 1.0))
             lg_pv -= lg_pv.max()
             pv = np.exp(lg_pv)
             pv /= pv.sum()
@@ -966,6 +1029,10 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         g40_a_val = round(float(gnet_40["att"][aid] + gnet_40["def"][aid]), 4) if (gnet_40 and aid in gnet_40["att"]) else None
         g160_h_val = round(float(gnet_160["att"][hid] + gnet_160["def"][hid]), 4) if (gnet_160 and hid in gnet_160["att"]) else None
         g160_a_val = round(float(gnet_160["att"][aid] + gnet_160["def"][aid]), 4) if (gnet_160 and aid in gnet_160["att"]) else None
+        b40_h_val = round(float(b50_gnet_40["att"][hid] + b50_gnet_40["def"][hid]), 4) if (b50_gnet_40 and hid in b50_gnet_40["att"]) else None
+        b40_a_val = round(float(b50_gnet_40["att"][aid] + b50_gnet_40["def"][aid]), 4) if (b50_gnet_40 and aid in b50_gnet_40["att"]) else None
+        b160_h_val = round(float(b50_gnet_160["att"][hid] + b50_gnet_160["def"][hid]), 4) if (b50_gnet_160 and hid in b50_gnet_160["att"]) else None
+        b160_a_val = round(float(b50_gnet_160["att"][aid] + b50_gnet_160["def"][aid]), 4) if (b50_gnet_160 and aid in b50_gnet_160["att"]) else None
         rank_h = rank_map.get(hid, n_league_teams // 2)
         rank_a = rank_map.get(aid, n_league_teams // 2)
         home_releg_zone = bool(gp_tbl[hid] >= 8 and (rank_h >= n_league_teams - releg_slots + 1 or pts_tbl[hid] <= releg_cutoff_pts + 2))
@@ -1109,6 +1176,10 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
             "g40_a": g40_a_val,
             "g160_h": g160_h_val,
             "g160_a": g160_a_val,
+            "b40_h": b40_h_val,
+            "b40_a": b40_a_val,
+            "b160_h": b160_h_val,
+            "b160_a": b160_a_val,
             "c2_h": h_prof["concede2_rate"],
             "c2_a": a_prof["concede2_rate"],
             "fts_h": h_prof["fail_to_score_rate"],
@@ -1414,6 +1485,16 @@ def main():
     bundle["auto_updated_trt"] = now_trt.strftime("%d.%m.%Y · %H:%M")
     bundle["leagues_count"] = len(ALL_LEAGUES)
     bundle.setdefault("overview", {})["league_conf_thresholds"] = LEAGUE_CONF_THRESHOLDS
+    # Phase 31: Embed compact player & team event ratings (zero-network, ~143 KB raw / 46 KB gzip)
+    try:
+        if EVENT_CACHE_PATH.exists():
+            all_ev = json.loads(EVENT_CACHE_PATH.read_text(encoding="utf-8"))
+            p_ev, t_ev = build_compact_event_ratings(list(all_ev.values()), now_trt.timestamp())
+            if p_ev and t_ev:
+                bundle["p_ev"] = p_ev
+                bundle["t_ev"] = t_ev
+    except Exception as ex:
+        print(f"  [WARN] compact player event snapshot skipped: {ex}", flush=True)
 
     raw_text = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))
     # Strict zero em-dash guarantee

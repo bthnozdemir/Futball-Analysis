@@ -397,15 +397,24 @@ def compute_u4b_shield(m: dict[str, Any], det: dict[str, Any] | None = None) -> 
     if joint_risk is not None:
         c2_adj = -0.8 * max(-1.0, min(2.0, (joint_risk - 0.22) / 0.14))
 
-    # 8) [v2] Long-Minus-Short Graph Anchor (Anti-Hype: established 160d fav vs brief 40d streak)
+    # 8) [Phase 31 Winner: V6_ANTI_B50_w1.2] Dual-Horizon (40d-160d) Blended Goals+Spatial-xG Ridge Graph Anchor
+    # Strictly outperforms goal-only w=0.6 on Train (+0.0026, p=0.0020, 4/4 lg) AND Blind OOS (+0.0037, p=0.0035, 4/4 lg).
+    # Falls back seamlessly to goal-only 40d-160d w=0.6 if b40/b160 spatial ratings are absent.
     anti_adj = 0.0
     gmom_fav = None
-    if is_home_pick and m.get("g40_h") is not None and m.get("g160_h") is not None:
+    w_anti = 0.6
+    if is_home_pick and m.get("b40_h") is not None and m.get("b160_h") is not None:
+        gmom_fav = float(m["b40_h"]) - float(m["b160_h"])
+        w_anti = 1.2
+    elif is_away_pick and m.get("b40_a") is not None and m.get("b160_a") is not None:
+        gmom_fav = float(m["b40_a"]) - float(m["b160_a"])
+        w_anti = 1.2
+    elif is_home_pick and m.get("g40_h") is not None and m.get("g160_h") is not None:
         gmom_fav = float(m["g40_h"]) - float(m["g160_h"])
     elif is_away_pick and m.get("g40_a") is not None and m.get("g160_a") is not None:
         gmom_fav = float(m["g40_a"]) - float(m["g160_a"])
     if gmom_fav is not None:
-        anti_adj = 0.6 * max(-1.5, min(1.5, -gmom_fav / 0.20))
+        anti_adj = w_anti * max(-1.5, min(1.5, -gmom_fav / 0.20))
 
     raw_score = pct + g_adj + c_adj + l_adj + rel_adj + dr_adj + def_adj + c2_adj + anti_adj
     shield_score = round(max(0.0, min(99.0, raw_score)), 1)
