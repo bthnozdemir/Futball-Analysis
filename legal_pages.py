@@ -217,7 +217,12 @@ def _page_shell(
 def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
     p = norm_path.rstrip("/") or "/"
     if p in ("/hakkimizda", "/about"):
-        body = """
+        data_src_note = (
+            "Fikstür, skor ve maç istatistikleri <strong>API-Football (API-Sports)</strong> hizmetinden kullanım şartları çerçevesinde alınmaktadır. "
+            if os.environ.get("APIFOOTBALL_KEY", "").strip()
+            else ""
+        )
+        body = f"""
   <article class="card">
     <h2>Misyonumuz: Futbolu Veri ve Matematikle Okumak</h2>
     <p><strong>ICTUS Football</strong>, futbolseverler, spor analistleri ve veri bilimi meraklıları için geliştirilmiş bağımsız bir <strong>futbol istatistiği, beklenen gol (xG) analizi ve eğlence amaçlı maç simülasyon platformudur</strong>. Amacımız; maçları yalnızca puan tablosu veya son 5 maç skoru gibi yüzeysel verilerle değil, takımların gerçek oyun üstünlüğü, taktik formasyonları ve olasılık matematiği üzerinden anlaşılır görsellerle incelemektir.</p>
@@ -240,7 +245,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
       <li><strong>Çift Yönlü Lig Güç Grafiği (PageRank &amp; Elo):</strong> Lig içi rakiplerin zorluk derecesi bir ağ modeliyle çözümlenir; güçlü rakiplere karşı deplasmanda alınan performanslar daha yüksek ağırlık taşır.</li>
       <li><strong>6 Fazlı Hibrit Dixon-Coles &amp; Markov Akışı:</strong> Bir maçta ilk golün ardından oyunun açılma eğilimi, kontra atak fazları ve 0-0 kilitlenme riski (Bayesian 0-0 Bağlam Ağı) gerçek maç dakika olaylarına göre kalibre edilir.</li>
       <li><strong>Kadro ve Taktik Katmanı:</strong> Açıklanan sakatlık, cezalı oyuncu, yoğun fikstür dinlenme süresi (dinlenme günü) ve kaleci kurtarış verileri her karşılaşma için modele yansıtılır.</li>
-      <li><strong>Dinamik Lig Güven Eşikleri:</strong> Her ligin kendi istatistiksel karakterine göre geriye dönük kör testlerle kalibre edilen 3 kademeli (Güvenli, Güçlü, Çok Yüksek) güven eşiği uygulanır; sürpriz olasılık kaymaları ayrıca işaretlenir.</li>
+      <li><strong>Dinamik Lig Güven Eşikleri:</strong> Her ligin kendi istatistiksel karakterine göre geriye dönük kör testlerle kalibre edilen 3 kademeli (Eşik Üstü, Güçlü Sinyal, Yüksek Olasılık) dinamik olasılık eşiği uygulanır; sürpriz olasılık kaymaları ayrıca işaretlenir.</li>
       <li><strong>2D Stadyum, Canlı Nabız &amp; Maç Lobisi:</strong> Her karşılaşmanın 5 dakikalık tahmini gol temposu, taktik dizilişi, kırmızı kart etkili canlı olasılık nabzı ve otomatik filtreli topluluk lobisi sunulur.</li>
     </ul>
   </article>
@@ -248,7 +253,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
   <article class="card">
     <h2>Kapsanan Ligler ve Şeffaflık</h2>
     <p>ICTUS Football halihazırda Avrupa ve Türkiye ekseninde 10 büyük futbol ligini düzenli olarak takip eder: <strong>Süper Lig (Türkiye)</strong>, <strong>Premier League ve Championship (İngiltere)</strong>, <strong>La Liga (İspanya)</strong>, <strong>Serie A (İtalya)</strong>, <strong>Bundesliga (Almanya)</strong>, <strong>Ligue 1 (Fransa)</strong>, <strong>Eredivisie (Hollanda)</strong>, <strong>Liga Portugal (Portekiz)</strong> ve <strong>Pro League (Belçika)</strong>.</p>
-    <p>Hiçbir lig, kulüp, federasyon veya ticari kuruluşla resmi ortaklığımız yoktur. Telifli kulüp armaları veya lig logoları yerine kendi özgün geometrik ikonlarımız kullanılır. Fikstür, skor ve maç istatistikleri kamuya açık uluslararası spor veri akışlarından derlenip ICTUS Football'un özgün U4b matematiksel modelleriyle işlenir; üçüncü taraf telifli haber, makale veya marka görselleri yeniden yayımlanmaz.</p>
+    <p>Hiçbir lig, kulüp, federasyon veya ticari kuruluşla resmi ortaklığımız yoktur. Telifli kulüp armaları veya lig logoları yerine kendi özgün geometrik ikonlarımız kullanılır. {data_src_note}xG, güç puanları ve olasılık dağılımları ICTUS Football'un kendi modeliyle hesaplanan tahminlerdir; resmi federasyon verisi değildir.</p>
   </article>
 """
         return _page_shell(

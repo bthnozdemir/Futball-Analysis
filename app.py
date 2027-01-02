@@ -34,6 +34,7 @@ from auto_update_leagues import (
     _set_sportoto_pending_if_finished,
 )
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
+import api_football_client as af_client
 from lobby_moderation import moderate_message as _mod_lobby_msg, normalize_word as _mod_norm_word, validate_username as _mod_validate_uname
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -1622,20 +1623,24 @@ class RenderApp:
             return self._live_cache_raw, self._live_cache_gz
 
     def _compute_live_cache_ttl(self, cache: dict | None, now: float, force: bool) -> float:
-        """Self-pausing live score TTL: 15s when live, sleeps until 90s before first kickoff when no live matches!"""
+        """Self-pausing live score TTL: quota-safe for API-Football Free (10m) / Pro (25s), sleeps when idle."""
+        af_on = af_client.is_configured()
+        af_free = af_on and (af_client.get_tier() == "free")
         if force:
-            return 5.0
+            return 60.0 if af_free else 5.0
         if not cache:
             return 0.0
         if int(cache.get("live_count") or 0) > 0:
-            return 8.0
+            if af_free:
+                return 600.0
+            return 25.0 if af_on else 8.0
         nxt_ts = float(cache.get("next_kickoff_ts") or 0.0)
         if nxt_ts > 0:
             secs_to_ko = nxt_ts - now
             if secs_to_ko <= 120.0:
-                return 20.0
-            return min(1800.0, max(60.0, secs_to_ko - 90.0))
-        return 1800.0  # Passive 30-min cache when zero live and zero upcoming matches today
+                return 120.0 if af_free else 20.0
+            return min(3600.0 if af_free else 1800.0, max(60.0, secs_to_ko - 90.0))
+        return 3600.0 if af_free else 1800.0  # Passive cache when zero live and zero upcoming matches today
 
     def get_live_matches(self, force: bool = False) -> dict:
         now = time.time()
@@ -1708,192 +1713,45 @@ class RenderApp:
             self._live_det_cache[key] = (now, raw, gz)
         return raw, gz
 
-    def _fetch_bbc_live(self) -> list[dict]:
-        """Ultra-fast Opta-backed BBC Sport live feed (CDN max-age=5s) covering EPL, Championship & Primeira Liga in 1 call."""
-        utc_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        url = (
-            "https://web-cdn.api.bbci.co.uk/wc-poll-data/container/sport-data-scores-fixtures"
-            f"?selectedEndDate={utc_iso}&selectedStartDate={utc_iso}&todayDate={utc_iso}"
-            "&urn=urn%3Abbc%3Asportsdata%3Afootball%3Atournament-collection%3Acollated"
-        )
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (ICTUS Analytics)",
-                "Cache-Control": "no-cache",
-                "Pragma": "no-cache",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=4) as r:
-            data = json.loads(r.read().decode("utf-8"))
-        out = []
-        for eg in data.get("eventGroups", []) or []:
-            for sg in eg.get("secondaryGroups", []) or []:
-                for ev in sg.get("events", []) or []:
-                    st_raw = str(ev.get("status", "PreEvent"))
-                    state = "in" if st_raw == "MidEvent" else ("post" if st_raw == "PostEvent" else "pre")
-                    pl_val = str((ev.get("periodLabel") or {}).get("value", "")).strip()
-                    clock = pl_val
-                    minute = 0.0
-                    period = 0
-                    if state == "post" or pl_val.upper() in ("FT", "AET", "PENS"):
-                        state = "post"
-                        clock = "MS"
-                        minute = 90.0
-                        period = 2
-                    elif state == "in":
-                        if pl_val.upper() == "HT":
-                            clock = "İY"
-                            minute = 45.0
-                            period = 1
-                        else:
-                            mm = re.search(r"(\d+)", pl_val)
-                            minute = float(int(mm.group(1))) if mm else 1.0
-                            period = 1 if minute <= 45.0 and "+" not in pl_val else (1 if pl_val.startswith("45") else 2)
-                            clock = pl_val if pl_val else f"{int(minute)}'"
-                    h_obj = ev.get("home") or {}
-                    a_obj = ev.get("away") or {}
-                    h_name = str(h_obj.get("fullName") or h_obj.get("shortName") or "")
-                    a_name = str(a_obj.get("fullName") or a_obj.get("shortName") or "")
-                    if not (h_name and a_name):
-                        continue
-                    try:
-                        sh = int(h_obj.get("score") or 0)
-                    except Exception:
-                        sh = 0
-                    try:
-                        sa = int(a_obj.get("score") or 0)
-                    except Exception:
-                        sa = 0
-                    red_h = red_a = 0
-                    bbc_evs = []
-                    for side, side_obj in (("home", h_obj), ("away", a_obj)):
-                        for act_grp in side_obj.get("actions", []) or []:
-                            pname = str(act_grp.get("playerName") or "")
-                            atype_grp = str(act_grp.get("actionType") or "").lower()
-                            for a_item in act_grp.get("actions", []) or []:
-                                t_str = str(a_item.get("type") or "").lower()
-                                m_str = str((a_item.get("timeLabel") or {}).get("value", ""))
-                                if atype_grp == "goal" or "goal" in t_str or "penalty" in t_str:
-                                    ev_t = "pen" if "penalty" in t_str else ("og" if "own" in t_str else "goal")
-                                    bbc_evs.append({"minute": m_str, "side": side, "type": ev_t, "player": pname})
-                                elif "red" in t_str or "second yellow" in t_str:
-                                    if side == "home":
-                                        red_h += 1
-                                    else:
-                                        red_a += 1
-                                    bbc_evs.append({"minute": m_str, "side": side, "type": "red", "player": pname})
-                    out.append({
-                        "home": h_name, "away": a_name,
-                        "state": state, "clock": clock, "minute": minute, "period": period,
-                        "score_h": sh, "score_a": sa, "red_h": red_h, "red_a": red_a,
-                        "events": bbc_evs,
-                    })
-        return out
-
-    def _safe_fetch_bbc(self) -> list[dict]:
-        try:
-            return self._fetch_bbc_live()
-        except Exception:
-            return []
-
-    def _merge_fast_bbc_into_espn(self, espn_events: list[dict], bbc_events: list[dict]) -> int:
-        """Dual-source racing merge: whichever feed (BBC 5s Opta vs ESPN 10s) has fresher state/score/minute wins instantly."""
-        if not bbc_events or not espn_events:
-            return 0
-        rank = {"pre": 0, "in": 1, "post": 2}
-        boosted = 0
-        for ev in espn_events:
-            b = next(
-                (x for x in bbc_events if _team_match_score(ev["home"], x["home"]) >= 78 and _team_match_score(ev["away"], x["away"]) >= 78),
-                None,
-            )
-            if not b:
+    def _sync_event_scores(self, events: list[dict]) -> None:
+        """Ensure main center scoreboard ALWAYS reflects all goal events immediately (zero lag)."""
+        for ev in events:
+            evs = ev.get("events") or []
+            if not evs:
                 continue
-            changed = False
-            # 1) Advance state if BBC already kicked off or finished
-            if rank[b["state"]] > rank[ev["state"]]:
-                ev["state"] = b["state"]
-                ev["clock"] = b["clock"]
-                ev["minute"] = b["minute"]
-                ev["period"] = b["period"]
-                changed = True
-            # 2) Take higher score immediately when BBC reports a fresh goal first!
-            if b["score_h"] > ev["score_h"]:
-                ev["score_h"] = b["score_h"]
-                changed = True
-            if b["score_a"] > ev["score_a"]:
-                ev["score_a"] = b["score_a"]
-                changed = True
-            if b["red_h"] > ev["red_h"]:
-                ev["red_h"] = b["red_h"]
-                changed = True
-            if b["red_a"] > ev["red_a"]:
-                ev["red_a"] = b["red_a"]
-                changed = True
-            # 3) Advance live clock/minute if BBC is ahead (including HT transition)
-            if ev["state"] == "in" and b["state"] == "in":
-                if (b["clock"] == "İY" and ev["clock"] != "İY" and ev["minute"] <= 46.0) or (b["minute"] > ev["minute"]):
-                    ev["minute"] = b["minute"]
-                    ev["clock"] = b["clock"]
-                    ev["period"] = max(ev["period"], b["period"])
-                    changed = True
-            # 4) Backfill any brand-new BBC goal/red card not yet present in ESPN's event timeline
-            if b["events"]:
-                espn_g_cnt = sum(1 for e in ev["events"] if e.get("type") in ("goal", "pen", "og"))
-                bbc_g_evs = [e for e in b["events"] if e.get("type") in ("goal", "pen", "og")]
-                if len(bbc_g_evs) > espn_g_cnt:
-                    existing_sigs = {(e.get("side"), re.sub(r"\D+", "", str(e.get("minute", "")))) for e in ev["events"] if e.get("type") in ("goal", "pen", "og")}
-                    for ge in bbc_g_evs:
-                        sig = (ge.get("side"), re.sub(r"\D+", "", str(ge.get("minute", ""))))
-                        if sig not in existing_sigs:
-                            ev["events"].append(ge)
-                            existing_sigs.add(sig)
-                            changed = True
-                espn_r_cnt = sum(1 for e in ev["events"] if e.get("type") == "red")
-                bbc_r_evs = [e for e in b["events"] if e.get("type") == "red"]
-                if len(bbc_r_evs) > espn_r_cnt:
-                    existing_rs = {(e.get("side"), re.sub(r"\D+", "", str(e.get("minute", "")))) for e in ev["events"] if e.get("type") == "red"}
-                    for re_ev in bbc_r_evs:
-                        sig = (re_ev.get("side"), re.sub(r"\D+", "", str(re_ev.get("minute", ""))))
-                        if sig not in existing_rs:
-                            ev["events"].append(re_ev)
-                            existing_rs.add(sig)
-                            changed = True
-            # 5) Final safety sync: main center scoreboard ALWAYS reflects all goal events immediately (zero 3-4 min lag!)
-            ev_gh = sum(1 for e in ev["events"] if e.get("type") in ("goal", "pen", "og") and e.get("side") == "home")
-            ev_ga = sum(1 for e in ev["events"] if e.get("type") in ("goal", "pen", "og") and e.get("side") == "away")
-            if ev_gh > ev["score_h"]:
+            ev_gh = sum(1 for e in evs if e.get("type") in ("goal", "pen", "og") and e.get("side") == "home")
+            ev_ga = sum(1 for e in evs if e.get("type") in ("goal", "pen", "og") and e.get("side") == "away")
+            if ev_gh > int(ev.get("score_h") or 0):
                 ev["score_h"] = ev_gh
-                changed = True
-            if ev_ga > ev["score_a"]:
+            if ev_ga > int(ev.get("score_a") or 0):
                 ev["score_a"] = ev_ga
-                changed = True
-            if changed:
-                boosted += 1
-        return boosted
 
     def _fetch_and_cache_live_matches(self) -> dict:
         now = time.time()
         espn_events: list[dict] = []
-        bbc_events: list[dict] = []
         fetch_ok = False
-        try:
-            with ThreadPoolExecutor(max_workers=5) as ex:
-                fut_bbc = ex.submit(self._safe_fetch_bbc)
-                fut_espn = [ex.submit(self._safe_fetch_espn, lg) for lg in LIVE_LEAGUES]
-                for f in fut_espn:
-                    res = f.result()
-                    if res:
-                        fetch_ok = True
-                        espn_events.extend(res)
-                bbc_events = fut_bbc.result()
-                if bbc_events:
+        # Official licensed path: when APIFOOTBALL_KEY is set on Render, use API-Football v3 exclusively!
+        if af_client.is_configured():
+            try:
+                af_evs = af_client.fetch_today_window_events()
+                if af_evs:
+                    espn_events = af_evs
                     fetch_ok = True
-        except Exception:
-            pass
+            except Exception:
+                pass
+        if not fetch_ok:
+            try:
+                with ThreadPoolExecutor(max_workers=5) as ex:
+                    fut_espn = [ex.submit(self._safe_fetch_espn, lg) for lg in LIVE_LEAGUES]
+                    for f in fut_espn:
+                        res = f.result()
+                        if res:
+                            fetch_ok = True
+                            espn_events.extend(res)
+            except Exception:
+                pass
 
-        self._merge_fast_bbc_into_espn(espn_events, bbc_events)
+        self._sync_event_scores(espn_events)
 
         now_trt = datetime.now(TRT_TZ)
         today_trt = now_trt.date()
