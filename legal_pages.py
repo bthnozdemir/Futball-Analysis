@@ -231,7 +231,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
     </div>
     <div class="kpi-grid">
       <div class="kpi"><b>10 Lig</b><span>Türkiye, İngiltere, İspanya, İtalya, Almanya, Fransa, Hollanda, Portekiz, Belçika</span></div>
-      <div class="kpi"><b>5.600+ Maç</b><span>Sıfır veri sızıntılı geriye dönük kör doğrulama (backtest)</span></div>
+      <div class="kpi"><b>6.300+ Maç</b><span>Sıfır veri sızıntılı geriye dönük kör doğrulama (backtest)</span></div>
       <div class="kpi"><b>2D Stadyum</b><span>5 dakikalık maç akışı ve kademe görselleştirmesi</span></div>
       <div class="kpi"><b>%100 Bağımsız</b><span>Bahis bağlantısı yok, sponsorlu yönlendirme yok</span></div>
     </div>
@@ -245,7 +245,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
       <li><strong>Rakip Ağırlıklı Ridge Lig Güç Grafiği &amp; Elo:</strong> Lig içi tüm karşılaşmalar üstel zaman ağırlıklı bir ağ grafiği (Ridge Match-Graph) ile eşzamanlı çözümlenir; güçlü rakiplere karşı alınan performanslar yüksek ağırlık taşır, aşırı deplasman sapmaları kapanış dengesiyle frenlenir.</li>
       <li><strong>6 Fazlı Markov Akışı &amp; 6x6 Evrensel Skor Kalibrasyonu:</strong> Maç içi gol akışı 6 fazlı Dixon-Coles &amp; Markov matrisiyle modellenir; 6.300+ maçlık kör testten türetilen 6x6 artık kalibrasyonu, Taraf+Tempo uyumlu Saf MAP seçici ve 0-0 Bağlam Ağı ile kalibre edilir.</li>
       <li><strong>Kadro, Dinlenme Günü ve T-2 dk Kilidi:</strong> Resmi ilk 11 doğrulandığında model otomatik güncellenir; dinlenme günü farkı ve kaleci verileri hesaba katılır; başlama saatine 2 dakika kala maç öncesi tahminler kalıcı olarak mühürlenir.</li>
-      <li><strong>U4b-Shield v2 Çok Faktörlü Güven Filtresi:</strong> Yalnızca ham olasılığa değil; rakip ağırlıklı Ridge savunma tabanına, 2+ gol yeme kırılganlığına, çift ufuklu (40g/160g) lig ağı dengesine, skor oynaklığına, xG-gol bitiricilik sapmasına ve alt sıra ev sahibi direncine birlikte bakılarak 3 kademeli (Eşik Üstü · Güçlü Sinyal · Yüksek Olasılık) güven seviyesi belirlenir.</li>
+      <li><strong>U4b-Shield Çok Faktörlü Güven Filtresi:</strong> Yalnızca ham olasılığa değil; rakip ağırlıklı Ridge savunma tabanına, 2+ gol yeme kırılganlığına, çift ufuklu (40g/160g) lig ağı dengesine, skor oynaklığına, xG-gol bitiricilik sapmasına ve alt sıra ev sahibi direncine birlikte bakılarak 3 kademeli (Eşik Üstü · Güçlü Sinyal · Yüksek Olasılık) güven seviyesi belirlenir.</li>
       <li><strong>2D Stadyum, Canlı Nabız &amp; Maç Lobisi:</strong> Her karşılaşmanın 5 dakikalık tahmini gol temposu, taktik dizilişi, kırmızı kart etkili canlı olasılık nabzı ve otomatik filtreli topluluk lobisi sunulur.</li>
     </ul>
   </article>
