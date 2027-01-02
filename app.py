@@ -2840,8 +2840,18 @@ class RenderApp:
                 "code": "lobby_closed",
             }, 403
 
-        # Resolve username (prefer verified metadata -> request fallback validated cleanly)
-        req_uname = str(body.get("username") or u.get("username") or "").strip().lower()
+        # Resolve username (prefer verified metadata -> user_profiles DB lookup -> validated request)
+        req_uname = str(u.get("username") or "").strip().lower()
+        if not req_uname:
+            p_code, p_rows = self._sb_rest_request(
+                "GET",
+                f"user_profiles?select=username&user_id=eq.{quote(u['id'], safe='')}&limit=1",
+                u["token"],
+            )
+            if p_code == 200 and isinstance(p_rows, list) and p_rows:
+                req_uname = str(p_rows[0].get("username") or "").strip().lower()
+        if not req_uname:
+            req_uname = str(body.get("username") or "").strip().lower()
         uname, u_err = self._validate_lobby_username(req_uname)
         if not uname:
             return {"ok": False, "error": u_err or "Yorum yazmak için geçerli bir kullanıcı adı belirlemelisiniz.", "code": "username_required"}, 400

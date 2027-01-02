@@ -284,7 +284,8 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
     <h2>3. Toplanan Kişisel Veriler, İsteğe Bağlı Üyelik ve İşleme Amaçları (KVKK Aydınlatma Metni)</h2>
     <p>Sitemizdeki tüm genel maç analizlerini, haftalık 10 lig fikstürünü, 2D stadyum görsellerini ve canlı maç nabzını <strong>üye olmadan, hiçbir kişisel veri paylaşmadan tamamen anonim biçimde</strong> inceleyebilirsiniz. Yalnızca kendi isteğinizle <strong>Google (Gmail) ile giriş yapıp</strong> profil oluşturduğunuzda aşağıdaki sınırlı veriler işlenir:</p>
     <ul>
-      <li><strong>Kimlik ve İletişim Bilgisi:</strong> Google hesabınızdan aktarılan ad-soyad, e-posta adresi ve profil fotoğrafı URL'si (yalnızca oturum açma ve kullanıcı profili için).</li>
+      <li><strong>Kimlik ve İletişim Bilgisi:</strong> Google hesabınızdan aktarılan ad-soyad, e-posta adresi ve profil fotoğrafı URL'si (yalnızca oturum açma ve kullanıcı profili için; diğer ziyaretçilerle kesinlikle paylaşılmaz).</li>
+      <li><strong>Kullanıcı Adı ve Maç Lobisi Yorumları:</strong> Üyelik sırasında belirlediğiniz takma ad (<code>@kullanici_adi</code>) ve maç lobilerine yazdığınız yorumlar yalnızca seçtiğiniz kullanıcı adıyla diğer ziyaretçilere görünür; otomatik filtreden geçer ve ilgili maçın lobisi kapandıktan 48 saat sonra veritabanından otomatik silinir.</li>
       <li><strong>Bölgesel Bilgi (Tamamen İsteğe Bağlı):</strong> Üyelik formunda kendi tercihinizle doldurabileceğiniz şehir ve ilçe bilgisi (boş bırakılabilir; girilirse yalnızca anonim bölgesel kullanım istatistikleri için işlenir).</li>
       <li><strong>Kullanıcı Plan Verisi:</strong> Yetkili üyelerce kendi isteğiyle kaydedilen kişisel istatistik planları ve sözleşme onay zaman damgası.</li>
     </ul>

@@ -573,14 +573,20 @@
 
   /* ===== PER-MATCH LIVE FORUM / LOBBY DRAWER ===== */
   .btn-lobby {
-    border-color: rgba(29, 78, 216, 0.34); color: var(--home);
-    background: rgba(29, 78, 216, 0.06); font-weight: 700;
+    border-color: var(--home); color: #FFFFFF;
+    background: var(--home); font-weight: 700;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.24);
   }
-  .btn-lobby:hover { background: rgba(29, 78, 216, 0.12); border-color: var(--home); }
+  .btn-lobby:hover { background: #1E40AF; border-color: #1E40AF; color: #FFFFFF; }
+  .lobby-live-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    background: #4ADE80; box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
+    display: inline-block;
+  }
   .lobby-cnt-pill {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-    background: var(--home); color: #FFFFFF; font-size: 10.5px; font-weight: 800;
+    background: rgba(255, 255, 255, 0.22); color: #FFFFFF; font-size: 10.5px; font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
   .lobby-mask {
@@ -1392,13 +1398,14 @@
     }
     .hl-left { min-width: 0; }
     .hero-top { gap: 6px; }
-    .hero-center { padding: 0 2px; max-width: 126px; }
-    .hero-tname { font-size: 14px; }
+    .hero-center { padding: 0 2px; max-width: none; }
+    .hero-tname { font-size: 13.5px; }
     .hero-score { font-size: 22px; }
-    .hero-picks-inline { flex-direction: column; gap: 3px; }
-    .hero-picks-inline .hpi-tag { font-size: 10px; padding: 2px 6px; }
-    .hero-foot { flex-direction: column; align-items: stretch; }
+    .hero-picks-inline { flex-direction: row; flex-wrap: nowrap; justify-content: center; gap: 4px; margin-top: 3px; }
+    .hero-picks-inline .hpi-tag { font-size: 10.5px; padding: 2px 6px; }
+    .hero-foot { flex-direction: column; align-items: stretch; gap: 8px; }
     .hero-btns { width: 100%; }
+    .mob-hide-lbl { display: none; }
   }
   @media (max-width: 420px) {
     header { padding: 0 8px; gap: 6px; }
@@ -3107,38 +3114,40 @@
     }
     .mmp-btn.active { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
 
-    .match-hero { padding: var(--s3); gap: var(--s2); }
-    .hero-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: start; }
+    .match-hero { padding: 11px 12px; gap: 8px; }
+    .hero-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: start; }
     .hero-center { min-width: 0; max-width: none; }
     .hero-tname {
       font-size: 13.5px; line-height: 1.24; white-space: normal;
       word-break: normal; overflow-wrap: break-word; hyphens: none;
     }
-    .hero-score { font-size: 22px; }
+    .hero-score { font-size: 22px; line-height: 1.1; }
     .hero-unlock-btn {
       white-space: normal; height: auto; min-height: 30px; padding: 5px 10px;
       line-height: 1.25; font-size: 11px; text-align: center; max-width: 100%;
     }
-    .hero-picks-inline { flex-wrap: wrap; justify-content: center; max-width: 100%; }
-    .hero-xg { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
-    .hero-meta-row { flex-direction: column; align-items: flex-start; gap: var(--s1); }
+    .hero-picks-inline { flex-direction: row; flex-wrap: nowrap; justify-content: center; gap: 4px; max-width: 100%; margin-top: 3px; }
+    .hero-xg { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; line-height: 1.2; font-size: 11px; white-space: nowrap; }
+    .hero-meta-row { flex-direction: column; align-items: flex-start; gap: 3px; }
     .hero-team.away .hero-meta-row { align-items: flex-end; }
-    .hero-btns { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--s2); }
-    .hero-act-btn { height: 40px; width: 100%; padding: 0 10px; font-size: 13px; }
-    .prob-top-row { flex-direction: column; align-items: stretch; gap: var(--s2); }
+    .hero-verdict { gap: 4px; font-size: 11.5px; line-height: 1.3; }
+    .hero-btns { width: 100%; display: flex; flex-wrap: nowrap; gap: 6px; }
+    .hero-act-btn { flex: 1 1 0; min-width: 0; height: 38px; width: auto; padding: 0 7px; font-size: 12px; gap: 4px; white-space: nowrap; }
+    .hero-btns .btn-lobby { flex: 1.35 1 0; }
+    .prob-top-row { flex-direction: column; align-items: stretch; gap: 6px; }
     .prob-labels {
-      width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+      width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
     }
     .prob-labels .plbl {
-      flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      padding: 6px 4px; border-radius: var(--r-cell);
+      flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      padding: 4px 4px; border-radius: var(--r-cell);
       background: var(--surface-subtle); border: 1px solid var(--line);
       min-width: 0; overflow: hidden; text-align: center;
     }
-    .prob-labels .plbl b { font-size: 14px; }
-    .prob-labels .plbl span { font-size: 11px; }
+    .prob-labels .plbl b { font-size: 13px; }
+    .prob-labels .plbl span { font-size: 10.5px; }
     .prob-top-row .seg { width: 100%; display: flex; }
-    .prob-top-row .seg .seg-btn { flex: 1; }
+    .prob-top-row .seg .seg-btn { flex: 1; height: 29px; font-size: 11.5px; }
     .msum-kpis { grid-template-columns: repeat(2, 1fr); }
     .msum-teams { grid-template-columns: 1fr; }
 
@@ -3817,9 +3826,9 @@
           <div class="hero-foot">
             <div id="hero-short-verdict" class="hero-verdict">Maç özeti yükleniyor</div>
             <div class="hero-btns">
-              <button id="btn-open-lobby" class="btn btn-secondary hero-act-btn btn-lobby" onclick="openMatchLobby('detail')"><span class="ms">forum</span> <span id="btn-lobby-lbl">Maç Lobisi</span> <span id="btn-lobby-cnt" class="lobby-cnt-pill" style="display:none">0</span></button>
-              <button class="btn btn-secondary hero-act-btn" onclick="openInfoModal('analysis')"><span class="ms">bar_chart</span> Maç Özeti</button>
-              <button id="btn-open-injury" class="btn btn-secondary hero-act-btn" onclick="openInfoModal('injury')" style="display:none"><span class="ms">medical_information</span> Kadro ve Eksikler</button>
+              <button id="btn-open-lobby" class="btn hero-act-btn btn-lobby" onclick="openMatchLobby('detail')"><span class="lobby-live-dot" aria-hidden="true"></span><span class="ms" style="font-size:16px">forum</span> <span id="btn-lobby-lbl">Maç Lobisi</span> <span id="btn-lobby-cnt" class="lobby-cnt-pill" style="display:none">0</span></button>
+              <button class="btn btn-secondary hero-act-btn" onclick="openInfoModal('analysis')"><span class="ms" style="font-size:16px">bar_chart</span> <span><span class="mob-hide-lbl">Maç </span>Özeti</span></button>
+              <button id="btn-open-injury" class="btn btn-secondary hero-act-btn" onclick="openInfoModal('injury')" style="display:none"><span class="ms" style="font-size:16px">medical_information</span> <span>Kadro<span class="mob-hide-lbl"> ve Eksikler</span></span></button>
             </div>
           </div>
         </div>
@@ -4137,7 +4146,7 @@
             </div>
             <div class="pitch-ctrls">
               <span id="live-pulse-state" class="pitch-status">Maçın Nabzı</span>
-              <button id="btn-live-lobby" class="btn btn-secondary btn-sm btn-lobby" onclick="openMatchLobby('live')"><span class="ms" style="font-size:15px">forum</span> <span id="btn-live-lobby-lbl">Maç Lobisi</span> <span id="btn-live-lobby-cnt" class="lobby-cnt-pill" style="display:none">0</span></button>
+              <button id="btn-live-lobby" class="btn btn-sm btn-lobby" onclick="openMatchLobby('live')"><span class="lobby-live-dot" aria-hidden="true"></span><span class="ms" style="font-size:15px">forum</span> <span id="btn-live-lobby-lbl">Maç Lobisi</span> <span id="btn-live-lobby-cnt" class="lobby-cnt-pill" style="display:none">0</span></button>
             </div>
           </div>
 
@@ -4548,11 +4557,11 @@ function applyStaticI18n() {
     pBtns[2].textContent = L('Piyasa', 'Market');
   }
   const sumBtn = document.querySelector('.hero-btns button[onclick*="analysis"]');
-  if (sumBtn) sumBtn.innerHTML = `<span class="ms">bar_chart</span> ${L('Maç Özeti', 'Match Summary')}`;
+  if (sumBtn) sumBtn.innerHTML = `<span class="ms" style="font-size:16px">bar_chart</span> <span>${L('<span class="mob-hide-lbl">Maç </span>Özeti', '<span class="mob-hide-lbl">Match </span>Summary')}</span>`;
   setTxt('#btn-lobby-lbl', L('Maç Lobisi', 'Match Lobby'));
   setTxt('#btn-live-lobby-lbl', L('Maç Lobisi', 'Match Lobby'));
   const injBtn = document.getElementById('btn-open-injury');
-  if (injBtn) injBtn.innerHTML = `<span class="ms">medical_information</span> ${L('Kadro ve Eksikler', 'Squad & Absences')}`;
+  if (injBtn) injBtn.innerHTML = `<span class="ms" style="font-size:16px">medical_information</span> <span>${L('Kadro<span class="mob-hide-lbl"> ve Eksikler</span>', 'Squad<span class="mob-hide-lbl"> &amp; News</span>')}</span>`;
 
   const flowBtn = document.getElementById('flow-btn');
   if (flowBtn && !FLOW_TIMER) flowBtn.innerHTML = `<span class="ms">play_arrow</span> ${L('Oynat', 'Play')}`;
@@ -4898,9 +4907,9 @@ function renderHomePage() {
       desc: L('Sıfır veri sızıntısıyla (kronolojik olarak ayrılmış) geçmiş sezon verileri üzerinde test edildi.', 'Verified chronologically with zero data leakage on completed historical seasons.')
     },
     {
-      ico: 'bolt', cls: '', val: L('2D Canlı', '2D Live'),
-      lbl: L('5 Dakikalık Akış & Maç Nabzı', '5-Min Flow & Live Pulse'),
-      desc: L('Kadro eksikleri, taktik dizilişler, kırmızı kart etkisi ve maç anında güncellenen olasılık simülasyonu.', 'Squad absences, formations, red-card impact and real-time probability updates during matches.')
+      ico: 'forum', cls: 'home', val: L('2D + Lobi', '2D + Lobby'),
+      lbl: L('Canlı Nabız & Maç Lobisi', 'Live Pulse & Match Lobby'),
+      desc: L('5 dakikalık tahmini gol temposu, kadro eksikleri, kırmızı kart simülasyonu ve her maça özel otomatik moderasyonlu sohbet lobisi.', '5-min projected goal tempo, squad news, red-card impact and an auto-moderated community lobby for every fixture.')
     }
   ];
 
@@ -4937,6 +4946,11 @@ function renderHomePage() {
       L('Skor Modellemesi', 'Scoreline Model'),
       L('Tek tip medyan skor eğilimi (1-1 / 1-0)', 'Uniform median scoreline bias (1-1 / 1-0)'),
       L('2+ fark açılma olasılığını ve 0-0 kilit riskini her maç için ayrı hesaplar', 'Separately models 2+ margin blowouts and 0-0 deadlock risk per fixture')
+    ],
+    [
+      L('Maç Lobisi & Topluluk', 'Match Lobby & Community'),
+      L('Statik skor ekranları veya denetimsiz yorum akışı', 'Static score screens or unmoderated comment feeds'),
+      L('Her maça özel sohbet lobisi: sadece @kullanici_adi görünür, otomatik filtreli, maç bitiminden 30 dk sonra kapanır', 'Dedicated lobby per match: @username only, auto-moderated, closes cleanly 30 min after full time')
     ]
   ];
 
@@ -4945,7 +4959,7 @@ function renderHomePage() {
       <div class="home-hero-copy">
         <span class="home-eyebrow"><span class="ms" style="font-size:15px">verified</span>${L('10 Lig · 5.600+ Maçlık Kör Test · ICTUS U4b', '10 Leagues · 5,600+ Match Blind Test · ICTUS U4b')}</span>
         <h1 class="home-h1">${L('Futbolu skor tabelasıyla değil, gerçek oyun gücüyle oku.', 'Read football by true match power, not just the scoreboard.')}</h1>
-        <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve dinamik olasılık hareketlerini istatistiksel modelle birleştirir, 2D stadyumda 5 dakikalık maç akışını simüle eder.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and dynamic probability shifts in a statistical engine and simulates 5-minute match tempo on a 2D pitch.')}</p>
+        <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve dinamik olasılık hareketlerini istatistiksel modelle birleştirir, 2D stadyumda 5 dakikalık tahmini maç akışını simüle eder ve her maç için canlı sohbet lobisi sunar.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and dynamic probability shifts in a statistical engine, simulates 5-minute match tempo on a 2D pitch and hosts a live lobby for every match.')}</p>
         <div class="home-cta-row">
           <button class="home-cta-btn" onclick="openWeeklyMatches()">
             <span>${L('Haftanın Maçları', 'Weekly Matches')}</span>
@@ -5104,7 +5118,7 @@ function getLegalSections() {
     ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
     ['6. General Audience & Optional Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail profile is subject to standard Google account terms and acceptance of our Privacy Policy.'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
-    ['8. Privacy, Cross-Border Cloud Infrastructure, Cookies & KVKK / GDPR', 'Public analytics require zero account and zero personal data. If you voluntarily sign in with Google (Gmail), authentication and storage use cloud providers located abroad: Supabase Inc. (AWS), Google LLC (OAuth) and Render Services Inc., protected by HTTPS/TLS and Row Level Security. City/district is completely optional. Administrators may view account records strictly for support, security and optional mode permissions. Google AdSense cookies may be opted out at myadcenter.google.com or aboutads.info. Full policy: /gizlilik-politikasi.']
+    ['8. Privacy, Cross-Border Cloud Infrastructure, Cookies & KVKK / GDPR', 'Public analytics require zero account and zero personal data. If you voluntarily sign in with Google (Gmail), authentication and storage use cloud providers located abroad: Supabase Inc. (AWS), Google LLC (OAuth) and Render Services Inc., protected by HTTPS/TLS and Row Level Security. Real name and email are never shared with other visitors. Match Lobby comments are displayed strictly under your chosen @username, pass automated moderation and are auto-deleted after 48 hours. City/district is completely optional. Full policy: /gizlilik-politikasi.']
   ] : [
     ['1. Hizmetin Niteliği (Yalnızca Eğlence ve Spor Veri Analizi)', 'ICTUS Football; yalnızca eğlence, bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir futbol veri bilimi platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
     ['2. Yapay Zeka Skor Simülasyonu ve Olasılık Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), yapay zeka skor simülasyonları, 5 dakikalık maç akışları ve 2D taktik saha simülasyonları geçmiş verilere dayalı istatistiksel modeller (Elo, PageRank, Markov akışı, Bayesian 0-0 ağı) tarafından yalnızca eğlence ve istatistiksel analiz amacıyla otomatik üretilir. Bahis veya finansal tavsiye değildir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
@@ -5113,7 +5127,7 @@ function getLegalSections() {
     ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
     ['6. Genel İzleyici Kapsamı ve Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve kişisel profil oluşturmak için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları\'nın onaylanması yeterlidir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
-    ['8. Gizlilik, Yurt Dışı Aktarım (KVKK m. 9), Çerezler ve AdSense', 'Genel maç analizleri üye olmadan tamamen anonim incelenebilir. İsteğe bağlı Google (Gmail) üyeliğinde ad soyad, e-posta ve profil fotoğrafınız yurt dışında yerleşik bulut sağlayıcılar (Supabase Inc., Google LLC, Render Services Inc.) üzerinde HTTPS/TLS ve RLS korumasıyla işlenir; şehir/ilçe alanı tamamen isteğe bağlıdır. Yönetici yalnızca teknik destek, güvenlik ve özel mod yetkilendirmesi için kayıtları görebilir. Google reklam çerezleri myadcenter.google.com veya aboutads.info üzerinden kapatılabilir. Tam metin: /gizlilik-politikasi.']
+    ['8. Gizlilik, Yurt Dışı Aktarım (KVKK m. 9), Çerezler ve AdSense', 'Genel maç analizleri üye olmadan tamamen anonim incelenebilir. İsteğe bağlı Google (Gmail) üyeliğinde ad soyad, e-posta ve profil fotoğrafınız yurt dışında yerleşik bulut sağlayıcılar (Supabase Inc., Google LLC, Render Services Inc.) üzerinde HTTPS/TLS ve RLS korumasıyla işlenir; gerçek adınız ve e-postanız diğer ziyaretçilerle kesinlikle paylaşılmaz. Maç lobilerine yazdığınız yorumlar yalnızca seçtiğiniz @kullanici_adi ile görünür, otomatik filtreden geçer ve 48 saat içinde otomatik silinir. Şehir/ilçe alanı tamamen isteğe bağlıdır. Tam metin: /gizlilik-politikasi.']
   ];
 }
 
@@ -6100,7 +6114,7 @@ function renderLegalGate(declined = false) {
       </label>
       <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
         <input id="gate-inp-age" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
-        <span>${L('KVKK Aydınlatma Metni\'ni okudum; isteğe bağlı Gmail üyeliğimde verilerimin yurt dışı bulut altyapısında (Supabase, Google, Render) güvenli biçimde işlenmesi hakkında bilgilendirildim.', 'I have read the Privacy Notice and acknowledge my optional Gmail account data is processed securely via Supabase, Google and Render cloud infrastructure.')}</span>
+        <span>${L('KVKK Aydınlatma Metni\'ni okudum; isteğe bağlı Gmail üyeliğimde verilerimin güvenli bulut altyapısında (Supabase, Google, Render) işlenmesini ve maç lobisinde yalnızca seçtiğim @kullanici_adi ile (48 saat sonra otomatik silinecek şekilde) yorum paylaşabileceğimi onaylıyorum.', 'I have read the Privacy Notice and accept that my optional Gmail account is processed securely via Supabase, Google and Render, and my Match Lobby posts appear strictly under my @username (auto-deleted after 48h).')}</span>
       </label>
     </div>
     ${errBox}
