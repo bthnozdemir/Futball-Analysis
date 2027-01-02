@@ -242,10 +242,10 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
     <p>Platformdaki analizler, akademik spor analitiği literatüründe yaygın olarak kullanılan istatistiksel bileşenlerin bir araya getirilmesiyle oluşturulan açık ve ölçülebilir bir simülasyon hattıyla hesaplanır:</p>
     <ul>
       <li><strong>Beklenen Gol (xG) ve Hücum/Savunma Gücü:</strong> Takımların yalnızca attığı/yediği goller değil; şut kalitesi, isabetli şut yoğunluğu, korner baskısı ve topla oynama verileri zamana göre ağırlıklandırılarak gerçek hücum ve savunma gücü ölçülür.</li>
-      <li><strong>Çift Yönlü Lig Güç Grafiği (PageRank &amp; Elo):</strong> Lig içi rakiplerin zorluk derecesi bir ağ modeliyle çözümlenir; güçlü rakiplere karşı deplasmanda alınan performanslar daha yüksek ağırlık taşır.</li>
-      <li><strong>6 Fazlı Hibrit Dixon-Coles &amp; Markov Akışı:</strong> Bir maçta ilk golün ardından oyunun açılma eğilimi, kontra atak fazları ve 0-0 kilitlenme riski (Bayesian 0-0 Bağlam Ağı) gerçek maç dakika olaylarına göre kalibre edilir.</li>
-      <li><strong>Kadro ve Taktik Katmanı:</strong> Açıklanan sakatlık, cezalı oyuncu, yoğun fikstür dinlenme süresi (dinlenme günü) ve kaleci kurtarış verileri her karşılaşma için modele yansıtılır.</li>
-      <li><strong>Dinamik Lig Güven Eşikleri:</strong> Her ligin kendi istatistiksel karakterine göre geriye dönük kör testlerle kalibre edilen 3 kademeli (Eşik Üstü, Güçlü Sinyal, Yüksek Olasılık) dinamik olasılık eşiği uygulanır; sürpriz olasılık kaymaları ayrıca işaretlenir.</li>
+      <li><strong>Rakip Ağırlıklı Ridge Lig Güç Grafiği &amp; Elo:</strong> Lig içi tüm karşılaşmalar üstel zaman ağırlıklı bir ağ grafiği (Ridge Match-Graph) ile eşzamanlı çözümlenir; güçlü rakiplere karşı alınan performanslar yüksek ağırlık taşır, aşırı deplasman sapmaları kapanış dengesiyle frenlenir.</li>
+      <li><strong>6 Fazlı Hibrit Dixon-Coles &amp; Markov Akışı:</strong> Bir maçta ilk golün ardından oyunun açılma eğilimi, kontra atak fazları ve 0-0 kilitlenme olasılığı (Bayesian 0-0 Bağlam Ağı) gerçek maç dakika olaylarına göre kalibre edilir.</li>
+      <li><strong>Kadro, Dinlenme Günü ve T-2 dk Kilidi:</strong> Resmi ilk 11 doğrulandığında model otomatik güncellenir; dinlenme günü farkı ve kaleci verileri hesaba katılır; başlama saatine 2 dakika kala maç öncesi tahminler kalıcı olarak mühürlenir.</li>
+      <li><strong>U4b-Shield Çok Faktörlü Güven Filtresi:</strong> Yalnızca ham olasılığa değil; Ridge Lig Ağı onayına, takımların skor oynaklığına (varyans/kaos endeksi), xG-gol bitiricilik sapmasına ve alt sıra ev sahibi direncine birlikte bakılarak 3 kademeli (Eşik Üstü · Güçlü Sinyal · Yüksek Olasılık) güven seviyesi belirlenir.</li>
       <li><strong>2D Stadyum, Canlı Nabız &amp; Maç Lobisi:</strong> Her karşılaşmanın 5 dakikalık tahmini gol temposu, taktik dizilişi, kırmızı kart etkili canlı olasılık nabzı ve otomatik filtreli topluluk lobisi sunulur.</li>
     </ul>
   </article>

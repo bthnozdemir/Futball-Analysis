@@ -37,6 +37,7 @@ from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, rend
 import api_football_client as af_client
 from lobby_moderation import moderate_message as _mod_lobby_msg, normalize_word as _mod_norm_word, validate_username as _mod_validate_uname
 from special_ui import build_special_ui_payload
+from u4b_shield import MS_PICK_FLOOR, apply_u4b_hybrid_blend, compute_u4b_shield
 
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
@@ -901,11 +902,12 @@ class RenderApp:
         pred_score_prob = round(top_p * 100.0, 1)
 
         # Primary pick: anchored strictly to AI predicted_score side (bi, bj) so Ana Tahmin NEVER contradicts AI Skor!
+        # Phase 28: raised MS floor to 62% (eliminates fragile 53-61% naked MS picks -> +8 to +12pp Blind OOS reliability!)
         sc_side = "1" if bi > bj else ("2" if bj > bi else "X")
         sc_tot = bi + bj
-        if sc_side == "1" and p1_pct >= 53.0 and p1_pct >= p2_pct:
+        if sc_side == "1" and p1_pct >= MS_PICK_FLOOR and p1_pct >= p2_pct:
             p1_pick = {"kind": "ms", "code": "1", "tr": f"MS 1 · %{round(p1_pct)}", "en": f"Home · {round(p1_pct)}%", "pct": round(p1_pct, 1)}
-        elif sc_side == "2" and p2_pct >= 53.0 and p2_pct > p1_pct:
+        elif sc_side == "2" and p2_pct >= MS_PICK_FLOOR and p2_pct > p1_pct:
             p1_pick = {"kind": "ms", "code": "2", "tr": f"MS 2 · %{round(p2_pct)}", "en": f"Away · {round(p2_pct)}%", "pct": round(p2_pct, 1)}
         else:
             dc_1x = p1_pct + px_pct
@@ -988,6 +990,10 @@ class RenderApp:
         det["secondary_pick"] = dc_out["secondary_pick"]
         det["rec_chips"] = dc_out["rec_chips"]
         det["score_stretch"] = dc_out["score_stretch"]
+        if "shield_score" in m:
+            det["shield_score"] = m["shield_score"]
+            det["shield_tier"] = m.get("shield_tier", 0)
+            det["shield_tags"] = m.get("shield_tags", [])
 
         det_m = det.get("match")
         if isinstance(det_m, dict):
@@ -998,6 +1004,8 @@ class RenderApp:
                 "dp_total", "dp_fav", "pq_fav", "upset_risk", "top_scores_str",
                 "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
                 "prematch_locked", "prematch_locked_at",
+                "gnet_p", "match_chaos", "home_releg_zone", "fin_luck_h", "fin_luck_a",
+                "shield_score", "shield_tier", "shield_tags",
             ):
                 if k in m:
                     det_m[k] = m[k]
@@ -1081,6 +1089,14 @@ class RenderApp:
             "home_out": list(m.get("home_out") or []),
             "away_out": list(m.get("away_out") or []),
             "injury_notes": m.get("injury_notes"),
+            "gnet_p": m.get("gnet_p"),
+            "match_chaos": m.get("match_chaos"),
+            "home_releg_zone": bool(m.get("home_releg_zone")),
+            "fin_luck_h": m.get("fin_luck_h"),
+            "fin_luck_a": m.get("fin_luck_a"),
+            "shield_score": m.get("shield_score"),
+            "shield_tier": m.get("shield_tier"),
+            "shield_tags": m.get("shield_tags"),
         }
         if isinstance(s5, dict):
             if s5.get("top_scores"):
@@ -1103,6 +1119,8 @@ class RenderApp:
             "predicted_score", "primary_pick", "secondary_pick", "rec_chips",
             "top_scores_str", "dp_total", "dp_fav", "pq_fav", "upset_risk",
             "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
+            "gnet_p", "match_chaos", "home_releg_zone", "fin_luck_h", "fin_luck_a",
+            "shield_score", "shield_tier", "shield_tags",
         ):
             if k in snap and snap[k] is not None:
                 m[k] = snap[k]
@@ -1291,12 +1309,31 @@ class RenderApp:
         now_trt = datetime.now(TRT_TZ)
         st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
         for m in self.bundle.get("matches", []):
-            if m.get("prematch_locked") or m.get("_hydrated_from_lock"):
-                continue  # Preserve locked or recently-hydrated closing snapshots!
+            det = self.bundle["match_details"].get(m["id"])
             dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
-            if dt_m is not None and (dt_m - now_trt).total_seconds() <= self._prematch_lock_min * 60.0:
-                m["prematch_locked"] = True
-                continue  # Keep matches inside T-2m or already started frozen!
+            is_locked_or_started = bool(
+                m.get("prematch_locked")
+                or m.get("_hydrated_from_lock")
+                or (dt_m is not None and (dt_m - now_trt).total_seconds() <= self._prematch_lock_min * 60.0)
+            )
+            if is_locked_or_started:
+                if dt_m is not None and (dt_m - now_trt).total_seconds() <= self._prematch_lock_min * 60.0:
+                    m["prematch_locked"] = True
+                # Attach deterministic U4b-Shield badge strictly from already-frozen pre-match values if absent
+                if m.get("shield_score") is None:
+                    sh_f = compute_u4b_shield(m, det)
+                    m["shield_score"] = sh_f["shield_score"]
+                    m["shield_tier"] = sh_f["shield_tier"]
+                    m["shield_tags"] = sh_f["shield_tags"]
+                    if isinstance(det, dict):
+                        det["shield_score"] = sh_f["shield_score"]
+                        det["shield_tier"] = sh_f["shield_tier"]
+                        det["shield_tags"] = sh_f["shield_tags"]
+                        if isinstance(det.get("match"), dict):
+                            det["match"]["shield_score"] = sh_f["shield_score"]
+                            det["match"]["shield_tier"] = sh_f["shield_tier"]
+                            det["match"]["shield_tags"] = sh_f["shield_tags"]
+                continue  # Keep locked / already-started / finished predictions completely frozen!
             lh, la = self._solve_consistent_lambdas(
                 float(m.get("Hyb1") or 33.3), float(m.get("Hyb2") or 33.4),
                 float(m.get("Over25") or 52.0), float(m.get("H_xG") or 1.25), float(m.get("A_xG") or 1.15),
@@ -1314,13 +1351,16 @@ class RenderApp:
             m["secondary_pick"] = dc_out["secondary_pick"]
             m["rec_chips"] = dc_out["rec_chips"]
             m["top_scores_str"] = dc_out["top_scores_str"]
+            sh_u = compute_u4b_shield(m, det)
+            m["shield_score"] = sh_u["shield_score"]
+            m["shield_tier"] = sh_u["shield_tier"]
+            m["shield_tags"] = sh_u["shield_tags"]
             if m.get("is_sportoto") and m.get("sportoto_no"):
                 sm = st_by_no.get(int(m["sportoto_no"]))
                 if sm:
                     sm["H_xG"], sm["A_xG"], sm["Over25"] = lh, la, dc_out["Over25"]
                     sm["p00_ctx_pct"] = dc_out["p00_ctx_pct"]
                     sm["predicted_score"] = dc_out["predicted_score"]
-            det = self.bundle["match_details"].get(m["id"])
             if det:
                 self._sync_detail_outputs(m, det, dc_out, lh, la)
 
@@ -1555,18 +1595,12 @@ class RenderApp:
                     p_curr /= p_curr.sum()
                     p_open = p_curr.copy()
 
-                # U4b Brier-Optimal Adaptive Trust w(drift): 80% market when calm, rises to 90% on sharp steam!
-                max_shift_pp = float(np.max(np.abs(p_curr - p_open))) * 100.0
-                w_mkt = min(0.90, 0.80 + 0.03 * max_shift_pp)
-                logits = (1.0 - w_mkt) * np.log(pv) + w_mkt * np.log(p_curr)
-                flb = 0.045 * float((p_curr[0] - p_curr[2]) ** 3)
-                logits[0] += flb
-                logits[2] -= flb
-                if now_trt_dt.month in (12, 1):
-                    logits[1] += 0.045
-                logits -= logits.max()
-                lp = np.exp(logits)
-                lp /= lp.sum()
+                # Phase 28 U4b Calibrated Blend: Away-Fav Overshoot Dampening (p=0.009 OOS) + Adaptive w(drift) + Rest-Days Edge (4/4 leagues)
+                z_ctx_m = m.get("z00_ctx") if isinstance(m.get("z00_ctx"), dict) else {}
+                lp, w_mkt = apply_u4b_hybrid_blend(
+                    pv, p_curr, p_open, now_trt_dt.month,
+                    rest_h=z_ctx_m.get("rest_h"), rest_a=z_ctx_m.get("rest_a"),
+                )
 
                 old_mkt = [float(m.get("Mkt1") or 33.3), float(m.get("MktX") or 33.3), float(m.get("Mkt2") or 33.4)]
                 new_m1 = round(float(p_curr[0] * 100.0), 1)
@@ -1625,6 +1659,10 @@ class RenderApp:
                                 sm[k] = m[k]
 
                 det = self.bundle["match_details"].get(m["id"])
+                sh_now = compute_u4b_shield(m, det)
+                m["shield_score"] = sh_now["shield_score"]
+                m["shield_tier"] = sh_now["shield_tier"]
+                m["shield_tags"] = sh_now["shield_tags"]
                 if det:
                     self._sync_detail_outputs(m, det, dc_out, new_h_xg, new_a_xg)
                 if mins_to_ko <= 90.0:

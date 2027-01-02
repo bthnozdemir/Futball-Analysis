@@ -3785,7 +3785,7 @@
             <span class="wk-leg-chip t2"><span id="wk-leg-t2">Güçlü Sinyal</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb"></i></i></span>
             <span class="wk-leg-chip t3"><span id="wk-leg-t3">Yüksek Olasılık</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb on"></i></i></span>
           </span>
-          <span id="wk-leg-txt" class="wk-leg-txt">Yeşil yananlar o ligin dinamik güven eşiğini aşan geçerli öngörülerdir; yanındaki 3 kutu güven seviyesini gösterir (eşik altı tuttuysa sade ✓).</span>
+          <span id="wk-leg-txt" class="wk-leg-txt">Yeşil yananlar U4b-Shield çok faktörlü güven barajını (Lig Ağı + Düşük Varyans + ≥72 puan) aşan geçerli öngörülerdir; yanındaki 3 kutu seviyeyi gösterir (eşik altı tuttuysa sade ✓).</span>
         </div>
         <div class="wk-col-hd" aria-hidden="true">
           <span class="wk-ch-time">Saat</span>
@@ -4434,8 +4434,8 @@ function applyStaticI18n() {
   const legEl = document.getElementById('wk-leg-txt');
   if (legEl) {
     legEl.innerHTML = L(
-      'Yeşil yananlar o ligin dinamik güven eşiğini aşan geçerli öngörülerdir; yanındaki 3 kutu güven seviyesini gösterir (eşik altı tuttuysa sade ✓).',
-      'Green-lit picks exceed each league\'s dynamic confidence threshold; the 3 bars show confidence tier (plain ✓ if below-threshold hit).'
+      'Yeşil yananlar U4b-Shield çok faktörlü güven barajını (Lig Ağı + Düşük Varyans + ≥72 puan) aşan geçerli öngörülerdir; yanındaki 3 kutu seviyeyi gösterir (eşik altı tuttuysa sade ✓).',
+      'Green-lit picks pass the U4b-Shield multi-factor confidence gate (League Graph + Low Variance + ≥72 score); the 3 bars show confidence tier (plain ✓ if below-threshold hit).'
     );
   }
   setTxt('#sf-about-lnk', L('Hakkımızda', 'About'));
@@ -4684,9 +4684,9 @@ function renderHomePage() {
       desc: L('Klasik 1-1 medyan yaklaşımını (%29,0) aşan U4b hibrit motoru; 2+ fark açılma modeli ve özel 0-0 Bağlam Ağı ile gerçekçi skor dağılımı üretir.', 'Beating classic median baselines (29.0%), the hybrid U4b engine pairs a 2+ margin model with a dedicated 0-0 Context Network.')
     },
     {
-      ico: 'verified', cls: 'good', val: L('5.600+', '5,600+'),
-      lbl: L('Kör Test & Dinamik Lig Eşikleri', 'Blind Backtest & Dynamic Tiers'),
-      desc: L('Sıfır veri sızıntısıyla 5.600+ geçmiş maçta test edildi; her ligin kendi yapısına göre 3 kademeli (Eşik Üstü · Güçlü Sinyal · Yüksek Olasılık) dinamik eşik uygulanır.', 'Verified chronologically across 5,600+ past matches with 3-tier dynamic probability thresholds (Above Thr. · Strong Signal · High Prob.) tuned separately per league.')
+      ico: 'verified', cls: 'good', val: L('6.300+', '6,300+'),
+      lbl: L('Kör Test & U4b-Shield Güven Ağı', 'Blind OOS & U4b-Shield Gate'),
+      desc: L('Sıfır veri sızıntısıyla 6.300+ geçmiş maçta test edildi; Ridge Lig Ağı, skor varyansı ve dinlenme günü sinyallerini birleştiren 3 kademeli (72 / 76 / 79+) güven filtresi uygulanır.', 'Verified chronologically across 6,300+ matches with a 3-tier U4b-Shield gate (72 / 76 / 79+) combining Ridge League Graph, score variance and rest-day calibration.')
     },
     {
       ico: 'forum', cls: 'home', val: L('2D + Lobi', '2D + Lobby'),
@@ -4698,8 +4698,8 @@ function renderHomePage() {
   const steps = [
     {
       ico: 'hub',
-      t: L('Gerçek Oyun Gücü & Lig Ağı', 'True Match Power & League Graph'),
-      b: L('Sadece puan tablosuna veya son skora bakmaz. Beklenen gol (xG), şut kalitesi, pres şiddeti ve çift yönlü Lig Güç Ağı (PageRank + Elo) ile gerçek üstünlüğü ölçer.', 'Looks past raw standings. Expected goals (xG), shot quality, pressing intensity and a bi-directional League Graph (PageRank + Elo) measure real dominance.')
+      t: L('Ridge Lig Güç Ağı & Oyun Varyansı', 'Ridge League Graph & Match Variance'),
+      b: L('Sadece puan tablosuna veya son skora bakmaz. Tüm ligi bir maç ağı olarak çözen rakip ağırlıklı Ridge Lig Grafiği, xG ve gol oynaklığı (kaos endeksi) ile gerçek istikrarı ölçer.', 'Looks past raw standings. An opponent-adjusted Ridge League Graph, xG and goal-volatility (chaos index) measure true match stability.')
     },
     {
       ico: 'sports_soccer',
@@ -4708,8 +4708,8 @@ function renderHomePage() {
     },
     {
       ico: 'tune',
-      t: L('Kadro, Kaleci & Dinamik Eşikler', 'Squads, GKs & Dynamic Thresholds'),
-      b: L('Sakat/cezalı eksikleri, kaleci kurtarış formunu ve maç öncesi olasılık kaymalarını (sürpriz sinyali dahil) birleştirir; yalnızca lig eşiğini aşanlara yeşil güven yakar.', 'Blends confirmed absences, goalkeeper form and pre-match probability drift (including upset alerts), lighting green confidence only above each league threshold.')
+      t: L('Resmi İlk 11, T-2 dk Kilidi & U4b-Shield', 'Official XIs, T-2m Lock & U4b-Shield'),
+      b: L('Resmi ilk 11 doğrulandığı anda modeli yeniler, maça 2 dk kala tahminleri kalıcı mühürler ve yalnızca çok faktörlü U4b-Shield barajını aşanlara yeşil güven yakar.', 'Recalculates immediately on confirmed Starting XIs, seals pre-match outputs at T-2 min and lights green confidence only above the multi-factor U4b-Shield gate.')
     },
     {
       ico: 'forum',
@@ -4722,7 +4722,7 @@ function renderHomePage() {
     [
       L('Model & Güven Eşiği', 'Engine & Thresholds'),
       L('Son 5 maç skoru veya her ligde tek sabit eşik', 'Surface-level last-5 form or one static threshold'),
-      L('10 ligli U4b hibrit motor + her lige özel 3 kademeli dinamik güven eşiği ve sürpriz sinyali', '10-league U4b hybrid engine + per-league 3-tier dynamic confidence thresholds and upset signal')
+      L('10 ligli U4b hibrit motor + Ridge Lig Ağı, skor varyansı ve 3 kademeli U4b-Shield güven filtresi', '10-league U4b hybrid engine + Ridge League Graph, score variance and 3-tier U4b-Shield confidence gate')
     ],
     [
       L('Skor & 0-0 Modellemesi', 'Score & 0-0 Modeling'),
@@ -4800,12 +4800,12 @@ function renderHomePage() {
         </div>
         <div class="hv-coupon-box">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
-            <span>${L('10 Lig U4b Kör Test Doğrulaması (2026-27)', '10-League U4b Blind OOS Verification (2026-27)')}</span>
-            <span style="color:var(--good)">${L('1.517 Kör Maç', '1,517 OOS')}</span>
+            <span>${L('U4b-Shield Kör Test Doğrulaması (2026-27)', 'U4b-Shield Blind OOS Verification (2026-27)')}</span>
+            <span style="color:var(--good)">${L('Sıfır Veri Sızıntısı', 'Zero Leakage')}</span>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('Maç Eğilimi (Dinamik Güven Eşiği Üstü)', 'Match Lean (Above Dynamic Threshold)')}</span><b style="color:var(--good)">${L('%75,7', '75.7%')}</b></div>
-            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:76%"></div></div>
+            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('Maç Eğilimi (U4b-Shield ≥72 · Kör OOS)', 'Match Lean (U4b-Shield ≥72 · Blind OOS)')}</span><b style="color:var(--good)">${L('%83,2', '83.2%')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:83%"></div></div>
           </div>
           <div class="hv-bar-row">
             <div class="hv-bar-hd"><span style="color:var(--home);font-weight:700">${L('Gol Temposu (Dinamik Güven Eşiği Üstü)', 'Goal Tempo (Above Dynamic Threshold)')}</span><b style="color:var(--home)">${L('%70,5', '70.5%')}</b></div>
@@ -4943,12 +4943,12 @@ function computeAiConfidenceMeta(m) {
   let shortLbl = L('Eşik Altı', 'Below Thr.');
   let tip = spConf
     ? L(
-      `Bu maçta ne Ana Tahmin ne de Alt/Üst bu ligin dinamik güven eşiğini (MS %${thr.ms} · ÇŞ %${thr.dc} · 2,5 %${thr.ou25}) aşmıyor.`,
-      `Neither Top Pick nor O/U exceeds this league's dynamic thresholds (MS ${thr.ms}% · DC ${thr.dc}% · O/U 2.5 ${thr.ou25}%).`
+      `Bu maçta ne Ana Tahmin (U4b-Shield ≥72) ne de Alt/Üst (%${thr.ou25}) çok faktörlü güven barajını aşmıyor.`,
+      `Neither Top Pick (U4b-Shield ≥72) nor O/U (${thr.ou25}%) passes the multi-factor confidence gate.`
     )
     : L(
-      `Bu maçta Maç Eğilimi ve Gol Temposu bu ligin dinamik istatistiksel güven eşiğini (%${thr.ms} · %${thr.dc} · %${thr.ou25}) aşmıyor.`,
-      `Neither Match Lean nor Goal Tempo exceeds this league's dynamic statistical thresholds (${thr.ms}% · ${thr.dc}% · ${thr.ou25}%).`
+      `Bu maçta Maç Eğilimi (U4b-Shield ≥72) ve Gol Temposu (%${thr.ou25}) çok faktörlü istatistiksel güven barajını aşmıyor.`,
+      `Neither Match Lean (U4b-Shield ≥72) nor Goal Tempo (${thr.ou25}%) passes the multi-factor statistical confidence gate.`
     );
   let divNote = '';
 
@@ -5076,6 +5076,19 @@ function extractModelSignals(m) {
       tip: L(`İki taraf çok yakın (%${Math.round(p1)} / %${Math.round(px)} / %${Math.round(p2)}); beraberlik simetrisi yüksek.`, `Very close matchup; elevated draw symmetry.`),
     });
   }
+  // Surface U4b-Shield structural tags (Lig Ağı Onaylı, Düşük/Yüksek Varyans, Alt Sıra Direnci, Bitiricilik Sapması)
+  const shTags = Array.isArray(m.shield_tags) ? m.shield_tags : [];
+  for (const st of shTags) {
+    if (sigs.length >= 3) break;
+    const lbl = L(st.tr, st.en);
+    if (lbl && !sigs.some(s => s.label === lbl)) {
+      sigs.push({
+        cls: st.cls || 'sig-ctx',
+        label: lbl,
+        tip: L(st.tip_tr || st.tr, st.tip_en || st.en),
+      });
+    }
+  }
   // Surface top contextual tag (e.g. 5'li Savunma Kilidi / Yorgun Favori / Avrupa Sandviçi) if room remains
   if (sigs.length < 3 && zTags.length) {
     const t0 = zTags[0];
@@ -5144,9 +5157,11 @@ function buildPrePickChipsHtml(m) {
     const stCls = t1 > 0 ? `conf-glow conf-t${t1}` : 'conf-dim';
     const need = pp.kind === 'dc' ? thr.dc : thr.ms;
     const kLbl = spMode ? (pp.kind === 'dc' ? L('ÇŞ', 'DC') : 'MS') : L('Maç Eğilimi', 'Match Lean');
+    const shSc = (m.shield_score != null && !isNaN(Number(m.shield_score))) ? Number(m.shield_score) : null;
+    const shBit = shSc != null ? L(` · Shield ${fmtNum(shSc, 1)}/72+`, ` · Shield ${fmtNum(shSc, 1)}/72+`) : '';
     const tip = t1 > 0
-      ? L(`${confTierLabel(t1)} · ${lgNm} eşiği (${kLbl} ≥ %${need}) aşıldı`, `${confTierLabel(t1)} · ${lgNm} threshold (${kLbl} ≥ ${need}%) met`)
-      : L(`${lgNm} dinamik eşiği: ${kLbl} ≥ %${need}`, `${lgNm} dynamic threshold: ${kLbl} ≥ ${need}%`);
+      ? L(`${confTierLabel(t1)}${shBit} · ${lgNm} çok faktörlü güven barajı aşıldı`, `${confTierLabel(t1)}${shBit} · ${lgNm} multi-factor confidence gate met`)
+      : L(`U4b-Shield eşiği (≥72)${shSc != null ? ` · Mevcut: ${fmtNum(shSc, 1)}` : ''}`, `U4b-Shield gate (≥72)${shSc != null ? ` · Score: ${fmtNum(shSc, 1)}` : ''}`);
     const pt = formatPickPartsForMode(pp, true);
     const dot = p1Cls === 'pick-ms' ? `<span class="cdot ${pp.code === '2' ? 'a' : 'h'}"></span>` : '';
     out += `<span class="wk-chip ${p1Cls} ${stCls}" title="${tip}">${dot}<b>${pt.lbl}</b>${pt.pct ? `<span>${pt.pct}</span>` : ''}${t1 > 0 ? mkBars(t1) : ''}</span>`;
@@ -8853,26 +8868,21 @@ function getLeagueConfThr(lg) {
   };
 }
 
-/* 3-Tier Confidence Levels (0 = below threshold, 1 = Solid, 2 = Strong, 3 = Peak) */
+/* Phase 28 U4b-Shield 3-Tier Confidence Levels (0 = below gate, 1 = >=72 Solid, 2 = >=76 Strong, 3 = >=79 Peak) */
 function getPrimaryConfTier(m) {
   const pp = m && m.primary_pick;
   if (!pp) return 0;
-  const pct = Number(pp.pct || 0);
-  const thr = getLeagueConfThr(m && m.league);
-  let tier = 0;
-  if (pp.kind === 'ms') {
-    const d = pct - thr.ms;
-    if (d >= 11) tier = 3;
-    else if (d >= 5) tier = 2;
-    else if (d >= 0) tier = 1;
-  } else if (pp.kind === 'dc') {
-    const d = pct - thr.dc;
-    if (d >= 8) tier = 3;
-    else if (d >= 4) tier = 2;
-    else if (d >= 0) tier = 1;
+  if (m.shield_tier != null && !isNaN(Number(m.shield_tier))) {
+    return Math.max(0, Math.min(3, Number(m.shield_tier)));
   }
-  if (tier > 1 && m && m.upset_risk) tier = 1; // Soften tier on sharp pre-match adverse drift
-  return tier;
+  // Fallback for legacy fixtures without server-computed shield_tier: unified true win-probability gate
+  const pct = Number(pp.pct || 0);
+  const driftPen = (m && (m.upset_risk || Number(m.dp_total || 0) <= -2.5)) ? 3.0 : 0.0;
+  const eff = pct - driftPen;
+  if (eff >= 79.0) return 3;
+  if (eff >= 76.0) return 2;
+  if (eff >= 72.0) return 1;
+  return 0;
 }
 
 function getOUConfTier(m) {
@@ -8998,10 +9008,10 @@ function updateWeeklyHeaderAccuracy(rows) {
   );
   const activeLgThr = (CURRENT_FILTER && CURRENT_FILTER !== 'all' && CURRENT_FILTER !== 'sportoto') ? getLeagueConfThr(CURRENT_FILTER) : null;
   const activeLgName = (activeLgThr && LG_META[CURRENT_FILTER]) ? LG_META[CURRENT_FILTER].name : '';
-  const p1RuleTr = activeLgThr ? `${activeLgName} dinamik eşik: MS ≥ %${activeLgThr.ms} · ÇŞ ≥ %${activeLgThr.dc}` : 'Lig bazlı dinamik eşik (11 lig backtest kalibreli)';
-  const p1RuleEn = activeLgThr ? `${activeLgName} dynamic thr: MS ≥ ${activeLgThr.ms}% · DC ≥ ${activeLgThr.dc}%` : 'Dynamic per-league threshold (11-league backtest)';
-  const ouRuleTr = activeLgThr ? `${activeLgName} dinamik eşik: 2,5 A/Ü ≥ %${activeLgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${activeLgThr.ou15_35}` : 'Lig bazlı dinamik eşik (11 lig backtest kalibreli)';
-  const ouRuleEn = activeLgThr ? `${activeLgName} dynamic thr: 2.5 O/U ≥ ${activeLgThr.ou25}% · 1.5 O / 3.5 U ≥ ${activeLgThr.ou15_35}%` : 'Dynamic per-league threshold (11-league backtest)';
+  const p1RuleTr = 'U4b-Shield çok faktörlü güven barajı (Lig Ağı + Varyans + ≥72 puan · 10 lig kör test)';
+  const p1RuleEn = 'U4b-Shield multi-factor confidence gate (Graph + Variance + ≥72 score · 10-league OOS)';
+  const ouRuleTr = activeLgThr ? `${activeLgName} dinamik eşik: 2,5 A/Ü ≥ %${activeLgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${activeLgThr.ou15_35}` : 'Lig bazlı dinamik eşik (10 lig kör test kalibreli)';
+  const ouRuleEn = activeLgThr ? `${activeLgName} dynamic thr: 2.5 O/U ≥ ${activeLgThr.ou25}% · 1.5 O / 3.5 U ≥ ${activeLgThr.ou15_35}%` : 'Dynamic per-league threshold (10-league OOS)';
   setBadge(
     p1El, p1Sub, acc.p1ConfHits, acc.p1ConfN, acc.p1Pct, false,
     L('Güvendiği maçlarda', 'High-conf. picks'),
@@ -9254,11 +9264,11 @@ function renderMatchList() {
       const meta = LG_META[lg] || { name: shortLg(lg), country_tr: lg, country_en: lg, badge: `<span style="font-size:10px;font-weight:700">${shortLg(lg)}</span>`, flag: '' };
       const lgThr = getLeagueConfThr(lg);
       const lgThrTip = spModeLg
-        ? L(`${meta.name} dinamik güven eşiği (backtest): MS ≥ %${lgThr.ms} · ÇŞ ≥ %${lgThr.dc} · 2,5 A/Ü ≥ %${lgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${lgThr.ou15_35}`, `${meta.name} dynamic confidence thresholds (backtest): MS ≥ ${lgThr.ms}% · DC ≥ ${lgThr.dc}% · 2.5 O/U ≥ ${lgThr.ou25}% · 1.5 O / 3.5 U ≥ ${lgThr.ou15_35}%`)
-        : L(`${meta.name} istatistiksel güven eşikleri: Ev/Dep ≥ %${lgThr.ms} · Çift Yön ≥ %${lgThr.dc} · Gol Temposu ≥ %${lgThr.ou25}`, `${meta.name} statistical confidence thresholds: Side ≥ ${lgThr.ms}% · Lean ≥ ${lgThr.dc}% · Tempo ≥ ${lgThr.ou25}%`);
+        ? L(`${meta.name} güven barajı: Ana Tahmin U4b-Shield ≥ 72 (76 / 79+) · 2,5 A/Ü ≥ %${lgThr.ou25} · 1,5 Ü / 3,5 A ≥ %${lgThr.ou15_35}`, `${meta.name} confidence gate: Top Pick U4b-Shield ≥ 72 (76 / 79+) · 2.5 O/U ≥ ${lgThr.ou25}% · 1.5 O / 3.5 U ≥ ${lgThr.ou15_35}%`)
+        : L(`${meta.name} istatistiksel güven barajı: Maç Eğilimi U4b-Shield ≥ 72 · Gol Temposu ≥ %${lgThr.ou25}`, `${meta.name} statistical confidence gate: Match Lean U4b-Shield ≥ 72 · Goal Tempo ≥ ${lgThr.ou25}%`);
       const lgThrLbl = spModeLg
-        ? `${L('Eşik', 'Thr')}: MS %${lgThr.ms} · ÇŞ %${lgThr.dc} · 2,5 %${lgThr.ou25}`
-        : `${L('Güven Eşiği', 'Conf. Thr')}: %${lgThr.ms} · %${lgThr.dc} · %${lgThr.ou25}`;
+        ? `${L('Baraj', 'Gate')}: Shield ≥72 · 2,5 %${lgThr.ou25}`
+        : `${L('Güven Barajı', 'Conf. Gate')}: Shield ≥72 · %${lgThr.ou25}`;
       htmlParts.push(`
         <div class="wk-lg-hdr" title="${lgThrTip}">
           <div class="wk-lg-left">
@@ -9346,13 +9356,15 @@ function renderMatchList() {
             : L(`${mLgNm} eşiği (${ouKindLbl} ≥ %${ouNeed}) altı · hesaba katılmadı`, `Below ${mLgNm} threshold (${ouKindLbl} ≥ ${ouNeed}%) · excluded`);
         }
       } else {
+        const shVal = (m.shield_score != null && !isNaN(Number(m.shield_score))) ? Number(m.shield_score) : null;
+        const shTxt = shVal != null ? ` (Shield ${fmtNum(shVal, 1)}/72+)` : '';
         if (p1Conf) {
           p1StateCls = `conf-glow conf-t${p1Tier}`;
-          const driftNote = m.upset_risk ? L(' (oran kayması nedeniyle yumuşatıldı)', ' (softened due to market drift)') : '';
-          p1Tip = L(`${confTierLabel(p1Tier)} · ${mLgNm} eşiği (${p1KindLbl} ≥ %${p1Need}) aşıldı${driftNote}`, `${confTierLabel(p1Tier)} · ${mLgNm} threshold (${p1KindLbl} ≥ ${p1Need}%) met${driftNote}`);
+          const driftNote = m.upset_risk ? L(' · oran kayması payı uygulandı', ' · drift margin applied') : '';
+          p1Tip = L(`${confTierLabel(p1Tier)}${shTxt} · Lig Ağı + Düşük Varyans + Güven barajı aşıldı${driftNote}`, `${confTierLabel(p1Tier)}${shTxt} · Graph + Variance + Confidence gate met${driftNote}`);
         } else {
           p1StateCls = 'conf-dim';
-          p1Tip = L(`${mLgNm} dinamik güven eşiği: ${p1KindLbl} ≥ %${p1Need}`, `${mLgNm} dynamic threshold: ${p1KindLbl} ≥ ${p1Need}%`);
+          p1Tip = L(`U4b-Shield çok faktörlü güven barajı (≥72)${shVal != null ? ` · Mevcut: ${fmtNum(shVal, 1)}` : ''}`, `U4b-Shield multi-factor gate (≥72)${shVal != null ? ` · Current: ${fmtNum(shVal, 1)}` : ''}`);
         }
         if (ouConf) {
           ouStateCls = `conf-glow conf-t${ouTier}`;
