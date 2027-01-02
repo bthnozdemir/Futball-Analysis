@@ -1285,6 +1285,33 @@
   .hero-pre-ai.exact { background: var(--good-tint); color: var(--good); border-color: var(--good-line); }
   .hpi-tag.hit { background: var(--good-tint); color: var(--good); border-color: var(--good-line); }
   .hpi-tag.miss { background: var(--bad-tint); color: var(--bad); border-color: rgba(185,28,28,0.25); }
+  .wk-login-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 9px 14px; background: var(--home-tint); border-bottom: 1px solid rgba(29,78,216,0.22);
+    font-size: 12px; color: var(--ink); line-height: 1.4;
+  }
+  .wk-login-bar strong { color: var(--home); }
+  .wk-lock-pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    height: 24px; padding: 0 8px; border-radius: 6px;
+    border: 1px dashed var(--line-strong); background: var(--surface-subtle);
+    color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap;
+    cursor: pointer; transition: all .14s var(--ease);
+  }
+  .wk-lock-pill:hover { border-color: var(--ink); color: var(--ink); background: var(--surface-active); }
+  .wk-lock-pill .ms { font-size: 13px; }
+  .hero-score.is-locked {
+    color: var(--muted); letter-spacing: 0.08em; opacity: 0.72;
+  }
+  .hero-unlock-btn {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
+    height: 28px; padding: 0 11px; border-radius: 99px;
+    border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
+    font-size: 11.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+    transition: opacity .14s var(--ease);
+  }
+  .hero-unlock-btn:hover { opacity: 0.88; }
+  .hero-unlock-btn .ms { font-size: 14px; }
   .wk-st-btn.val-tab { border-color: rgba(180,83,9,0.34); color: #9A3412; background: rgba(245,158,11,0.09); }
   .wk-st-btn.val-tab:hover { background: rgba(245,158,11,0.18); border-color: rgba(180,83,9,0.52); }
   .wk-st-btn.val-tab.active { background: #14532D; border-color: #14532D; color: #FFFFFF; }
@@ -5366,17 +5393,20 @@ function openInfoModal(kind) {
     const hPpda = ht.stats.ppda_proxy || 11.0, aPpda = at.stats.ppda_proxy || 11.0;
     const hSp = ht.stats.sp_xg_share_pct || 25, aSp = at.stats.sp_xg_share_pct || 25;
 
+    const aiModalOpen = isAiForecastUnlocked();
     bodyEl.innerHTML = `
       <div class="msum-hero">
         <div class="msum-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>
-            ${aiC.divTag ? `<span class="ai-div-pill" title="${aiC.divNote}">${aiC.divTag}</span>` : ''}
+            ${aiModalOpen
+              ? `<span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>
+                 ${aiC.divTag ? `<span class="ai-div-pill" title="${aiC.divNote}">${aiC.divTag}</span>` : ''}`
+              : `<button type="button" class="wk-lock-pill" onclick="closeInfoModal();openOptionalLoginGate()"><span class="ms">lock</span><span>${L('AI Öngörüleri · Ücretsiz Giriş Yap', 'AI Insights · Free Sign In')}</span></button>`}
             <strong>${humanVerdictHeadline(m)}</strong>
           </div>
-          ${pinBadge}
+          ${HAS_SPECIAL_ACCESS ? pinBadge : ''}
         </div>
-        ${aiC.divNote ? `<div class="ai-note-strip ${aiC.divKind ? '' : 'info'}"><span class="ms">${aiC.divKind ? 'info' : 'tune'}</span><span>${aiC.divNote}</span></div>` : ''}
+        ${(aiModalOpen && aiC.divNote) ? `<div class="ai-note-strip ${aiC.divKind ? '' : 'info'}"><span class="ms">${aiC.divKind ? 'info' : 'tune'}</span><span>${aiC.divNote}</span></div>` : ''}
         <div class="prob-block">
           <div class="prob-labels" style="justify-content:space-between">
             <span class="plbl"><span class="pdot h"></span><span>${m.home}</span><b>%${Math.round(m.Hyb1)}</b></span>
@@ -5390,8 +5420,10 @@ function openInfoModal(kind) {
           </div>
         </div>
         <div class="msum-kpis">
-          <div class="msum-kpi ${favIdx === 0 ? 'home' : (favIdx === 2 ? 'away' : '')}"><b>${(predicted_score || '1-1').replace('-', ' – ')}</b><span>${L('AI Skor Tahmini', 'AI Score Pick')}</span></div>
-          <div class="msum-kpi good"><b>%${Math.round(m.Over25)}</b><span>${L('2,5 Üst', 'Over 2.5')}</span></div>
+          ${aiModalOpen
+            ? `<div class="msum-kpi ${favIdx === 0 ? 'home' : (favIdx === 2 ? 'away' : '')}"><b>${(predicted_score || '1-1').replace('-', ' – ')}</b><span>${HAS_SPECIAL_ACCESS ? L('AI Skor Tahmini', 'AI Score Pick') : L('AI Skor Sim.', 'AI Score Sim.')}</span></div>`
+            : `<div class="msum-kpi" style="cursor:pointer" onclick="closeInfoModal();openOptionalLoginGate()"><b><span class="ms" style="font-size:15px;vertical-align:-2px">lock</span> ? – ?</b><span>${L('Ücretsiz Giriş Yap', 'Free Sign In')}</span></div>`}
+          <div class="msum-kpi good"><b>%${Math.round(m.Over25)}</b><span>${HAS_SPECIAL_ACCESS ? L('2,5 Üst', 'Over 2.5') : L('3+ Gol Olasılığı', '3+ Goals Prob.')}</span></div>
           <div class="msum-kpi warn"><b>%${fmtNum(mc.blowout2_pct || 35, 0)}</b><span>${L('2+ Fark', '2+ Margin')}</span></div>
           <div class="msum-kpi ${(m.p00_ctx_pct || mc.p00_pct || 6) >= 9.5 ? 'warn' : ''}"><b>%${fmtNum(m.p00_ctx_pct != null ? m.p00_ctx_pct : (mc.p00_pct || 6), 1)}</b><span>${L('0-0 Bağlam Ağı', '0-0 Context Net')}</span></div>
         </div>
@@ -5453,10 +5485,10 @@ function openInfoModal(kind) {
       </div>
 
       <div class="msum-bullets">
-        <div class="msum-bul ${flowCls}">
+        ${HAS_SPECIAL_ACCESS ? `<div class="msum-bul ${flowCls}">
           <span class="ms">trending_up</span>
           <div><strong>Piyasa Akışı:</strong> ${(m.flow_note_tr || 'Oranlar dengeli seyrediyor.').replace(/(\d)\.(\d)/g, '$1,$2')}</div>
-        </div>
+        </div>` : ''}
         ${bestCb ? `<div class="msum-bul">
           <span class="ms">sports_soccer</span>
           <div><strong>Saha Üstünlüğü:</strong> ${bestZone} ${bestTeam} (+${fmtNum(Math.abs(bestCb.delta), 1)} puan) önde; ${ht.style_tr.toLowerCase()} ile ${at.style_tr.toLowerCase()} karşılaşıyor.</div>
@@ -5767,6 +5799,12 @@ function isAdminUser() {
   return Boolean(CURRENT_USER && String(CURRENT_USER.email || '').trim().toLowerCase() === ADMIN_EMAIL);
 }
 
+/* Hybrid Free-Membership AI Forecast Gate (100% Google AdSense & SEO safe: all 2D pitch, xG, tempo charts,
+   fixtures & stats remain publicly crawlable; AI Score Simulation & Model Picks unlock immediately on free Gmail sign-in!) */
+function isAiForecastUnlocked() {
+  return Boolean(CURRENT_USER && USER_PROFILE);
+}
+
 function setSpecialAccessState(allowed) {
   HAS_SPECIAL_ACCESS = Boolean(allowed);
   document.body.classList.toggle('special-mode', HAS_SPECIAL_ACCESS);
@@ -5802,6 +5840,9 @@ function setSpecialAccessState(allowed) {
     }
     renderHero();
     renderRightPanel();
+  }
+  if (CURRENT_VIEW === 'live' && typeof LIVE_DATA !== 'undefined' && LIVE_DATA && typeof renderLiveView === 'function') {
+    renderLiveView();
   }
   renderProfileHeader();
 }
@@ -8768,6 +8809,14 @@ function renderMatchList() {
   });
 
   const htmlParts = [];
+  const aiUnlocked = isAiForecastUnlocked();
+  if (!aiUnlocked) {
+    htmlParts.push(`
+      <div class="wk-login-bar">
+        <span><span class="ms" style="font-size:15px;vertical-align:-3px;margin-right:4px;color:var(--home)">lock_open</span><strong>${L('Ücretsiz Üyelikle Aç:', 'Unlock Free with Gmail:')}</strong> ${L('Tüm 2D stadyum, xG ve maç istatistikleri herkese açıktır; AI Skor Simülasyonu, Maç Eğilimi ve Gol Temposu öngörülerini görmek için Gmail ile tek tıkla giriş yap.', 'All 2D stadium, xG and match stats are open; sign in free with Gmail in 1 click to unlock AI Score Simulation, Match Lean & Goal Tempo.')}</span>
+        <button type="button" class="hero-unlock-btn" style="margin-top:0" onclick="openOptionalLoginGate()"><span class="ms">login</span>${L('Ücretsiz Giriş Yap', 'Free Sign In')}</button>
+      </div>`);
+  }
   if (isValueView) {
     htmlParts.push(`
       <div class="wk-val-banner">
@@ -8824,10 +8873,10 @@ function renderMatchList() {
       const p1 = Math.round(m.Hyb1), px = Math.round(m.HybX), p2 = Math.round(m.Hyb2);
       const mx = Math.max(p1, px, p2);
       const ev = evalMatchResultState(m);
-      // Clean fixture rows: confidence is communicated directly via 3-tier green chip glow (zero conflicting legacy text badges!)
+      // Clean fixture rows: when visitor is not signed in, keep real final score & MS public while locking AI verdict badges!
       const tTop = ev ? ev.scoreTxt : kp.hhmm;
-      const tBot = ev ? ev.label.replace(' ✓', '') : kp.day;
-      const tCls = ev ? (ev.tagCls === 'miss' ? 'miss' : (ev.tagCls === 'pass' ? 'pass' : 'done')) : '';
+      const tBot = ev ? (aiUnlocked ? ev.label.replace(' ✓', '') : L('MS', 'FT')) : kp.day;
+      const tCls = ev ? (aiUnlocked ? (ev.tagCls === 'miss' ? 'miss' : (ev.tagCls === 'pass' ? 'pass' : 'done')) : 'pass') : '';
       const predSc = m.predicted_score ? String(m.predicted_score).replace('-', ' – ') : '1 – 1';
       const pp = m.primary_pick;
       const sp = m.secondary_pick;
@@ -8912,7 +8961,9 @@ function renderMatchList() {
         : { lbl: spModeRow ? `2,5 ${m.Over25 >= 50 ? L('Üst', 'O') : L('Alt', 'U')}` : (m.Over25 >= 50 ? L('3+ Gol', '3+ Goals') : L('0–2 Gol', '0–2 Goals')), pct: '' };
       const p2Chip = `<span class="wk-chip pick-ou ${ouStateCls}"${ouTip ? ` title="${ouTip}"` : ''}><b>${p2Part.lbl}</b>${p2Part.pct ? `<span>${p2Part.pct}${ouMark}</span>` : (ouMark ? `<span>${ouMark}</span>` : '')}${ouBars}</span>`;
       const xgTxt = `${fmtNum(m.H_xG || 1.2, 2)} – ${fmtNum(m.A_xG || 1.1, 2)}`;
-      const resSub = ev ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : ((HAS_SPECIAL_ACCESS && m.is_sportoto) ? `#${m.sportoto_no} Liste · ${shortLg(m.league)}` : shortLg(m.league));
+      const resSub = ev
+        ? (aiUnlocked ? `<span class="mres-tag ${ev.tagCls}">${ev.label}</span>` : `<span class="mres-tag pass">${L('Maç Sonucu', 'Full Time')}</span>`)
+        : ((HAS_SPECIAL_ACCESS && m.is_sportoto) ? `#${m.sportoto_no} Liste · ${shortLg(m.league)}` : shortLg(m.league));
       const hvObj = isValueView ? valMap.get(m.id) : null;
       const valStripHtml = hvObj ? `
           <div class="wk-val-strip">
@@ -8920,8 +8971,22 @@ function renderMatchList() {
             <span class="wk-val-pick">${hvObj.pick}</span>
             <span>${hvObj.reason}</span>
           </div>` : '';
+      const rowScoreHtml = aiUnlocked
+        ? `<span class="wk-score-plain">${predSc}</span>`
+        : `<span class="wk-lock-pill" role="button" tabindex="0" onclick="event.stopPropagation();openOptionalLoginGate()" title="${L('AI Skor Simülasyonunu görmek için ücretsiz giriş yap', 'Sign in free to view AI Score Simulation')}"><span class="ms">lock</span>${L('Üye', 'Sign In')}</span>`;
+      const rowP1Html = aiUnlocked
+        ? p1Chip
+        : `<span class="wk-lock-pill" role="button" tabindex="0" onclick="event.stopPropagation();openOptionalLoginGate()" title="${L('Maç Eğilimini görmek için ücretsiz giriş yap', 'Sign in free to view Match Lean')}"><span class="ms">lock</span>${L('Giriş Yap', 'Unlock')}</span>`;
+      const rowP2Html = aiUnlocked
+        ? p2Chip
+        : `<span class="wk-lock-pill" role="button" tabindex="0" onclick="event.stopPropagation();openOptionalLoginGate()" title="${L('Gol Temposunu görmek için ücretsiz giriş yap', 'Sign in free to view Goal Tempo')}"><span class="ms">lock</span>${L('Giriş Yap', 'Unlock')}</span>`;
+      const mobBarHtml = aiUnlocked
+        ? `<span class="wk-mob-left">${resSub} · <span class="wk-mob-score">AI: ${predSc}</span></span>
+           <span class="wk-mob-right">${p1Chip}${p2Chip}</span>`
+        : `<span class="wk-mob-left">${resSub}</span>
+           <span class="wk-mob-right"><span class="wk-lock-pill" role="button" tabindex="0" onclick="event.stopPropagation();openOptionalLoginGate()"><span class="ms">lock</span>${L('AI Skor & Analiz · Ücretsiz Giriş', 'AI Forecast · Free Sign In')}</span></span>`;
       htmlParts.push(`
-        <button class="mrow ${m.id === activeId ? 'active' : ''} ${ev ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, true)">
+        <button class="mrow ${m.id === activeId ? 'active' : ''} ${(ev && aiUnlocked) ? ev.cls : ''}" data-mid="${m.id}" onclick="selectMatch('${m.id}', true, true)">
           <div class="wk-main-row">
             <div class="wk-tcol ${tCls}"><b>${tTop}</b><span>${tBot}</span></div>
             <div class="wk-teams">
@@ -8936,15 +9001,14 @@ function renderMatchList() {
               <span class="wk-pbox ${p2===mx?'fav':''}"><small>2</small><b>${p2}</b></span>
             </div>
             <div class="mrow-browse-extra">
-              <span class="wk-score-plain">${predSc}</span>
-              <span class="wk-pick-cell c1">${p1Chip}</span>
-              <span class="wk-pick-cell c2">${p2Chip}</span>
+              ${rowScoreHtml}
+              <span class="wk-pick-cell c1">${rowP1Html}</span>
+              <span class="wk-pick-cell c2">${rowP2Html}</span>
               <span class="mrow-act-pill">${L('Analiz', 'Detail')} <span class="ms" style="font-size:14px">arrow_forward</span></span>
             </div>
           </div>${valStripHtml}
           <div class="wk-mob-bar">
-            <span class="wk-mob-left">${resSub} · <span class="wk-mob-score">AI: ${predSc}</span></span>
-            <span class="wk-mob-right">${p1Chip}${p2Chip}</span>
+            ${mobBarHtml}
           </div>
         </button>`);
     });
@@ -8957,7 +9021,7 @@ function renderMatchList() {
               <div class="ad-lb-copy">
                 <div class="ad-lb-top"><span class="ad-tag">${L('ÖNE ÇIKAN', 'FEATURED')} · 320×100</span></div>
                 <div class="ad-lb-title">${L('Canlı Maç Nabzı · 15 sn Canlı Akış', 'Live Match Pulse · 15s Updates')}</div>
-                <div class="ad-lb-sub">${L('Anlık 1X2, KG, Alt/Üst ve gol olasılıkları', 'Live 1X2, BTTS, O/U and goal odds')}</div>
+                <div class="ad-lb-sub">${L('Anlık maç nabzı, gol temposu ve olasılık dağılımı', 'Live match pulse, goal tempo and probabilities')}</div>
               </div>
             </div>
             <button class="ad-lb-btn" onclick="switchView('live')">${L('Canlı', 'Live')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
@@ -9094,15 +9158,19 @@ function renderHero() {
     const dot = obj.kind === 'ms' ? `<span class="cdot ${obj.code === '2' ? 'a' : 'h'}" style="width:6px;height:6px;border-radius:50%;background:${obj.code === '2' ? 'var(--away)' : 'var(--home)'}"></span>` : '';
     return `<span class="hpi-tag ${obj.kind ? 'pick-' + obj.kind : ''} ${stCls}">${dot}<b>${pt.lbl}</b>${pt.pct ? `<span>${pt.pct}${mark}</span>` : (mark ? `<span>${mark}</span>` : '')}</span>`;
   };
-  const picksInline = (pp || sp) ? `
-    <div class="hero-picks-inline">
-      ${fmtHpi(pp, true)}${fmtHpi(sp, false)}
-    </div>` : '';
+  const picksInline = isAiForecastUnlocked()
+    ? ((pp || sp) ? `<div class="hero-picks-inline">${fmtHpi(pp, true)}${fmtHpi(sp, false)}</div>` : '')
+    : `<div class="hero-picks-inline"><button type="button" class="hero-unlock-btn" onclick="openOptionalLoginGate()"><span class="ms">lock_open</span>${L('AI Skor & Öngörüleri Ücretsiz Gör', 'Sign In Free for AI Forecast')}</button></div>`;
+  const aiOpenHero = isAiForecastUnlocked();
   const heroTopBadge = isFin
     ? `<span class="hero-fin-badge">${L('Maç Sonucu', 'Full Time')}</span>`
     : `<span class="hero-fin-badge pre">${spHero ? L('AI Skor Tahmini', 'AI Score Pick') : L('AI Skor Simülasyonu', 'AI Score Sim')}</span>`;
+  const heroScoreDisp = (isFin || aiOpenHero) ? finScTxt : '? – ?';
+  const heroScoreCls = (!isFin && !aiOpenHero) ? 'hero-score is-locked' : 'hero-score';
   const preAiLine = isFin
-    ? `<div class="hero-pre-ai ${exactHit ? 'exact' : ''}"><span>${spHero ? L('Maç Öncesi AI Tahmini', 'Pre-Match AI Pick') : L('Maç Öncesi AI Sim.', 'Pre-Match AI Sim')}: <b>${predScTxt}</b>${exactHit ? ` · ${L('Tam Skor ✓', 'Exact ✓')}` : ''}</span></div>`
+    ? (aiOpenHero
+      ? `<div class="hero-pre-ai ${exactHit ? 'exact' : ''}"><span>${spHero ? L('Maç Öncesi AI Tahmini', 'Pre-Match AI Pick') : L('Maç Öncesi AI Sim.', 'Pre-Match AI Sim')}: <b>${predScTxt}</b>${exactHit ? ` · ${L('Tam Skor ✓', 'Exact ✓')}` : ''}</span></div>`
+      : `<button type="button" class="wk-lock-pill" style="margin-top:4px" onclick="openOptionalLoginGate()"><span class="ms">lock</span>${L('Maç Öncesi AI Sim.: Giriş Yap & Gör', 'Pre-Match AI Sim: Free Sign In')}</button>`)
     : '';
 
   document.getElementById('hero-top').innerHTML = `
@@ -9118,7 +9186,7 @@ function renderHero() {
     </div>
     <div class="hero-center">
       ${heroTopBadge}
-      <div id="hero-score" class="hero-score">${finScTxt}</div>
+      <div id="hero-score" class="${heroScoreCls}">${heroScoreDisp}</div>
       ${preAiLine}
       <div id="hero-xg" class="hero-xg"><span class="xg-lbl">${L('Beklenen gol', 'Expected goals')}</span><span class="xg-val">${fmtNum(hExp)} – ${fmtNum(aExp)}</span></div>
       ${picksInline}
@@ -9601,7 +9669,7 @@ function buildMatchScenario(detail, seedOffset, entropySeed = null) {
   const effExpA = ivs.map(x => Number(x.exp_a || 0.04));
   const redEvs = new Array(ivs.length).fill(null);
 
-  if (isExpectedMode && predicted_score && predicted_score.includes('-')) {
+  if (isExpectedMode && isAiForecastUnlocked() && predicted_score && predicted_score.includes('-')) {
     const [tgtH, tgtA] = predicted_score.split('-').map(Number);
     const placeGoals = (cnt, key, arr) => {
       const weights = ivs.map(x => Math.max(0.01, x[key]));
@@ -10578,7 +10646,11 @@ function renderRightPanel() {
   const edgeTxt = mktArr
     ? `${L('Model', 'Model')} ${fmtPct(modArr[favIdx])} · ${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}`
     : `U4b ${L('Model', 'Model')} ${fmtPct(modArr[favIdx])}`;
-  const crowdTxt = (spDet && qFav != null) ? `${L('Toplum', 'Public')} ${fmtPct(qFav)}` : `${L('Simülasyon', 'Projected')} ${(predicted_score || '1-1').replace('-', '–')}`;
+  const crowdTxt = (spDet && qFav != null)
+    ? `${L('Toplum', 'Public')} ${fmtPct(qFav)}`
+    : (isAiForecastUnlocked()
+      ? `${L('Simülasyon', 'Projected')} ${(predicted_score || '1-1').replace('-', '–')}`
+      : `xG ${fmtNum(m.H_xG || 1.2, 2)} – ${fmtNum(m.A_xG || 1.1, 2)}`);
   const insBox = document.getElementById('weekly-insight-box');
   if (insBox) {
     insBox.className = `insight-card ${insCls}`;
@@ -10605,12 +10677,13 @@ function renderRightPanel() {
   const aiC = computeAiConfidenceMeta(m);
   const confCls = aiC.cls;
   const confLbl = aiC.lbl;
-  const preChips = buildPrePickChipsHtml(m);
+  const aiOpenDet = isAiForecastUnlocked();
+  const preChips = aiOpenDet ? buildPrePickChipsHtml(m) : `<button type="button" class="wk-lock-pill" onclick="openOptionalLoginGate()"><span class="ms">lock</span>${L('AI Öngörüleri · Ücretsiz Giriş', 'AI Picks · Free Sign In')}</button>`;
   const sigPills = renderSignalPillsHtml(m);
   const pinChip = mktArr ? `<span class="driver-chip">${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}${Math.abs(dpTot) >= 1.5 ? ` · ${dpTot > 0 ? '▲ +' : '▼ '}${fmtNum(dpTot, 1)}p` : ''}</span>` : '';
   const valChip = (spDet && m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">${L('Ayrışma', 'Divergence')} ${fmtNum(m.pq_fav)}×</span>` : '';
   document.getElementById('hero-short-verdict').innerHTML = `
-    <span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>
+    ${aiOpenDet ? `<span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>` : ''}
     ${preChips}
     <strong>${humanVerdictHeadline(m)}</strong>
     ${sigPills}${pinChip}${valChip}
@@ -13584,10 +13657,13 @@ function renderLivePage() {
     dp_total: m.dp_total || 0,
     upset_risk: Boolean(m.upset_risk),
   };
-  const livePickChips = buildPrePickChipsHtml(liveModelRef);
+  const liveAiOpen = isAiForecastUnlocked();
+  const livePickChips = liveAiOpen ? buildPrePickChipsHtml(liveModelRef) : '';
   const liveSignalsHtml = renderSignalPillsHtml(liveModelRef);
   const preLbl = m.state === 'post' ? L('Maç Sonucu · Maç Öncesi AI', 'FT · Pre-Match AI') : L('Maç Öncesi AI', 'Pre-Match AI');
-  const centerSub = `<span>${preLbl}: <b>${preScFmt}</b></span>${livePickChips}${liveSignalsHtml}`;
+  const centerSub = liveAiOpen
+    ? `<span>${preLbl}: <b>${preScFmt}</b></span>${livePickChips}${liveSignalsHtml}`
+    : `<button type="button" class="wk-lock-pill" onclick="openOptionalLoginGate()"><span class="ms">lock</span>${L('Maç Öncesi AI Skoru · Ücretsiz Giriş Yap & Gör', 'Pre-Match AI Score · Free Sign In')}</button>${liveSignalsHtml}`;
 
   document.getElementById('live-hero-top').innerHTML = `
     <div class="hero-team">
