@@ -8720,6 +8720,12 @@ function getMatchResultObj(m) {
   return null;
 }
 
+const U4B_SHIELD_EPOCH_MS = Date.parse('2027-01-02T22:00:00+03:00');
+function isPreEpochMatch(m) {
+  const koMs = parseKickoffMs(m && m.kickoff_utc);
+  return !isNaN(koMs) && koMs < U4B_SHIELD_EPOCH_MS;
+}
+
 function isMatchFinished(m) {
   const res = getMatchResultObj(m);
   if (res && res.state === 'post') return true;
@@ -9122,6 +9128,7 @@ function renderMatchList() {
     return hay.includes(qNorm);
   };
   const leagueList = MATCHES.filter(m => {
+    if (isPreEpochMatch(m)) return false; // Exclude pre-U4b-Shield (before 02.01.2027 22:00 TRT) legacy matches from Weekly/Finished stats
     if (CURRENT_FILTER === 'sportoto' && !m.is_sportoto) return false;
     if (CURRENT_FILTER !== 'all' && CURRENT_FILTER !== 'sportoto' && m.league !== CURRENT_FILTER) return false;
     return true;

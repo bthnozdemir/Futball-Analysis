@@ -31,7 +31,7 @@ from u4b_shield import (
 BASE_DIR = Path(__file__).resolve().parent
 BUNDLE_PATH = BASE_DIR / "deploy_bundle.json"
 TRT_TZ = timezone(timedelta(hours=3))
-MODEL_EPOCH_TRT = datetime(2026, 12, 30, 0, 0, tzinfo=TRT_TZ)
+MODEL_EPOCH_TRT = datetime(2027, 1, 2, 22, 0, tzinfo=TRT_TZ)
 
 ALL_LEAGUES = [
     ("tur.1", "Süper Lig", "Türkiye"),
