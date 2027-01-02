@@ -293,13 +293,13 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
 
   <article class="card">
     <h2>3. İşlenen Kişisel Veriler, Toplama Yöntemi ve Hukuki Sebepler (KVKK m. 5 &amp; m. 10)</h2>
-    <p>Sitemizdeki genel maç analizleri, haftalık 10 lig fikstürü, 2D stadyum görselleri ve canlı maç nabzı <strong>üyelik veya form doldurmadan</strong> incelenebilir. Üye olmayan ziyaretçilerde yalnızca web sunucusunun teknik güvenliği, DDoS koruması ve bağlantı sürekliliği amacıyla geçici sunucu erişim kayıtları (IP adresi ve HTTP başlıkları) işlenir; zorunlu olmayan çerezler açık onay olmadan çalıştırılmaz.</p>
-    <p><strong>Toplama Yöntemi:</strong> Kişisel verileriniz; web tarayıcınız üzerinden Google OAuth kimlik doğrulama akışı, üyelik tamamlama formu, Maç Lobisi mesaj alanı ve çerez tercih çubuğu aracılığıyla elektronik ortamda kısmen veya tamamen otomatik yollarla toplanmaktadır.</p>
+    <p>Genel analizleri üye olmadan inceleyebilirsiniz. Bu sırada IP adresi gibi teknik kayıtlar ve çerez verileri işlenebilir.</p>
+    <p>Verileriniz Google ile giriş, üyelik formu, yorum alanı ve sunucu kayıtları yoluyla elektronik ortamda toplanır. Üyelik ve yorum verileri sözleşmenin kurulması ve ifası (KVKK m.5/2-c), güvenlik kayıtları hukuki yükümlülük ve meşru menfaat (m.5/2-ç ve f), isteğe bağlı şehir ve ilçe bilgisi açık rıza (m.5/1) sebebine dayanılarak işlenir.</p>
     <ul>
       <li><strong>Kimlik ve İletişim Bilgisi (Ad-Soyad, Gmail Adresi, Profil Fotoğrafı URL'si):</strong> Yalnızca üyelik hesabının oluşturulması, oturum güvenliği ve talep yönetimi amacıyla <strong>KVKK m. 5/2-c (sözleşmenin kurulması ve ifası)</strong> ve <strong>m. 5/2-f (güvenlik meşru menfaati)</strong> hukuki sebeplerine dayanılarak işlenir. Gerçek adınız ve e-posta adresiniz diğer ziyaretçilerle kesinlikle paylaşılmaz.</li>
       <li><strong>Kullanıcı Adı (<code>@kullanici_adi</code>) ve Maç Lobisi Yorumları:</strong> Maç Lobisi topluluk özelliğinin sunulması amacıyla <strong>KVKK m. 5/2-c (sözleşmenin ifası)</strong> kapsamında işlenir; yalnızca seçtiğiniz takma adla görüntülenir, otomatik moderasyon filtresinden geçer ve ilgili maç lobisi kapandıktan 48 saat sonra kamuya açık veritabanından otomatik silinir.</li>
       <li><strong>Oturum ve Güvenlik Kayıtları (Oturum Süresi, Cihaz Türü, Sözleşme Sürüm Onay Zamanı):</strong> Sistem güvenliği, kötüye kullanımın önlenmesi ve hukuki ispat yükümlülükleri kapsamında <strong>KVKK m. 5/2-ç (hukuki yükümlülük)</strong> ve <strong>m. 5/2-f (meşru menfaat)</strong> sebepleriyle işlenir.</li>
-      <li><strong>Bölgesel Bilgi (Şehir / İlçe · Tamamen İsteğe Bağlı):</strong> Hizmetten yararlanmak için zorunlu değildir; yalnızca kullanıcının kendi özgür iradesiyle doldurması halinde <strong>KVKK m. 5/1 (açık rıza)</strong> kapsamında anonimleştirilmiş toplu istatistikler için işlenir ve dilediğiniz an silebilirsiniz.</li>
+      <li><strong>Bölgesel Bilgi (Şehir / İlçe · Tamamen İsteğe Bağlı):</strong> Hizmetten yararlanmak için zorunlu değildir; yalnızca üyelik formundaki ayrı, işaretsiz ve isteğe bağlı açık rıza kutusunun işaretlenmesi halinde <strong>KVKK m. 5/1 (açık rıza)</strong> kapsamında anonimleştirilmiş toplu istatistikler için işlenir ve dilediğiniz an silebilirsiniz.</li>
     </ul>
     <h3>Yurt Dışına Veri Aktarımı (KVKK Madde 9 Bilgilendirmesi)</h3>
     <p>İsteğe bağlı Google (Gmail) üyeliği kullanıldığında kimlik doğrulama, veritabanı ve uygulama barındırma süreçleri yurt dışında yerleşik bulut işlemcileri (<strong>Supabase Inc. / AWS</strong>, <strong>Google LLC</strong> ve <strong>Render Services Inc.</strong>) aracılığıyla yürütülmektedir. Yurt dışı veri aktarımları, <strong>6698 sayılı KVKK'nın 9. maddesinde</strong> öngörülen uygun güvenceler, standart sözleşme çerçevesi ve teknik veri güvenliği tedbirleri (HTTPS/TLS uçtan uca şifreleme, Satır Düzeyinde Güvenlik - RLS) gözetilerek gerçekleştirilir.</p>
@@ -319,18 +319,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
 
   <article class="card">
     <h2>5. KVKK Madde 11 Kapsamındaki Haklarınız ve Başvuru Usulü</h2>
-    <p>6698 sayılı KVKK'nın 11. maddesi uyarınca veri sorumlusuna başvurarak aşağıdaki hakların tamamını kullanabilirsiniz:</p>
-    <ul>
-      <li><strong>(a)</strong> Kişisel verilerinizin işlenip işlenmediğini öğrenme,</li>
-      <li><strong>(b)</strong> Kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,</li>
-      <li><strong>(c)</strong> Kişisel verilerinizin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
-      <li><strong>(ç)</strong> Yurt içinde veya yurt dışında kişisel verilerinizin aktarıldığı üçüncü kişileri bilme,</li>
-      <li><strong>(d)</strong> Kişisel verilerinizin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,</li>
-      <li><strong>(e)</strong> KVKK m. 7 şartları çerçevesinde kişisel verilerinizin silinmesini veya yok edilmesini isteme,</li>
-      <li><strong>(f)</strong> (d) ve (e) bentleri uyarınca yapılan işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,</li>
-      <li><strong>(g)</strong> İşlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme,</li>
-      <li><strong>(ğ)</strong> Kişisel verilerinizin kanuna aykırı olarak işlenmesi sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme.</li>
-    </ul>
+    <p>KVKK m.11 uyarınca verilerinizin işlenip işlenmediğini öğrenme, bilgi isteme, işleme amacını ve amaca uygun kullanımı öğrenme, yurt içinde veya dışında aktarılan üçüncü kişileri bilme, düzeltme, silme veya yok etme isteme, bu işlemlerin aktarılan kişilere bildirilmesini isteme, münhasıran otomatik analizle aleyhinize çıkan sonuca itiraz etme ve kanuna aykırı işleme nedeniyle zararınızın giderilmesini talep etme haklarına sahipsiniz.</p>
     <p><strong>Başvuru Yöntemi ve Süre:</strong> Taleplerinizi kayıtlı e-posta adresinizden <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> adresine iletebilirsiniz. Başvurularınız en geç <strong>48 saat içinde teknik incelemeye alınır</strong> ve KVKK m. 13 uyarınca talebin niteliğine göre yasal süre olan <strong>en geç 30 gün içinde</strong> ücretsiz olarak kesin sonuçlandırılır.</p>
   </article>
 """
@@ -368,7 +357,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
   <article class="card">
     <h2>3. İstatistiksel Modellerin Doğası ve Sorumluluk Reddi</h2>
     <p>Tüm olasılık ve skor simülasyonları geçmiş müsabaka verilerine dayanan matematiksel algoritmalarla otomatik olarak üretilir. Futbol; sakatlıklar, kırmızı kartlar, hakem kararları, hava koşulları ve beklenmedik anlık gelişmeler nedeniyle yüksek belirsizlik içeren bir spordur. Geçmiş sezonlardaki geriye dönük test (backtest) sonuçları gelecek maçlar için hiçbir garanti oluşturmaz.</p>
-    <p>Kullanıcılar, bu sitedeki istatistiksel bilgileri kullanarak alacakları kişisel kararlardan münhasıran kendileri sorumludur. <strong>Türk Borçlar Kanunu m. 115 uyarınca kanunen sınırlandırılamayan kast ve ağır kusur halleri saklı kalmak kaydıyla</strong>, istatistiksel simülasyon çıktılarının kullanımından doğabilecek doğrudan veya dolaylı zararlardan ICTUS Football sorumlu tutulamaz.</p>
+    <p>Kullanıcılar, bu sitedeki istatistiksel bilgileri kullanarak alacakları kişisel kararlardan münhasıran kendileri sorumludur. Bu sınırlama kanunun izin verdiği ölçüde uygulanır; kast, ağır kusur ve tüketicinin emredici hakları saklıdır.</p>
   </article>
 
   <article class="card">
@@ -378,7 +367,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
 
   <article class="card">
     <h2>5. Genel İzleyici Kapsamı ve 18+ Üyelik Koşulları</h2>
-    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri genel bilgilendirme ve spor analizi amaçlı erişime açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca <strong>18 yaşını doldurmuş (reşit)</strong> olmak, Kullanım Koşulları ile Topluluk Kurallarını kabul etmek ve KVKK Aydınlatma Metni'ni incelemek gerekir.</p>
+    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri genel bilgilendirme ve spor analizi amaçlı erişime açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca <strong>18 yaşını doldurmuş (reşit)</strong> olmak, Kullanım Koşulları ile Topluluk Kurallarını kabul etmek ve KVKK Aydınlatma Metni'ni okuduğunu beyan etmek gerekir.</p>
   </article>
 
   <article class="card">
