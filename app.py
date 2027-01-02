@@ -36,6 +36,7 @@ from auto_update_leagues import (
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
 import api_football_client as af_client
 from lobby_moderation import moderate_message as _mod_lobby_msg, normalize_word as _mod_norm_word, validate_username as _mod_validate_uname
+from special_ui import build_special_ui_payload
 
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
@@ -2793,7 +2794,13 @@ class RenderApp:
                     "toto_q": m.get("toto_q"),
                     "pq_fav": m.get("pq_fav"),
                 }
-        return {"ok": True, "sportoto": st_obj, "flags": flags}, 200
+        return {
+            "ok": True,
+            "is_admin": bool(acc.get("is_admin")),
+            "sportoto": st_obj,
+            "flags": flags,
+            "ui": build_special_ui_payload(bool(acc.get("is_admin"))),
+        }, 200
 
     def check_user_special_access(self, auth_header: str) -> tuple[dict, int]:
         """Returns whether the authenticated caller is approved for Special Mode (Admin or persistent Supabase DB grant)."""
