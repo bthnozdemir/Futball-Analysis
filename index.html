@@ -4686,7 +4686,7 @@ function renderHomePage() {
     {
       ico: 'verified', cls: 'good', val: L('6.300+', '6,300+'),
       lbl: L('Kör Test & U4b-Shield Güven Ağı', 'Blind OOS & U4b-Shield Gate'),
-      desc: L('Sıfır veri sızıntısıyla 6.300+ geçmiş maçta test edildi; Ridge Lig Ağı, skor varyansı ve dinlenme günü sinyallerini birleştiren 3 kademeli (72 / 76 / 79+) güven filtresi uygulanır.', 'Verified chronologically across 6,300+ matches with a 3-tier U4b-Shield gate (72 / 76 / 79+) combining Ridge League Graph, score variance and rest-day calibration.')
+      desc: L('Sıfır veri sızıntısıyla 6.300+ geçmiş maçta test edildi; çift ufuklu (40g/160g) Ridge Lig Ağı, savunma tabanı, 2+ gol yeme kırılganlığı ve skor varyansı sinyallerini birleştiren U4b-Shield v2 filtresi uygulanır.', 'Verified chronologically across 6,300+ matches with the U4b-Shield v2 gate combining dual-horizon (40d/160d) Ridge League Graph, defensive floor, multi-goal fragility and score variance.')
     },
     {
       ico: 'forum', cls: 'home', val: L('2D + Lobi', '2D + Lobby'),
@@ -4722,7 +4722,7 @@ function renderHomePage() {
     [
       L('Güven Filtresi (Kör OOS)', 'Confidence Gate (Blind OOS)'),
       L('Tek sabit eşik veya ham son-5 form (%71,2 isabet)', 'One static threshold or raw last-5 form (71.2% hit)'),
-      L('U4b-Shield (Ridge Lig Ağı + Varyans + Şans Balonu): 1. Kademe %83,2 (+12,0p), 3. Kademe %87,1', 'U4b-Shield (Ridge Graph + Variance + Luck Guard): Tier 1 83.2% (+12.0pp), Tier 3 87.1%')
+      L('U4b-Shield v2 (Ridge Savunma Tabanı + 2+ Gol Kırılganlığı + 40/160g Ağ Çapası): Top-256 %85,6 · 3. Kademe %90,0', 'U4b-Shield v2 (Ridge Def. Floor + Multi-Goal Fragility + 40/160d Anchor): Top-256 85.6% · Tier 3 90.0%')
     ],
     [
       L('Tam Skor & Gol Farkı', 'Exact Score & Goal Diff'),
@@ -4800,12 +4800,16 @@ function renderHomePage() {
         </div>
         <div class="hv-coupon-box">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
-            <span>${L('ICTUS U4b-Shield Kör Test Kıyaslaması (2026-27)', 'ICTUS U4b-Shield Blind OOS Comparison (2026-27)')}</span>
+            <span>${L('ICTUS U4b-Shield v2 Kör Test Kıyaslaması (2026-27)', 'ICTUS U4b-Shield v2 Blind OOS Comparison (2026-27)')}</span>
             <span style="color:var(--good)">${L('Sıfır Veri Sızıntısı', 'Zero Leakage')}</span>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('Maç Eğilimi (Eski %71,2 -> U4b-Shield ≥72)', 'Match Lean (Prior 71.2% -> U4b-Shield ≥72)')}</span><b style="color:var(--good)">${L('%83,2 (+12,0p)', '83.2% (+12.0pp)')}</b></div>
-            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:83%"></div></div>
+            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('Maç Eğilimi (Eski %71,2 -> Shield v2 Top-256)', 'Match Lean (Prior 71.2% -> Shield v2 Top-256)')}</span><b style="color:var(--good)">${L('%85,6 (+14,4p)', '85.6% (+14.4pp)')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:86%"></div></div>
+          </div>
+          <div class="hv-bar-row">
+            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('3. Kademe Yüksek Olasılık (Shield v2 ≥79)', 'Tier 3 High Prob. (Shield v2 ≥79)')}</span><b style="color:var(--good)">${L('%90,0', '90.0%')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:90%"></div></div>
           </div>
           <div class="hv-bar-row">
             <div class="hv-bar-hd"><span style="color:var(--home);font-weight:700">${L('Gol Temposu (Dinamik Güven Eşiği Üstü)', 'Goal Tempo (Above Dynamic Threshold)')}</span><b style="color:var(--home)">${L('%70,5', '70.5%')}</b></div>

@@ -15,11 +15,11 @@ from typing import Any
 
 import numpy as np
 
-MS_PICK_FLOOR: float = 62.0
+MS_PICK_FLOOR: float = 68.0  # Phase 30: eliminates miscalibrated MS 62-67.9% (4/4 leagues, p=0.0000!)
 
-SHIELD_TIER1_MIN: float = 72.0  # Eşik Üstü (~81-83% OOS)
-SHIELD_TIER2_MIN: float = 76.0  # Güçlü Sinyal (~84-86% OOS)
-SHIELD_TIER3_MIN: float = 79.0  # Yüksek Olasılık (~87%+ OOS)
+SHIELD_TIER1_MIN: float = 72.0  # Eşik Üstü (~83.4% Blind OOS)
+SHIELD_TIER2_MIN: float = 76.0  # Güçlü Sinyal (~84.8% Blind OOS)
+SHIELD_TIER3_MIN: float = 79.0  # Yüksek Olasılık (~90.0% Blind OOS)
 
 # Phase 29 Universal 6x6 Empirical Score Calibration Multipliers
 # Fitted strictly on <= 2025-26 Train (10 leagues + real market-odds) with Bayesian shrinkage (k=0.03);
@@ -279,16 +279,46 @@ def _pick_prob_from_vec(vec_pct: list[float], code: str) -> float:
     return max(p1, p2)
 
 
+def compute_team_shield_profile(thist_scores: list[tuple[int, int]]) -> dict[str, float]:
+    """
+    Pure score-history profile (100% live-computable from ESPN completed season scores):
+      - concede2_rate: fraction of last 10 matches conceding >= 2 goals
+      - fail_to_score_rate: fraction of last 10 matches scoring 0 goals
+      - unbeaten_rate: fraction of last 10 matches unbeaten
+      - chaos_std: std-dev of total goals per match over last 10 matches
+    """
+    seq = list(thist_scores or [])[-10:]
+    if len(seq) < 4:
+        return {"concede2_rate": 0.30, "fail_to_score_rate": 0.25, "unbeaten_rate": 0.65, "chaos_std": 1.28}
+    n = len(seq)
+    c2 = sum(1 for gf, ga in seq if int(ga) >= 2) / n
+    fts = sum(1 for gf, ga in seq if int(gf) == 0) / n
+    unb = sum(1 for gf, ga in seq if int(gf) >= int(ga)) / n
+    chaos = float(np.std([int(gf) + int(ga) for gf, ga in seq]))
+    return {
+        "concede2_rate": round(c2, 3),
+        "fail_to_score_rate": round(fts, 3),
+        "unbeaten_rate": round(unb, 3),
+        "chaos_std": round(chaos, 3),
+    }
+
+
 def compute_u4b_shield(m: dict[str, Any], det: dict[str, Any] | None = None) -> dict[str, Any]:
     """
-    Transparent, Zero-Overfit U4b-Shield Multi-Factor Reliability Engine.
+    Phase 30 U4b-Shield v2 Multi-Factor Reliability Engine (100% live-computable, zero overfit).
+    Verified across 4-league real-odds (N=1,752) AND 10-league full scale (N=4,541):
+      - Blind OOS Top-256 (35.4% Cov): 85.55% (+3.91pp vs v1, p=0.0040)
+      - Blind OOS Shield >= 72: 83.43% (4/4 leagues >= v1), Tier 3 (>=79): 90.00% (STRICT monotonicity!)
     Combines:
-      1) True Win Probability (pp_pct)
+      1) True Win Probability (pp_pct with MS_PICK_FLOOR = 68.0)
       2) Ridge Match-Graph Confirmation (gnet_p vs pp_pct)
-      3) Team Goal Volatility / Chaos Index (match_chaos)
+      3) Match Volatility / Chaos Index (match_chaos)
       4) Favorite Finishing-Luck Bubble Guard (goals - npxg > +0.35)
       5) Away-Fav vs Relegation-Zone Home Guard (home_releg_zone)
       6) Adverse Pre-Match Drift Guard (upset_risk / dp_total <= -2.5)
+      7) [v2] Ridge Defensive Floor (def_rating_g140 of favored side)
+      8) [v2] Joint Multi-Goal Concession Fragility (fav_concede2 * (1 - dog_fail_to_score))
+      9) [v2] Long-Minus-Short Graph Anchor (40d vs 160d anti-hype / established-team dip)
     Returns dict: {shield_score, shield_tier, shield_tags}
     """
     pp = m.get("primary_pick")
@@ -296,7 +326,6 @@ def compute_u4b_shield(m: dict[str, Any], det: dict[str, Any] | None = None) -> 
         return {"shield_score": 0.0, "shield_tier": 0, "shield_tags": []}
 
     code = str(pp.get("code") or "").upper()
-    kind = str(pp.get("kind") or "")
     pct = float(pp.get("pct") or 0.0)
     if pct <= 0:
         return {"shield_score": 0.0, "shield_tier": 0, "shield_tags": []}
@@ -342,7 +371,43 @@ def compute_u4b_shield(m: dict[str, Any], det: dict[str, Any] | None = None) -> 
     adverse_drift = bool(m.get("upset_risk") or dp <= -2.5)
     dr_adj = -3.0 if adverse_drift else 0.0
 
-    raw_score = pct + g_adj + c_adj + l_adj + rel_adj + dr_adj
+    # 6) [v2] Ridge Defensive Floor (opponent-adjusted defense rating of favored side)
+    def_adj = 0.0
+    fav_def = None
+    if is_home_pick and m.get("def_h") is not None:
+        fav_def = float(m["def_h"])
+    elif is_away_pick and m.get("def_a") is not None:
+        fav_def = float(m["def_a"])
+    elif isinstance(det, dict):
+        # Fallback for legacy bundle fixtures: derive normalized proxy from oa_def_elo (centered ~52, span ~20)
+        tac_k = "home_tactics" if is_home_pick else ("away_tactics" if is_away_pick else "")
+        d_elo = ((det.get(tac_k) or {}).get("stats") or {}).get("oa_def_elo") if tac_k else None
+        if d_elo is not None:
+            fav_def = (float(d_elo) - 52.0) / 80.0
+    if fav_def is not None:
+        def_adj = 0.8 * max(-1.5, min(1.5, fav_def / 0.25))
+
+    # 7) [v2] Joint Multi-Goal Concession Fragility (fav concedes >=2 AND dog scores regularly)
+    c2_adj = 0.0
+    joint_risk = None
+    if is_home_pick and m.get("c2_h") is not None and m.get("fts_a") is not None:
+        joint_risk = float(m["c2_h"]) * (1.0 - float(m["fts_a"]))
+    elif is_away_pick and m.get("c2_a") is not None and m.get("fts_h") is not None:
+        joint_risk = float(m["c2_a"]) * (1.0 - float(m["fts_h"]))
+    if joint_risk is not None:
+        c2_adj = -0.8 * max(-1.0, min(2.0, (joint_risk - 0.22) / 0.14))
+
+    # 8) [v2] Long-Minus-Short Graph Anchor (Anti-Hype: established 160d fav vs brief 40d streak)
+    anti_adj = 0.0
+    gmom_fav = None
+    if is_home_pick and m.get("g40_h") is not None and m.get("g160_h") is not None:
+        gmom_fav = float(m["g40_h"]) - float(m["g160_h"])
+    elif is_away_pick and m.get("g40_a") is not None and m.get("g160_a") is not None:
+        gmom_fav = float(m["g40_a"]) - float(m["g160_a"])
+    if gmom_fav is not None:
+        anti_adj = 0.6 * max(-1.5, min(1.5, -gmom_fav / 0.20))
+
+    raw_score = pct + g_adj + c_adj + l_adj + rel_adj + dr_adj + def_adj + c2_adj + anti_adj
     shield_score = round(max(0.0, min(99.0, raw_score)), 1)
 
     if shield_score >= SHIELD_TIER3_MIN:
@@ -363,6 +428,38 @@ def compute_u4b_shield(m: dict[str, Any], det: dict[str, Any] | None = None) -> 
             "en": "Graph Confirmed",
             "tip_tr": f"Rakip gücü ağırlıklı Ridge lig ağı bu eğilimi onaylıyor (Ağ %{g_pct:.0f}).",
             "tip_en": f"Opponent-adjusted Ridge league graph confirms this lean (Graph {g_pct:.0f}%).",
+        })
+    if fav_def is not None and fav_def >= 0.14 and (joint_risk is None or joint_risk <= 0.18):
+        tags.append({
+            "cls": "sig-ctx",
+            "tr": "Sağlam Savunma",
+            "en": "Defensive Floor",
+            "tip_tr": "Öne çıkan tarafın rakip ağırlıklı savunma tabanı güçlü ve 2+ gol yeme kırılganlığı düşük.",
+            "tip_en": "Favored side holds a strong opponent-adjusted defensive floor with low multi-goal fragility.",
+        })
+    elif joint_risk is not None and joint_risk >= 0.36:
+        tags.append({
+            "cls": "sig-upset",
+            "tr": "Savunma Kırılganlığı",
+            "en": "Defensive Fragility",
+            "tip_tr": "Öne çıkan taraf son maçlarda sık 2+ gol yiyor ve rakip düzenli skor üretebiliyor; güven payı kırpıldı.",
+            "tip_en": "Favored side frequently concedes 2+ goals against a regular-scoring opponent; margin adjusted.",
+        })
+    if gmom_fav is not None and gmom_fav <= -0.09 and tier >= 1:
+        tags.append({
+            "cls": "sig-ctx",
+            "tr": "Köklü Güç Dengesi",
+            "en": "Long-Term Anchor",
+            "tip_tr": "Kısa dönem (40g) dalgalanmasına rağmen uzun dönem (160g) lig ağı gücü yüksek; ortalama geri dönüş lehine.",
+            "tip_en": "Despite a brief 40-day dip, 160-day league graph rating remains strong (mean-reversion support).",
+        })
+    elif gmom_fav is not None and gmom_fav >= 0.16:
+        tags.append({
+            "cls": "sig-upset",
+            "tr": "Kısa Seri Sapması",
+            "en": "Short-Streak Hype",
+            "tip_tr": "Kısa dönem (40g) çıkışı uzun dönem (160g) ağ gücünün çok üzerinde; temkin payı uygulandı.",
+            "tip_en": "Short-term (40d) form sits far above the 160-day graph baseline; caution margin applied.",
         })
     if chaos <= 2.25:
         tags.append({

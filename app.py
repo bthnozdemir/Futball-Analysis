@@ -987,6 +987,7 @@ class RenderApp:
                 "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
                 "prematch_locked", "prematch_locked_at",
                 "gnet_p", "match_chaos", "home_releg_zone", "fin_luck_h", "fin_luck_a",
+                "def_h", "def_a", "g40_h", "g40_a", "g160_h", "g160_a", "c2_h", "c2_a", "fts_h", "fts_a",
                 "shield_score", "shield_tier", "shield_tags",
             ):
                 if k in m:
@@ -1076,6 +1077,11 @@ class RenderApp:
             "home_releg_zone": bool(m.get("home_releg_zone")),
             "fin_luck_h": m.get("fin_luck_h"),
             "fin_luck_a": m.get("fin_luck_a"),
+            "def_h": m.get("def_h"), "def_a": m.get("def_a"),
+            "g40_h": m.get("g40_h"), "g40_a": m.get("g40_a"),
+            "g160_h": m.get("g160_h"), "g160_a": m.get("g160_a"),
+            "c2_h": m.get("c2_h"), "c2_a": m.get("c2_a"),
+            "fts_h": m.get("fts_h"), "fts_a": m.get("fts_a"),
             "shield_score": m.get("shield_score"),
             "shield_tier": m.get("shield_tier"),
             "shield_tags": m.get("shield_tags"),
@@ -1102,6 +1108,7 @@ class RenderApp:
             "top_scores_str", "dp_total", "dp_fav", "pq_fav", "upset_risk",
             "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
             "gnet_p", "match_chaos", "home_releg_zone", "fin_luck_h", "fin_luck_a",
+            "def_h", "def_a", "g40_h", "g40_a", "g160_h", "g160_a", "c2_h", "c2_a", "fts_h", "fts_a",
             "shield_score", "shield_tier", "shield_tags",
         ):
             if k in snap and snap[k] is not None:

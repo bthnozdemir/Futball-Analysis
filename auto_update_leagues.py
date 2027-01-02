@@ -24,6 +24,7 @@ from u4b_shield import (
     MS_PICK_FLOOR,
     apply_6x6_score_calibration,
     apply_u4b_hybrid_blend,
+    compute_team_shield_profile,
     compute_u4b_shield,
     pick_calibrated_exact_score,
     predict_graph_1x2,
@@ -810,8 +811,10 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         except Exception:
             pass
 
-    # Solve League-Wide Ridge Match-Graph (opponent-adjusted attack/defense + home_adv, zero leakage)
+    # Solve League-Wide Dual-Horizon Ridge Match-Graph (40d / 140d / 160d, opponent-adjusted, zero leakage)
     gnet = solve_ridge_match_graph(parsed_hist, now_utc.timestamp(), half_life_days=140.0, ridge_lam=8.0)
+    gnet_40 = solve_ridge_match_graph(parsed_hist, now_utc.timestamp(), half_life_days=40.0, ridge_lam=8.0)
+    gnet_160 = solve_ridge_match_graph(parsed_hist, now_utc.timestamp(), half_life_days=160.0, ridge_lam=8.0)
     all_league_teams = sorted(gp_tbl.keys(), key=lambda t: (-pts_tbl[t], -(gf_tbl[t] - ga_tbl[t]), -gf_tbl[t], t))
     n_league_teams = max(len(all_league_teams), 16)
     rank_map = {t: idx + 1 for idx, t in enumerate(all_league_teams)}
@@ -954,9 +957,15 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
         # Pre-compute rest days, match volatility (chaos), and relegation-zone status BEFORE U4b blend!
         rest_h = round(min(14.0, (dt_ko - last_dt[hid].astimezone(TRT_TZ)).total_seconds() / 86400.0), 1) if (dt_ko and hid in last_dt) else 7.0
         rest_a = round(min(14.0, (dt_ko - last_dt[aid].astimezone(TRT_TZ)).total_seconds() / 86400.0), 1) if (dt_ko and aid in last_dt) else 7.0
-        h_chaos = float(np.std([x[0] + x[1] for x in hh])) if len(hh) >= 4 else 1.28
-        a_chaos = float(np.std([x[0] + x[1] for x in ha])) if len(ha) >= 4 else 1.28
-        match_chaos = round(h_chaos + a_chaos, 2)
+        h_prof = compute_team_shield_profile(hh)
+        a_prof = compute_team_shield_profile(ha)
+        match_chaos = round(h_prof["chaos_std"] + a_prof["chaos_std"], 2)
+        def_h_val = round(float(gnet["def"][hid]), 4) if (gnet and hid in gnet["def"]) else None
+        def_a_val = round(float(gnet["def"][aid]), 4) if (gnet and aid in gnet["def"]) else None
+        g40_h_val = round(float(gnet_40["att"][hid] + gnet_40["def"][hid]), 4) if (gnet_40 and hid in gnet_40["att"]) else None
+        g40_a_val = round(float(gnet_40["att"][aid] + gnet_40["def"][aid]), 4) if (gnet_40 and aid in gnet_40["att"]) else None
+        g160_h_val = round(float(gnet_160["att"][hid] + gnet_160["def"][hid]), 4) if (gnet_160 and hid in gnet_160["att"]) else None
+        g160_a_val = round(float(gnet_160["att"][aid] + gnet_160["def"][aid]), 4) if (gnet_160 and aid in gnet_160["att"]) else None
         rank_h = rank_map.get(hid, n_league_teams // 2)
         rank_a = rank_map.get(aid, n_league_teams // 2)
         home_releg_zone = bool(gp_tbl[hid] >= 8 and (rank_h >= n_league_teams - releg_slots + 1 or pts_tbl[hid] <= releg_cutoff_pts + 2))
@@ -1091,9 +1100,19 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
             "live_gk_elo_h": ht_obj["stats"]["oa_def_elo"], "live_gk_elo_a": at_obj["stats"]["oa_def_elo"],
             "upset_risk": bool(dp_tot <= -2.5),
             "dc_pick": dc_best[1], "dc_pct": round(dc_best[0], 1),
-            "cal_version": "v7.0_u4b_shield_graph",
+            "cal_version": "v7.1_u4b_shield_v2",
             "gnet_p": gnet_pct_list,
             "match_chaos": match_chaos,
+            "def_h": def_h_val,
+            "def_a": def_a_val,
+            "g40_h": g40_h_val,
+            "g40_a": g40_a_val,
+            "g160_h": g160_h_val,
+            "g160_a": g160_a_val,
+            "c2_h": h_prof["concede2_rate"],
+            "c2_a": a_prof["concede2_rate"],
+            "fts_h": h_prof["fail_to_score_rate"],
+            "fts_a": a_prof["fail_to_score_rate"],
             "rank_h": rank_h,
             "rank_a": rank_a,
             "n_teams": n_league_teams,
