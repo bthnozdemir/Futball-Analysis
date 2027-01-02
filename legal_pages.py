@@ -354,8 +354,19 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
   </article>
 
   <article class="card">
-    <h2>5. Genel İzleyici Kapsamı ve Üyelik Koşulları</h2>
-    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme ve analiz amaçlı erişimine açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve kişisel profil oluşturmak için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları'nın onaylanması yeterlidir.</p>
+    <h2>5. Genel İzleyici Kapsamı ve 18+ Üyelik Koşulları</h2>
+    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri genel bilgilendirme ve spor analizi amaçlı erişime açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak, KVKK açık rızası vermek ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca <strong>18 yaşını doldurmuş (reşit)</strong> olmak ve Kullanım Koşulları, Topluluk Kuralları ile KVKK Aydınlatma Metni'ni onaylamak gerekir.</p>
+  </article>
+
+  <article class="card">
+    <h2>6. Maç Lobisi Topluluk Kuralları ve 5651 Yer Sağlayıcı Bildirimi</h2>
+    <p>Maç Lobilerinde kullanıcılar tarafından paylaşılan tüm yorumların hukuki ve cezai sorumluluğu bizzat ilgili içeriği üreten üyeye aittir. ICTUS Football, 5651 sayılı Kanun kapsamında yer sağlayıcı niteliğiyle aşağıdaki önleyici kuralları otomatik olarak uygular:</p>
+    <ul>
+      <li>Küfür, hakaret, nefret söylemi, harici web bağlantısı, telefon numarası, IBAN ve ticari reklam paylaşımı yasaktır ve sunucu taraflı otomatik filtrelerle engellenir.</li>
+      <li>7258 sayılı Kanuna aykırı yasa dışı bahis, kupon satışı, VIP grup veya oran yönlendirmesi paylaşımı kesinlikle yasaktır.</li>
+      <li>Topluluk tarafından 3 farklı üyece raporlanan mesajlar otomatik olarak gizlenir; maç lobileri karşılaşma bitiminden 30 dakika sonra kapanır ve mesajlar 48 saat içinde veritabanından otomatik silinir.</li>
+      <li>Hukuka aykırı içeriklere ilişkin uyar-kaldır bildirimleri için <a href="/iletisim">İletişim</a> sayfası veya <strong>bthnson@gmail.com</strong> adresi üzerinden ulaşabilirsiniz.</li>
+    </ul>
   </article>
 """
         return _page_shell(

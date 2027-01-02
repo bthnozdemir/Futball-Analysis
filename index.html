@@ -4,10 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>ICTUS Football · Futbol Veri Bilimi ve Eğlence Amaçlı Maç Simülasyonu</title>
-<meta name="description" content="ICTUS Football: 11 futbol ligi için beklenen gol (xG), 2D taktik saha görselleştirmesi, canlı maç nabzı ve eğlence amaçlı yapay zeka skor simülasyonu. Bahis hizmeti sunmaz." />
+<meta name="description" content="ICTUS Football: 10 futbol ligi için beklenen gol (xG), 2D taktik saha görselleştirmesi, canlı maç nabzı, topluluk maç lobisi ve eğlence amaçlı yapay zeka skor simülasyonu. Bahis hizmeti sunmaz." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="ICTUS Football · Futbol Veri Bilimi ve Eğlence Amaçlı Simülasyon" />
-<meta property="og:description" content="11 futbol liginde istatistiksel futbol analizi, 2D stadyum simülasyonu ve eğlence amaçlı AI skor modelleri. Bağımsız spor veri platformu." />
+<meta property="og:description" content="10 futbol liginde istatistiksel futbol analizi, 2D stadyum simülasyonu ve eğlence amaçlı AI skor modelleri. Bağımsız spor veri platformu." />
 <meta property="og:image" content="https://ictusfootball.onrender.com/apple-touch-icon.png" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -20,7 +20,7 @@
   "@type": "WebSite",
   "name": "ICTUS Football",
   "url": "https://ictusfootball.onrender.com/",
-  "description": "11 futbol ligi icin bagimsiz futbol veri bilimi, beklenen gol (xG) analizi ve eglence amacli istatistiksel mac simulasyonu platformu.",
+  "description": "10 futbol ligi icin bagimsiz futbol veri bilimi, beklenen gol (xG) analizi ve eglence amacli istatistiksel mac simulasyonu platformu.",
   "inLanguage": ["tr", "en"]
 }
 </script>
@@ -3817,7 +3817,7 @@
               <div class="seg">
                 <button class="seg-btn active" onclick="setProbView('hybrid', this)">Karma</button>
                 <button class="seg-btn" onclick="setProbView('v6', this)">Model</button>
-                <button class="seg-btn" onclick="setProbView('market', this)">Piyasa</button>
+                <button class="seg-btn" onclick="setProbView('market', this)">Konsensüs</button>
               </div>
             </div>
             <div id="prob-track" class="prob-bar"></div>
@@ -4555,7 +4555,7 @@ function applyStaticI18n() {
   if (pBtns.length >= 3) {
     pBtns[0].textContent = L('Karma', 'Hybrid');
     pBtns[1].textContent = L('Model', 'Model');
-    pBtns[2].textContent = L('Piyasa', 'Market');
+    pBtns[2].textContent = spMode ? L('Piyasa', 'Market') : L('Konsensüs', 'Consensus');
   }
   const sumBtn = document.querySelector('.hero-btns button[onclick*="analysis"]');
   if (sumBtn) sumBtn.innerHTML = `<span class="ms" style="font-size:16px">bar_chart</span> <span>${L('<span class="mob-hide-lbl">Maç </span>Özeti', '<span class="mob-hide-lbl">Match </span>Summary')}</span>`;
@@ -5126,18 +5126,20 @@ function getLegalSections() {
     ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is prohibited. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
     ['4. Consumer Protection & Model Transparency (Law No. 6502)', 'In accordance with consumer protection and model transparency principles, ICTUS Football makes zero misleading or guaranteed-result claims. Historical backtest figures reflect strictly past test performance and do not guarantee future match outcomes.'],
     ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
-    ['6. General Audience & Optional Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail profile is subject to standard Google account terms and acceptance of our Privacy Policy.'],
+    ['6. General Audience & Optional 18+ Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail account and posting in Match Lobbies requires being 18 years of age or older (legal contract and data consent capacity) and accepting our Terms of Use, Community Rules and Privacy Notice.'],
     ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
-    ['8. Privacy, Cross-Border Cloud Infrastructure, Cookies & KVKK / GDPR', 'Public analytics require zero account and zero personal data. If you voluntarily sign in with Google (Gmail), authentication and storage use cloud providers located abroad: Supabase Inc. (AWS), Google LLC (OAuth) and Render Services Inc., protected by HTTPS/TLS and Row Level Security. Real name and email are never shared with other visitors. Match Lobby comments are displayed strictly under your chosen @username, pass automated moderation and are auto-deleted after 48 hours. City/district is completely optional. Full policy: /gizlilik-politikasi.']
+    ['8. Privacy, Cross-Border Cloud Infrastructure, Cookies & KVKK / GDPR', 'Public analytics require zero account and zero personal data. If you voluntarily sign in with Google (Gmail), authentication and storage use cloud providers located abroad: Supabase Inc. (AWS), Google LLC (OAuth) and Render Services Inc., protected by HTTPS/TLS and Row Level Security. Real name and email are never shared with other visitors. Match Lobby comments are displayed strictly under your chosen @username, pass automated moderation and are auto-deleted after 48 hours. City/district is completely optional. Full policy: /gizlilik-politikasi.'],
+    ['9. Match Lobby Community Rules & Law No. 5651 Hosting Notice', 'Each user bears full personal legal responsibility for messages posted in Match Lobbies. Profanity, hate speech, personal insults, external links, phone/IBAN sharing, commercial spam and any betting/gambling promotion (Law No. 7258) are strictly prohibited and blocked by automated filters. Messages reported by 3 distinct members are hidden automatically, lobbies close 30 minutes after full time and messages auto-purge after 48 hours. Notice-and-takedown requests: bthnson@gmail.com.']
   ] : [
     ['1. Hizmetin Niteliği (Yalnızca Eğlence ve Spor Veri Analizi)', 'ICTUS Football; yalnızca eğlence, bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir futbol veri bilimi platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
     ['2. Yapay Zeka Skor Simülasyonu ve Olasılık Feragatnamesi', 'Sitede yer alan tüm maç olasılıkları, beklenen gol (xG), yapay zeka skor simülasyonları, 5 dakikalık maç akışları ve 2D taktik saha simülasyonları geçmiş verilere dayalı istatistiksel modeller (Elo, PageRank, Markov akışı, Bayesian 0-0 ağı) tarafından yalnızca eğlence ve istatistiksel analiz amacıyla otomatik üretilir. Bahis veya finansal tavsiye değildir; hiçbir içerik sonuç veya kazanç garantisi vermez.'],
     ['3. 7258 Sayılı Kanun ve 5651 Sayılı Kanun Uyumu', 'Türkiye Cumhuriyeti mevzuatına göre spor müsabakalarına dayalı bahisler yalnızca Spor Toto Teşkilat Başkanlığı tarafından yetkilendirilmiş resmi kurumlarca oynatılabilir. 7258 sayılı Kanun kapsamında yetkisiz bahis oynatmak, aracılık etmek veya reklamını/teşvikini yapmak yasaktır. ICTUS Football bu kapsama girecek hiçbir bağlantı, reklam veya yönlendirme barındırmaz.'],
     ['4. 6502 Sayılı Tüketici Kanunu ve Şeffaflık İlkeleri', 'Sitede gerçeğe aykırı, abartılı veya yanıltıcı kesin sonuç ya da kazanç vaadi yer almaz. Paylaşılan geriye dönük test (backtest) oranları yalnızca geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
     ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
-    ['6. Genel İzleyici Kapsamı ve Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve eğlence amaçlı simülasyonlar tüm futbolseverlerin genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve kişisel profil oluşturmak için geçerli bir Google hesabına sahip olunması ve KVKK Aydınlatma Metni ile Kullanım Koşulları\'nın onaylanması yeterlidir.'],
+    ['6. Genel İzleyici Kapsamı ve 18+ Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak, KVKK açık rızası vermek ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca 18 yaşını doldurmuş (reşit) olmak ve Kullanım Koşulları ile Topluluk Kurallarını onaylamak gerekir.'],
     ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
-    ['8. Gizlilik, Yurt Dışı Aktarım (KVKK m. 9), Çerezler ve AdSense', 'Genel maç analizleri üye olmadan tamamen anonim incelenebilir. İsteğe bağlı Google (Gmail) üyeliğinde ad soyad, e-posta ve profil fotoğrafınız yurt dışında yerleşik bulut sağlayıcılar (Supabase Inc., Google LLC, Render Services Inc.) üzerinde HTTPS/TLS ve RLS korumasıyla işlenir; gerçek adınız ve e-postanız diğer ziyaretçilerle kesinlikle paylaşılmaz. Maç lobilerine yazdığınız yorumlar yalnızca seçtiğiniz @kullanici_adi ile görünür, otomatik filtreden geçer ve 48 saat içinde otomatik silinir. Şehir/ilçe alanı tamamen isteğe bağlıdır. Tam metin: /gizlilik-politikasi.']
+    ['8. Gizlilik, Yurt Dışı Aktarım (KVKK m. 9), Çerezler ve AdSense', 'Genel maç analizleri üye olmadan tamamen anonim incelenebilir. İsteğe bağlı Google (Gmail) üyeliğinde ad soyad, e-posta ve profil fotoğrafınız yurt dışında yerleşik bulut sağlayıcılar (Supabase Inc., Google LLC, Render Services Inc.) üzerinde HTTPS/TLS ve RLS korumasıyla işlenir; gerçek adınız ve e-postanız diğer ziyaretçilerle kesinlikle paylaşılmaz. Maç lobilerine yazdığınız yorumlar yalnızca seçtiğiniz @kullanici_adi ile görünür, otomatik filtreden geçer ve 48 saat içinde otomatik silinir. Şehir/ilçe alanı tamamen isteğe bağlıdır. Tam metin: /gizlilik-politikasi.'],
+    ['9. Maç Lobisi Topluluk Kuralları ve 5651 Yer Sağlayıcı Bildirimi', 'Maç Lobilerinde paylaşılan tüm yorumların hukuki ve cezai sorumluluğu bizzat yazan üyeye aittir. Küfür, hakaret, nefret söylemi, harici bağlantı/reklam, telefon/IBAN paylaşımı ile 7258 sayılı Kanuna aykırı bahis/kupon teşviki kesinlikle yasaktır ve otomatik filtrelerce engellenir. 3 farklı üye tarafından raporlanan mesajlar otomatik gizlenir; lobiler maç bitiminden 30 dk sonra kapanır ve mesajlar 48 saat içinde silinir. Uyar-kaldır bildirimleri: bthnson@gmail.com.']
   ];
 }
 
@@ -5152,50 +5154,80 @@ function computeAiConfidenceMeta(m) {
   const t1 = typeof getPrimaryConfTier === 'function' ? getPrimaryConfTier(m) : 0;
   const t2 = typeof getOUConfTier === 'function' ? getOUConfTier(m) : 0;
   const maxT = Math.max(t1, t2);
+  const spConf = Boolean(typeof HAS_SPECIAL_ACCESS !== 'undefined' && HAS_SPECIAL_ACCESS);
   const thr = typeof getLeagueConfThr === 'function' ? getLeagueConfThr(m && m.league) : { ms: 55, dc: 72, ou25: 60, ou15_35: 74 };
 
   let tier = 'low', cls = 'low';
   let lbl = L('Eşik Altı · Dengeli', 'Below Threshold · Balanced');
   let shortLbl = L('Eşik Altı', 'Below Thr.');
-  let tip = L(
-    `Bu maçta ne Ana Tahmin ne de Alt/Üst bu ligin dinamik güven eşiğini (MS %${thr.ms} · ÇŞ %${thr.dc} · 2,5 %${thr.ou25}) aşmıyor.`,
-    `Neither Top Pick nor O/U exceeds this league's dynamic thresholds (MS ${thr.ms}% · DC ${thr.dc}% · O/U 2.5 ${thr.ou25}%).`
-  );
+  let tip = spConf
+    ? L(
+      `Bu maçta ne Ana Tahmin ne de Alt/Üst bu ligin dinamik güven eşiğini (MS %${thr.ms} · ÇŞ %${thr.dc} · 2,5 %${thr.ou25}) aşmıyor.`,
+      `Neither Top Pick nor O/U exceeds this league's dynamic thresholds (MS ${thr.ms}% · DC ${thr.dc}% · O/U 2.5 ${thr.ou25}%).`
+    )
+    : L(
+      `Bu maçta Maç Eğilimi ve Gol Temposu bu ligin dinamik istatistiksel güven eşiğini (%${thr.ms} · %${thr.dc} · %${thr.ou25}) aşmıyor.`,
+      `Neither Match Lean nor Goal Tempo exceeds this league's dynamic statistical thresholds (${thr.ms}% · ${thr.dc}% · ${thr.ou25}%).`
+    );
   let divNote = '';
 
   if (hasRisk) {
     tier = 'mid'; cls = 'mid';
     lbl = L('Sürpriz Sinyali · Dikkat', 'Upset Signal · Watch');
     shortLbl = L('Sürpriz Sinyali', 'Upset Signal');
-    tip = L(
-      `Maç öncesi piyasa olasılıklarında favori aleyhine sert kayma (-2,5p+) tespit edildi; güven seviyesi otomatik yumuşatıldı.`,
-      `Sharp pre-match probability drift (-2.5p+) detected against the favorite; confidence tier softened automatically.`
-    );
+    tip = spConf
+      ? L(
+        `Maç öncesi piyasa olasılıklarında favori aleyhine sert kayma (-2,5p+) tespit edildi; güven seviyesi otomatik yumuşatıldı.`,
+        `Sharp pre-match probability drift (-2.5p+) detected against the favorite; confidence tier softened automatically.`
+      )
+      : L(
+        `Maç öncesi istatistiksel akışta favori aleyhine belirgin kayma (-2,5p+) tespit edildi; güven seviyesi otomatik yumuşatıldı.`,
+        `Notable pre-match probability shift (-2.5p+) detected against the favorite; confidence tier softened automatically.`
+      );
     divNote = tip;
   } else if (t1 > 0 && t2 > 0) {
     tier = 'high'; cls = 'high';
     lbl = maxT >= 3 ? L('Çok Yüksek Güven (Taraf + Gol)', 'Peak Confidence (Side + Goals)') : L('Çift Güven (Taraf + Gol)', 'Dual Confidence (Side + Goals)');
     shortLbl = maxT >= 3 ? L('Çok Yüksek', 'Peak') : L('Çift Güven', 'Dual');
-    tip = L(
-      `Hem Ana Tahmin hem Alt/Üst bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3 ve ${t2}/3).`,
-      `Both Top Pick and O/U exceed this league's dynamic confidence threshold (Tier ${t1}/3 and ${t2}/3).`
-    );
+    tip = spConf
+      ? L(
+        `Hem Ana Tahmin hem Alt/Üst bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3 ve ${t2}/3).`,
+        `Both Top Pick and O/U exceed this league's dynamic confidence threshold (Tier ${t1}/3 and ${t2}/3).`
+      )
+      : L(
+        `Hem Maç Eğilimi hem Gol Temposu bu ligin dinamik istatistiksel güven eşiğini aştı (Seviye ${t1}/3 ve ${t2}/3).`,
+        `Both Match Lean and Goal Tempo exceed this league's dynamic statistical confidence threshold (Tier ${t1}/3 and ${t2}/3).`
+      );
   } else if (t1 > 0) {
     tier = t1 >= 2 ? 'high' : 'mid'; cls = t1 >= 2 ? 'high' : 'mid';
-    lbl = t1 >= 3 ? L('Ana Tahmin · Çok Yüksek Güven', 'Top Pick · Peak Confidence') : (t1 === 2 ? L('Ana Tahmin · Güçlü Güven', 'Top Pick · Strong Confidence') : L('Ana Tahmin Güvenli', 'Top Pick Confident'));
+    lbl = spConf
+      ? (t1 >= 3 ? L('Ana Tahmin · Çok Yüksek Güven', 'Top Pick · Peak Confidence') : (t1 === 2 ? L('Ana Tahmin · Güçlü Güven', 'Top Pick · Strong Confidence') : L('Ana Tahmin Güvenli', 'Top Pick Confident')))
+      : (t1 >= 3 ? L('Maç Eğilimi · Çok Yüksek Güven', 'Match Lean · Peak Confidence') : (t1 === 2 ? L('Maç Eğilimi · Güçlü Güven', 'Match Lean · Strong Confidence') : L('Maç Eğilimi Güvenli', 'Match Lean Confident')));
     shortLbl = t1 >= 3 ? L('Çok Yüksek', 'Peak') : L('Taraf Güvenli', 'Side Conf.');
-    tip = L(
-      `Ana Tahmin bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3); Alt/Üst eşik altında kaldığı için yalnızca bilgilendirme amaçlı.`,
-      `Top Pick exceeds this league's dynamic threshold (Tier ${t1}/3); O/U is below threshold (informational only).`
-    );
+    tip = spConf
+      ? L(
+        `Ana Tahmin bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3); Alt/Üst eşik altında kaldığı için yalnızca bilgilendirme amaçlı.`,
+        `Top Pick exceeds this league's dynamic threshold (Tier ${t1}/3); O/U is below threshold (informational only).`
+      )
+      : L(
+        `Maç Eğilimi bu ligin dinamik istatistiksel güven eşiğini aştı (Seviye ${t1}/3); Gol Temposu eşik altında.`,
+        `Match Lean exceeds this league's dynamic statistical threshold (Tier ${t1}/3); Goal Tempo is below threshold.`
+      );
   } else if (t2 > 0) {
     tier = t2 >= 2 ? 'high' : 'mid'; cls = t2 >= 2 ? 'high' : 'mid';
-    lbl = t2 >= 3 ? L('Alt / Üst · Çok Yüksek Güven', 'O / U · Peak Confidence') : (t2 === 2 ? L('Alt / Üst · Güçlü Güven', 'O / U · Strong Confidence') : L('Alt / Üst Güvenli', 'O / U Confident'));
+    lbl = spConf
+      ? (t2 >= 3 ? L('Alt / Üst · Çok Yüksek Güven', 'O / U · Peak Confidence') : (t2 === 2 ? L('Alt / Üst · Güçlü Güven', 'O / U · Strong Confidence') : L('Alt / Üst Güvenli', 'O / U Confident')))
+      : (t2 >= 3 ? L('Gol Temposu · Çok Yüksek Güven', 'Goal Tempo · Peak Confidence') : (t2 === 2 ? L('Gol Temposu · Güçlü Güven', 'Goal Tempo · Strong Confidence') : L('Gol Temposu Güvenli', 'Goal Tempo Confident')));
     shortLbl = t2 >= 3 ? L('Çok Yüksek', 'Peak') : L('Gol Güvenli', 'Goals Conf.');
-    tip = L(
-      `Alt/Üst tahmini bu ligin dinamik güven eşiğini aştı (Seviye ${t2}/3); taraf tahmini eşik altında.`,
-      `O/U pick exceeds this league's dynamic threshold (Tier ${t2}/3); match side is below threshold.`
-    );
+    tip = spConf
+      ? L(
+        `Alt/Üst tahmini bu ligin dinamik güven eşiğini aştı (Seviye ${t2}/3); taraf tahmini eşik altında.`,
+        `O/U pick exceeds this league's dynamic threshold (Tier ${t2}/3); match side is below threshold.`
+      )
+      : L(
+        `Gol Temposu sinyali bu ligin dinamik istatistiksel güven eşiğini aştı (Seviye ${t2}/3); taraf eğilimi eşik altında.`,
+        `Goal Tempo signal exceeds this league's dynamic statistical threshold (Tier ${t2}/3); match lean is below threshold.`
+      );
   }
   return { tier, cls, lbl, shortLbl, tip, favProb, favSide, divKind: '', divTag: '', divNote };
 }
@@ -5942,6 +5974,7 @@ const LEGAL_CONSENT_KEY = 'ictus_legal_consent_v1';
 let GATE_DECLINED = false;
 let GATE_CHK_AGE = false;
 let GATE_CHK_TERMS = false;
+let GATE_CHK_LOBBY = false;
 
 function hasLegalConsent() {
   try {
@@ -5978,7 +6011,7 @@ function hideLegalGate() {
 }
 
 function acceptLegalGate() {
-  if (!(GATE_CHK_AGE && GATE_CHK_TERMS)) return;
+  if (!(GATE_CHK_AGE && GATE_CHK_TERMS && GATE_CHK_LOBBY)) return;
   saveLegalConsent();
   hideLegalGate();
 }
@@ -6120,11 +6153,15 @@ function renderLegalGate(declined = false) {
     <div class="gate-checks">
       <label id="gate-lbl-terms" class="gate-chk ${GATE_CHK_TERMS ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
         <input id="gate-inp-terms" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_TERMS ? 'checked' : ''} onchange="toggleGateCheck('terms', this.checked)" />
-        <span>${L('Kullanım Koşulları ile tüm analiz ve simülasyonların yalnızca eğlence ve spor veri bilimi amaçlı olduğunu (bahis tavsiyesi olmadığını) kabul ediyorum.', 'I accept the Terms of Use and acknowledge all analyses and simulations are strictly for entertainment and sports data science.')}</span>
+        <span><strong>${L('Kullanım Koşulları & Eğlence Feragatnamesi:', 'Terms & Entertainment Disclaimer:')}</strong> ${L('Tüm yapay zeka skor simülasyonları ve olasılıkların yalnızca eğlence ve spor veri bilimi amaçlı olduğunu, bahis tavsiyesi veya sonuç garantisi içermediğini kabul ediyorum.', 'I accept that all AI score simulations and probabilities are strictly for entertainment and sports data science, with no betting advice or guaranteed outcomes.')}</span>
+      </label>
+      <label id="gate-lbl-lobby" class="gate-chk ${GATE_CHK_LOBBY ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
+        <input id="gate-inp-lobby" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_LOBBY ? 'checked' : ''} onchange="toggleGateCheck('lobby', this.checked)" />
+        <span><strong>${L('Maç Lobisi Kuralları & 5651 Sorumluluğu:', 'Match Lobby Rules & User Responsibility:')}</strong> ${L('Lobide paylaştığım yorumlardan bizzat sorumlu olduğumu; küfür, hakaret, link/reklam ve yasa dışı bahis paylaşımının yasak olduğunu, yorumların yalnızca @kullanici_adi ile görünüp 48 saat içinde otomatik silineceğini kabul ediyorum.', 'I take personal responsibility for my Match Lobby posts; profanity, links/ads and gambling promotions are prohibited; posts show only my @username and auto-delete in 48 hours.')}</span>
       </label>
       <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
         <input id="gate-inp-age" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
-        <span>${L('KVKK Aydınlatma Metni\'ni okudum; isteğe bağlı Gmail üyeliğimde verilerimin güvenli bulut altyapısında (Supabase, Google, Render) işlenmesini ve maç lobisinde yalnızca seçtiğim @kullanici_adi ile (48 saat sonra otomatik silinecek şekilde) yorum paylaşabileceğimi onaylıyorum.', 'I have read the Privacy Notice and accept that my optional Gmail account is processed securely via Supabase, Google and Render, and my Match Lobby posts appear strictly under my @username (auto-deleted after 48h).')}</span>
+        <span><strong>${L('18+ Reşitlik Beyanı & KVKK Aydınlatma:', '18+ Legal Capacity & KVKK Privacy:')}</strong> ${L('18 yaşını doldurduğumu beyan eder; KVKK Aydınlatma Metni\'ni okuyarak isteğe bağlı Gmail üyeliğimde hesap bilgilerimin güvenli bulut altyapısında (Supabase, Google, Render) işlenmesini onaylıyorum.', 'I confirm I am 18 years of age or older, have read the Privacy Notice, and consent to secure cloud processing (Supabase, Google, Render) for my optional Gmail account.')}</span>
       </label>
     </div>
     ${errBox}
@@ -6312,7 +6349,7 @@ function getMyUsername() {
 
 function _canSubmitOnboarding() {
   const u = _sanitizeUsernameInput(ONB_USERNAME);
-  return Boolean(u.length >= 3 && GATE_SCROLLED_END && GATE_CHK_TERMS && GATE_CHK_AGE);
+  return Boolean(u.length >= 3 && GATE_SCROLLED_END && GATE_CHK_TERMS && GATE_CHK_LOBBY && GATE_CHK_AGE);
 }
 
 function _syncOnboardingSubmitBtn() {
@@ -6341,11 +6378,11 @@ function onGateLegalScroll(el) {
       hint.classList.add('done');
       hint.innerHTML = `<span class="ms" style="font-size:16px">check_circle</span><span>${L('Metnin tamamı okundu, artık aşağıdaki maddeleri onaylayabilirsiniz.', 'Full notice read. You may now confirm the checkboxes below.')}</span>`;
     }
-    ['gate-lbl-terms', 'gate-lbl-age'].forEach(id => {
+    ['gate-lbl-terms', 'gate-lbl-lobby', 'gate-lbl-age'].forEach(id => {
       const l = document.getElementById(id);
       if (l) l.classList.remove('locked');
     });
-    ['gate-inp-terms', 'gate-inp-age'].forEach(id => {
+    ['gate-inp-terms', 'gate-inp-lobby', 'gate-inp-age'].forEach(id => {
       const i = document.getElementById(id);
       if (i) i.disabled = false;
     });
@@ -6356,10 +6393,13 @@ function onGateLegalScroll(el) {
 function toggleGateCheck(which, val) {
   if (!GATE_SCROLLED_END) return;
   if (which === 'age') GATE_CHK_AGE = Boolean(val);
+  else if (which === 'lobby') GATE_CHK_LOBBY = Boolean(val);
   else GATE_CHK_TERMS = Boolean(val);
   const lblAge = document.getElementById('gate-lbl-age');
+  const lblLobby = document.getElementById('gate-lbl-lobby');
   const lblTerms = document.getElementById('gate-lbl-terms');
   if (lblAge) lblAge.classList.toggle('checked', GATE_CHK_AGE);
+  if (lblLobby) lblLobby.classList.toggle('checked', GATE_CHK_LOBBY);
   if (lblTerms) lblTerms.classList.toggle('checked', GATE_CHK_TERMS);
   _syncOnboardingSubmitBtn();
 }
@@ -6469,7 +6509,7 @@ async function submitUserOnboarding() {
     username,
     city,
     district,
-    terms_version: 'v2',
+    terms_version: 'v3',
     terms_accepted_at: new Date().toISOString(),
   };
 
@@ -6825,7 +6865,7 @@ async function initAuthSystem() {
       if (CURRENT_USER) {
         startUserSessionTracker(false);
         if (changed) {
-          GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+          GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false; GATE_CHK_LOBBY = false;
           await loadUserProfile();
           if (USER_PROFILE) {
             hideLegalGate();
@@ -6844,7 +6884,7 @@ async function initAuthSystem() {
         stopUserSessionTracker(false);
         USER_PROFILE = null;
         SAVED_PLANS = [];
-        GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+        GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false; GATE_CHK_LOBBY = false;
         setSpecialAccessState(false);
         hideLegalGate();
         updateSavePlanButtons();
@@ -6869,7 +6909,7 @@ async function initAuthSystem() {
       }
       if (CURRENT_VIEW === 'admin' && isAdminUser()) enterAdminView();
     } else {
-      GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+      GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false; GATE_CHK_LOBBY = false;
       setSpecialAccessState(false);
       showLegalGate(false);
     }
@@ -6915,7 +6955,7 @@ async function handleGoogleGISResponse(response) {
       if (!alreadySet) {
         CURRENT_USER = _userFromSession(data.user);
         startUserSessionTracker(false);
-        GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+        GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false; GATE_CHK_LOBBY = false;
         await loadUserProfile();
         renderProfileHeader();
         if (USER_PROFILE) {
@@ -7029,7 +7069,7 @@ async function signOutUser() {
   USER_PROFILE = null;
   SAVED_PLANS = [];
   ACTIVE_PLAN_ID = null;
-  GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false;
+  GATE_SCROLLED_END = false; GATE_CHK_AGE = false; GATE_CHK_TERMS = false; GATE_CHK_LOBBY = false;
   ONB_USERNAME = ''; ONB_CITY = ''; ONB_DISTRICT = '';
   SPECIAL_BUNDLE = null;
   setSpecialAccessState(false);
@@ -9950,7 +9990,7 @@ function buildArchitecturalStadiumSVG(G, pfx = '') {
     s += `<rect x="${cx + 34}" y="${bY}" width="84" height="14" rx="2" fill="${cRoof}" stroke="${cAway}" stroke-width="1.6"/>`;
     s += `<rect x="${cx - 14}" y="${bY}" width="28" height="14" rx="2" fill="${cTierB}"/>`;
     s += `<rect x="${G.X1 - 264}" y="${bY}" width="210" height="14" rx="2" fill="${cLedBg}"/>`;
-    s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">11 LEAGUES · xG</text>`;
+    s += `<text x="${G.X1 - 159}" y="${bY + 11}" text-anchor="middle" fill="${cInv}" font-size="12" font-weight="600" letter-spacing="1.6">10 LEAGUES · xG</text>`;
   }
 
   s += `<rect x="${G.X0 - 4}" y="${G.Y0 - 3}" width="${fw + 8}" height="${fh + 6}" rx="4" fill="${cPitch}"/>`;
@@ -11202,7 +11242,7 @@ function renderRightPanel() {
   if (insBox) {
     insBox.className = `insight-card ${insCls}`;
     const rawTrNote = String(m.flow_note_tr || '');
-    const cleanTrNote = (!spDet && /toplum tercihi|ayrışma|spor toto/i.test(rawTrNote))
+    const cleanTrNote = (!spDet && /toplum tercihi|ayrışma|spor toto|oranlar|piyasa/i.test(rawTrNote))
       ? `U4b istatistik motoru ${lbl1x2[favIdx]} tarafı için %${fmtNum(hyb[favIdx], 1)} olasılık ve toplam ${fmtNum((m.H_xG || 1.2) + (m.A_xG || 1.1), 2)} xG öngörüyor.`
       : (rawTrNote || 'Olasılık dağılımı dengeli; taktik eşleşme belirleyici olacak.').replace(/(\d)\.(\d)/g, '$1,$2');
     const noteBody = isEN()
@@ -11227,7 +11267,7 @@ function renderRightPanel() {
   const aiOpenDet = isAiForecastUnlocked();
   const preChips = aiOpenDet ? buildPrePickChipsHtml(m) : `<button type="button" class="wk-lock-pill" onclick="openOptionalLoginGate()"><span class="ms">lock</span>${L('AI Öngörüleri · Ücretsiz Giriş', 'AI Picks · Free Sign In')}</button>`;
   const sigPills = renderSignalPillsHtml(m);
-  const pinChip = mktArr ? `<span class="driver-chip">${L('Piyasa', 'Market')} ${fmtPct(mktArr[favIdx])}${Math.abs(dpTot) >= 1.5 ? ` · ${dpTot > 0 ? '▲ +' : '▼ '}${fmtNum(dpTot, 1)}p` : ''}</span>` : '';
+  const pinChip = mktArr ? `<span class="driver-chip">${spDet ? L('Piyasa', 'Market') : L('Genel Beklenti', 'Consensus')} ${fmtPct(mktArr[favIdx])}${Math.abs(dpTot) >= 1.5 ? ` · ${dpTot > 0 ? '▲ +' : '▼ '}${fmtNum(dpTot, 1)}p` : ''}</span>` : '';
   const valChip = (spDet && m.pq_fav && m.pq_fav >= 1.30) ? `<span class="driver-chip">${L('Ayrışma', 'Divergence')} ${fmtNum(m.pq_fav)}×</span>` : '';
   document.getElementById('hero-short-verdict').innerHTML = `
     ${aiOpenDet ? `<span class="conf-chip ${confCls}" title="${aiC.tip}">${confLbl}</span>` : ''}
