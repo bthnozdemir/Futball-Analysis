@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import html
-from datetime import datetime, timezone
+import os
 
 SITE_NAME = "ICTUS Football"
 CONTACT_EMAIL = "bthnson@gmail.com"
+LEGAL_DOC_VERSION = "v3.0"
+LEGAL_DOC_DATE = "02.01.2027"
+LEGAL_OWNER_NAME = os.environ.get("LEGAL_OWNER_NAME", "Batuhan Özdemir (ICTUS Football Veri Sorumlusu)").strip()
+LEGAL_OWNER_ADDRESS = os.environ.get("LEGAL_OWNER_ADDRESS", "Türkiye (Resmi tebligat adresi talebi için e-posta üzerinden iletilir)").strip()
 
 
 def _page_shell(
@@ -25,7 +29,7 @@ def _page_shell(
     esc_h1 = html.escape(h1)
     esc_lead = html.escape(lead)
     esc_eye = html.escape(eyebrow)
-    today_str = datetime.now(timezone.utc).strftime("%d.%m.%Y")
+    doc_meta_date = f"{LEGAL_DOC_VERSION} · {LEGAL_DOC_DATE}"
 
     def _nav_cls(p: str) -> str:
         return "nav-a active" if p == slug else "nav-a"
@@ -190,7 +194,7 @@ def _page_shell(
     <p class="lead">{esc_lead}</p>
     <div class="meta-line">
       <span>Platform: {SITE_NAME}</span>
-      <span>Son Güncelleme: {today_str}</span>
+      <span>Sürüm / Güncelleme: {doc_meta_date}</span>
       <span>Kapsam: Bağımsız Spor Veri Bilimi &amp; Eğlence Amaçlı Analiz</span>
     </div>
   </section>
@@ -244,7 +248,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
   <article class="card">
     <h2>Kapsanan Ligler ve Şeffaflık</h2>
     <p>ICTUS Football halihazırda Avrupa ve Türkiye ekseninde 10 büyük futbol ligini düzenli olarak takip eder: <strong>Süper Lig (Türkiye)</strong>, <strong>Premier League ve Championship (İngiltere)</strong>, <strong>La Liga (İspanya)</strong>, <strong>Serie A (İtalya)</strong>, <strong>Bundesliga (Almanya)</strong>, <strong>Ligue 1 (Fransa)</strong>, <strong>Eredivisie (Hollanda)</strong>, <strong>Liga Portugal (Portekiz)</strong> ve <strong>Pro League (Belçika)</strong>.</p>
-    <p>Hiçbir lig, kulüp, federasyon veya ticari kuruluşla resmi ortaklığımız yoktur. Telifli kulüp armaları veya lig logoları yerine kendi özgün geometrik ikonlarımız kullanılır.</p>
+    <p>Hiçbir lig, kulüp, federasyon veya ticari kuruluşla resmi ortaklığımız yoktur. Telifli kulüp armaları veya lig logoları yerine kendi özgün geometrik ikonlarımız kullanılır. Fikstür, skor ve maç istatistikleri kamuya açık uluslararası spor veri akışlarından derlenip ICTUS Football'un özgün U4b matematiksel modelleriyle işlenir; üçüncü taraf telifli haber, makale veya marka görselleri yeniden yayımlanmaz.</p>
   </article>
 """
         return _page_shell(
@@ -261,54 +265,68 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
     if p in ("/gizlilik-politikasi", "/privacy"):
         body = f"""
   <article class="card">
-    <h2>1. Genel Çerçeve ve Veri Sorumlusu (KVKK m. 10)</h2>
-    <p><strong>ICTUS Football</strong> olarak ziyaretçilerimizin ve üyelerimizin gizliliğine önem veriyoruz. Bu Gizlilik ve Çerez Politikası; <strong>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong>, Avrupa Birliği <strong>Genel Veri Koruma Tüzüğü (GDPR)</strong> ve <strong>Google Yayıncı / AdSense Gizlilik Politikaları</strong> ile tam uyumlu olacak şekilde hazırlanmıştır.</p>
+    <h2>1. Genel Çerçeve ve Veri Sorumlusu Kimliği (KVKK m. 10 &amp; 5651 m. 3)</h2>
+    <p><strong>ICTUS Football</strong> olarak ziyaretçilerimizin ve üyelerimizin kişisel verilerinin korunmasına önem veriyoruz. Bu Aydınlatma Metni ile Gizlilik ve Çerez Politikası; <strong>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong>, Avrupa Birliği <strong>Genel Veri Koruma Tüzüğü (GDPR)</strong> ve <strong>Google Yayıncı / AdSense Politikaları</strong> çerçevesinde hazırlanmıştır (Sürüm: <strong>{LEGAL_DOC_VERSION}</strong>, Yürürlük: <strong>{LEGAL_DOC_DATE}</strong>).</p>
     <ul>
-      <li><strong>İçerik Sağlayıcı / Veri Sorumlusu:</strong> ICTUS Football Bireysel Spor Veri Analizi Projesi (Yönetici İletişim: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>)</li>
-      <li><strong>Barındırma / Yer Sağlayıcı:</strong> Render Services Inc. (Bulut Barındırma Altyapısı)</li>
+      <li><strong>Veri Sorumlusu / İçerik Sağlayıcı:</strong> {html.escape(LEGAL_OWNER_NAME)}</li>
+      <li><strong>Resmi İletişim &amp; KVKK Başvuru E-Postası:</strong> <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></li>
+      <li><strong>Tebligat / Yerleşim Bilgisi:</strong> {html.escape(LEGAL_OWNER_ADDRESS)}</li>
+      <li><strong>Barındırma (Hosting) Altyapısı:</strong> Render Services Inc. (Bulut Sunucu Altyapısı)</li>
     </ul>
   </article>
 
   <article class="card">
-    <h2>2. Google AdSense, Üçüncü Taraf Reklam Çerezleri ve Tercih Yönetimi</h2>
-    <p>Platformumuzun ücretsiz ve kesintisiz olarak yayın hayatını sürdürebilmesi için <strong>Google AdSense</strong> ve iş ortağı reklam teknolojileri kullanılabilir. Bu kapsamda aşağıdaki hususları açıkça bilgilerinize sunarız:</p>
+    <h2>2. Google AdSense, Reklam Teknolojileri ve Rıza Yönetimi</h2>
+    <p>Platformumuzun ücretsiz yayın hayatını sürdürebilmesi için <strong>Google AdSense</strong> ve iş ortağı reklam teknolojileri kullanılabilir. <strong>Türkiye dahil tüm ziyaretçiler</strong> için zorunlu olmayan analitik ve reklam çerezleri, yalnızca sayfa altındaki <strong>Çerez Tercih Çubuğu</strong> üzerinden açık onay verilmesi halinde etkinleştirilir:</p>
     <ul>
-      <li><strong>Google dahil üçüncü taraf reklam tedarikçileri</strong>, bir kullanıcının bu web sitesine veya internetteki diğer web sitelerine yaptığı önceki ziyaretlere dayalı olarak reklam sunmak amacıyla çerezler (cookies) kullanır.</li>
-      <li><strong>Google'ın reklam çerezlerini kullanması</strong>, Google'ın ve iş ortaklarının, kullanıcıların bu siteye ve/veya internetteki diğer sitelere yaptıkları ziyaretlere dayalı olarak reklam sunmasını sağlar.</li>
-      <li><strong>Kişiselleştirilmiş Reklamları Kapatma (Opt-Out):</strong> Kullanıcılar diledikleri zaman <a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">Google Reklam Ayarları (My Ad Center)</a> sayfasını ziyaret ederek kişiselleştirilmiş reklamcılıktan çıkabilirler.</li>
-      <li><strong>Üçüncü Taraf Çerez Tercihleri:</strong> Alternatif olarak kullanıcılar, üçüncü taraf tedarikçilerin kişiselleştirilmiş reklamcılık için çerez kullanımını <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">www.aboutads.info</a> üzerinden kapatabilirler.</li>
-      <li><strong>Avrupa Ekonomik Alanı (AEA) ve Birleşik Krallık Kullanıcıları:</strong> AEA ve Birleşik Krallık'tan bağlanan ziyaretçiler için Google sertifikalı Rıza Yönetim Platformu (CMP) çerçevesinde çerez ve kişiselleştirilmiş reklam rızası yönetilir.</li>
+      <li><strong>Google dahil üçüncü taraf reklam tedarikçileri</strong>, onayınız doğrultusunda bu web sitesine veya diğer web sitelerine yapılan ziyaretlere dayalı reklam sunmak amacıyla çerezler (cookies) kullanabilir.</li>
+      <li><strong>Tercih Değiştirme:</strong> Sayfa altındaki <strong>Çerez Ayarları</strong> bağlantısından onayınızı dilediğiniz zaman tek tıkla geri alabilir veya yalnızca zorunlu çerezleri seçebilirsiniz.</li>
+      <li><strong>Kişiselleştirilmiş Reklamları Kapatma (Opt-Out):</strong> Kullanıcılar diledikleri zaman <a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">Google Reklam Ayarları (My Ad Center)</a> veya <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">www.aboutads.info</a> üzerinden kişiselleştirilmiş reklamları kapatabilirler.</li>
+      <li><strong>Avrupa Ekonomik Alanı (AEA) ve Birleşik Krallık Kullanıcıları:</strong> AEA ve Birleşik Krallık'tan bağlanan ziyaretçiler için Google sertifikalı Rıza Yönetim Platformu (CMP) standartlarına uygun rıza sinyalleri (Consent Mode v2) uygulanır.</li>
     </ul>
   </article>
 
   <article class="card">
-    <h2>3. Toplanan Kişisel Veriler, İsteğe Bağlı Üyelik ve İşleme Amaçları (KVKK Aydınlatma Metni)</h2>
-    <p>Sitemizdeki tüm genel maç analizlerini, haftalık 10 lig fikstürünü, 2D stadyum görsellerini ve canlı maç nabzını <strong>üye olmadan, hiçbir kişisel veri paylaşmadan tamamen anonim biçimde</strong> inceleyebilirsiniz. Yalnızca kendi isteğinizle <strong>Google (Gmail) ile giriş yapıp</strong> profil oluşturduğunuzda aşağıdaki sınırlı veriler işlenir:</p>
+    <h2>3. İşlenen Kişisel Veriler, Toplama Yöntemi ve Hukuki Sebepler (KVKK m. 5 &amp; m. 10)</h2>
+    <p>Sitemizdeki genel maç analizleri, haftalık 10 lig fikstürü, 2D stadyum görselleri ve canlı maç nabzı <strong>üyelik veya form doldurmadan</strong> incelenebilir. Üye olmayan ziyaretçilerde yalnızca web sunucusunun teknik güvenliği, DDoS koruması ve bağlantı sürekliliği amacıyla geçici sunucu erişim kayıtları (IP adresi ve HTTP başlıkları) işlenir; zorunlu olmayan çerezler açık onay olmadan çalıştırılmaz.</p>
+    <p><strong>Toplama Yöntemi:</strong> Kişisel verileriniz; web tarayıcınız üzerinden Google OAuth kimlik doğrulama akışı, üyelik tamamlama formu, Maç Lobisi mesaj alanı ve çerez tercih çubuğu aracılığıyla elektronik ortamda kısmen veya tamamen otomatik yollarla toplanmaktadır.</p>
     <ul>
-      <li><strong>Kimlik ve İletişim Bilgisi:</strong> Google hesabınızdan aktarılan ad-soyad, e-posta adresi ve profil fotoğrafı URL'si (yalnızca oturum açma ve kullanıcı profili için; diğer ziyaretçilerle kesinlikle paylaşılmaz).</li>
-      <li><strong>Kullanıcı Adı ve Maç Lobisi Yorumları:</strong> Üyelik sırasında belirlediğiniz takma ad (<code>@kullanici_adi</code>) ve maç lobilerine yazdığınız yorumlar yalnızca seçtiğiniz kullanıcı adıyla diğer ziyaretçilere görünür; otomatik filtreden geçer ve ilgili maçın lobisi kapandıktan 48 saat sonra veritabanından otomatik silinir.</li>
-      <li><strong>Bölgesel Bilgi (Tamamen İsteğe Bağlı):</strong> Üyelik formunda kendi tercihinizle doldurabileceğiniz şehir ve ilçe bilgisi (boş bırakılabilir; girilirse yalnızca anonim bölgesel kullanım istatistikleri için işlenir).</li>
-      <li><strong>Kullanıcı Plan Verisi:</strong> Yetkili üyelerce kendi isteğiyle kaydedilen kişisel istatistik planları ve sözleşme onay zaman damgası.</li>
+      <li><strong>Kimlik ve İletişim Bilgisi (Ad-Soyad, Gmail Adresi, Profil Fotoğrafı URL'si):</strong> Yalnızca üyelik hesabının oluşturulması, oturum güvenliği ve talep yönetimi amacıyla <strong>KVKK m. 5/2-c (sözleşmenin kurulması ve ifası)</strong> ve <strong>m. 5/2-f (güvenlik meşru menfaati)</strong> hukuki sebeplerine dayanılarak işlenir. Gerçek adınız ve e-posta adresiniz diğer ziyaretçilerle kesinlikle paylaşılmaz.</li>
+      <li><strong>Kullanıcı Adı (<code>@kullanici_adi</code>) ve Maç Lobisi Yorumları:</strong> Maç Lobisi topluluk özelliğinin sunulması amacıyla <strong>KVKK m. 5/2-c (sözleşmenin ifası)</strong> kapsamında işlenir; yalnızca seçtiğiniz takma adla görüntülenir, otomatik moderasyon filtresinden geçer ve ilgili maç lobisi kapandıktan 48 saat sonra kamuya açık veritabanından otomatik silinir.</li>
+      <li><strong>Oturum ve Güvenlik Kayıtları (Oturum Süresi, Cihaz Türü, Sözleşme Sürüm Onay Zamanı):</strong> Sistem güvenliği, kötüye kullanımın önlenmesi ve hukuki ispat yükümlülükleri kapsamında <strong>KVKK m. 5/2-ç (hukuki yükümlülük)</strong> ve <strong>m. 5/2-f (meşru menfaat)</strong> sebepleriyle işlenir.</li>
+      <li><strong>Bölgesel Bilgi (Şehir / İlçe · Tamamen İsteğe Bağlı):</strong> Hizmetten yararlanmak için zorunlu değildir; yalnızca kullanıcının kendi özgür iradesiyle doldurması halinde <strong>KVKK m. 5/1 (açık rıza)</strong> kapsamında anonimleştirilmiş toplu istatistikler için işlenir ve dilediğiniz an silebilirsiniz.</li>
     </ul>
     <h3>Yurt Dışına Veri Aktarımı (KVKK Madde 9 Bilgilendirmesi)</h3>
-    <p>İsteğe bağlı Google (Gmail) üyeliği oluşturduğunuzda kimlik doğrulama ve veritabanı altyapısı için yurt dışında yerleşik bulut hizmet sağlayıcıları kullanılmaktadır: <strong>Supabase Inc. (AWS bulut altyapısı)</strong>, <strong>Google LLC (Google OAuth kimlik doğrulama)</strong> ve <strong>Render Services Inc. (uygulama sunucusu)</strong>. Bu sağlayıcılar uluslararası güvenlik standartlarına (HTTPS/TLS şifreleme, Satır Düzeyinde Güvenlik - RLS) tabidir. Kişisel verilerinizin yurt dışı bulut altyapısında işlenmesini istemiyorsanız üye olmadan tüm genel analizlerden anonim biçimde yararlanabilirsiniz.</p>
+    <p>İsteğe bağlı Google (Gmail) üyeliği kullanıldığında kimlik doğrulama, veritabanı ve uygulama barındırma süreçleri yurt dışında yerleşik bulut işlemcileri (<strong>Supabase Inc. / AWS</strong>, <strong>Google LLC</strong> ve <strong>Render Services Inc.</strong>) aracılığıyla yürütülmektedir. Yurt dışı veri aktarımları, <strong>6698 sayılı KVKK'nın 9. maddesinde</strong> öngörülen uygun güvenceler, standart sözleşme çerçevesi ve teknik veri güvenliği tedbirleri (HTTPS/TLS uçtan uca şifreleme, Satır Düzeyinde Güvenlik - RLS) gözetilerek gerçekleştirilir.</p>
     <h3>Veri Güvenliği ve Yönetici Erişimi (KVKK m. 12)</h3>
-    <p>Üyelik verileri <strong>Supabase</strong> altyapısında şifreli iletişim ve <strong>Satır Düzeyinde Güvenlik (RLS)</strong> politikalarıyla korunur. Normal üyeler yalnızca kendi profil ve kayıtlarına erişebilir. Sistem yöneticisi, yalnızca teknik destek, suistimal önleme ve isteğe bağlı özel mod yetkilendirme amaçlarıyla sunucu doğrulamalı (JWT) yönetim paneli üzerinden kayıtları görüntüleyebilir. Kişisel verileriniz üçüncü taraflara satılmaz ve izinsiz ticari elektronik ileti (pazarlama e-postası/SMS) gönderilmez.</p>
+    <p>Üyelik verileri <strong>Supabase</strong> altyapısında şifreli iletişim ve <strong>Satır Düzeyinde Güvenlik (RLS)</strong> politikalarıyla korunur. Normal üyeler yalnızca kendi profil ve kayıtlarına erişebilir. Veri sorumlusu, yalnızca teknik destek, suistimal önleme ve kullanıcı taleplerinin karşılanması amacıyla JWT doğrulamalı yönetim panelinden kayıtları görüntüleyebilir. Kişisel verileriniz üçüncü taraflara satılmaz ve izinsiz ticari elektronik ileti (pazarlama e-postası/SMS) gönderilmez.</p>
   </article>
 
   <article class="card">
     <h2>4. Çerez (Cookie) Türleri ve Kontrolü</h2>
     <ul>
-      <li><strong>Zorunlu Teknik Çerezler / Yerel Depolama:</strong> Dil tercihi (TR/EN), oturum güvenliği ve arayüz performans ayarlarının hatırlanması için kullanılır.</li>
-      <li><strong>Analitik ve Performans Çerezleri:</strong> Sayfa yüklenme hızı ve teknik hata takibi için anonimleştirilmiş toplu ölçümler sağlar.</li>
-      <li><strong>Reklam Çerezleri:</strong> Yalnızca yasal tercihleriniz çerçevesinde reklam gösterimi ve sıklık sınırlaması için kullanılır.</li>
+      <li><strong>Zorunlu Teknik Çerezler / Yerel Depolama (Onaya Tabi Değildir):</strong> Dil tercihi (TR/EN), çerez tercih kaydı ve oturum güvenliğinin sağlanması için kullanılır (KVKK m. 5/2-f).</li>
+      <li><strong>Analitik ve Performans Çerezleri (Açık Rızaya Tabidir):</strong> Yalnızca Çerez Tercih Çubuğu üzerinden onay vermeniz halinde toplu performans ve hata ölçümü için etkinleşir (KVKK m. 5/1).</li>
+      <li><strong>Reklam Çerezleri (Açık Rızaya Tabidir):</strong> Yalnızca Çerez Tercih Çubuğu üzerinden onay vermeniz halinde (Consent Mode v2 sinyaliyle) reklam gösterimi ve sıklık sınırlaması için etkinleşir (KVKK m. 5/1).</li>
     </ul>
-    <p>Tarayıcınızın gizlilik ayarlarından çerezleri dilediğiniz zaman silebilir veya engelleyebilirsiniz.</p>
+    <p>Tercihlerinizi sayfa altındaki <strong>Çerez Ayarları</strong> bağlantısından veya tarayıcınızın gizlilik ayarlarından dilediğiniz zaman değiştirebilirsiniz.</p>
   </article>
 
   <article class="card">
-    <h2>5. KVKK Madde 11 ve GDPR Kapsamındaki Haklarınız</h2>
-    <p>Kullanıcılar; verilerinin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, eksik/yanlış verilerin düzeltilmesini isteme ve hesapları ile birlikte tüm kayıtlı verilerinin tamamen silinmesini talep etme hakkına sahiptir. Hesap silme veya bilgi talepleriniz için <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> adresine kayıtlı e-posta hesabınızdan yazabilirsiniz; talepler en geç 30 gün içinde (genellikle 48 saat içinde) sonuçlandırılır.</p>
+    <h2>5. KVKK Madde 11 Kapsamındaki Haklarınız ve Başvuru Usulü</h2>
+    <p>6698 sayılı KVKK'nın 11. maddesi uyarınca veri sorumlusuna başvurarak aşağıdaki hakların tamamını kullanabilirsiniz:</p>
+    <ul>
+      <li><strong>(a)</strong> Kişisel verilerinizin işlenip işlenmediğini öğrenme,</li>
+      <li><strong>(b)</strong> Kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,</li>
+      <li><strong>(c)</strong> Kişisel verilerinizin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
+      <li><strong>(ç)</strong> Yurt içinde veya yurt dışında kişisel verilerinizin aktarıldığı üçüncü kişileri bilme,</li>
+      <li><strong>(d)</strong> Kişisel verilerinizin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,</li>
+      <li><strong>(e)</strong> KVKK m. 7 şartları çerçevesinde kişisel verilerinizin silinmesini veya yok edilmesini isteme,</li>
+      <li><strong>(f)</strong> (d) ve (e) bentleri uyarınca yapılan işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,</li>
+      <li><strong>(g)</strong> İşlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme,</li>
+      <li><strong>(ğ)</strong> Kişisel verilerinizin kanuna aykırı olarak işlenmesi sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme.</li>
+    </ul>
+    <p><strong>Başvuru Yöntemi ve Süre:</strong> Taleplerinizi kayıtlı e-posta adresinizden <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> adresine iletebilirsiniz. Başvurularınız en geç <strong>48 saat içinde teknik incelemeye alınır</strong> ve KVKK m. 13 uyarınca talebin niteliğine göre yasal süre olan <strong>en geç 30 gün içinde</strong> ücretsiz olarak kesin sonuçlandırılır.</p>
   </article>
 """
         return _page_shell(
@@ -345,7 +363,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
   <article class="card">
     <h2>3. İstatistiksel Modellerin Doğası ve Sorumluluk Reddi</h2>
     <p>Tüm olasılık ve skor simülasyonları geçmiş müsabaka verilerine dayanan matematiksel algoritmalarla otomatik olarak üretilir. Futbol; sakatlıklar, kırmızı kartlar, hakem kararları, hava koşulları ve beklenmedik anlık gelişmeler nedeniyle yüksek belirsizlik içeren bir spordur. Geçmiş sezonlardaki geriye dönük test (backtest) sonuçları gelecek maçlar için hiçbir garanti oluşturmaz.</p>
-    <p>Kullanıcılar, bu sitedeki istatistiksel bilgileri kullanarak alacakları kişisel kararlardan münhasıran kendileri sorumludur. Doğrudan veya dolaylı maddi ya da manevi zararlardan ICTUS Football ve geliştiricileri sorumlu tutulamaz.</p>
+    <p>Kullanıcılar, bu sitedeki istatistiksel bilgileri kullanarak alacakları kişisel kararlardan münhasıran kendileri sorumludur. <strong>Türk Borçlar Kanunu m. 115 uyarınca kanunen sınırlandırılamayan kast ve ağır kusur halleri saklı kalmak kaydıyla</strong>, istatistiksel simülasyon çıktılarının kullanımından doğabilecek doğrudan veya dolaylı zararlardan ICTUS Football sorumlu tutulamaz.</p>
   </article>
 
   <article class="card">
@@ -355,7 +373,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
 
   <article class="card">
     <h2>5. Genel İzleyici Kapsamı ve 18+ Üyelik Koşulları</h2>
-    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri genel bilgilendirme ve spor analizi amaçlı erişime açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak, KVKK açık rızası vermek ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca <strong>18 yaşını doldurmuş (reşit)</strong> olmak ve Kullanım Koşulları, Topluluk Kuralları ile KVKK Aydınlatma Metni'ni onaylamak gerekir.</p>
+    <p>ICTUS Football'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri genel bilgilendirme ve spor analizi amaçlı erişime açıktır; herhangi bir bahis veya şans oyunu hizmeti içermez. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca <strong>18 yaşını doldurmuş (reşit)</strong> olmak, Kullanım Koşulları ile Topluluk Kurallarını kabul etmek ve KVKK Aydınlatma Metni'ni incelemek gerekir.</p>
   </article>
 
   <article class="card">
@@ -394,7 +412,7 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
       <div class="c-item">
         <small>KVKK &amp; Hesap Silme Talebi</small>
         <strong>Konu: "KVKK / Hesap Silme"</strong>
-        <p>Kayıtlı Gmail adresinizden göndereceğiniz silme talepleri en geç 48 saat içinde işleme alınır.</p>
+        <p>Kayıtlı e-posta adresinizden iletilen talepler en geç 48 saat içinde incelemeye alınır ve KVKK m. 13 yasal süresi olan en geç 30 gün içinde sonuçlandırılır.</p>
       </div>
       <div class="c-item">
         <small>Yanıt Süresi &amp; Çalışma Saatleri</small>
@@ -402,9 +420,9 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
         <p>Tüm mesajlara ortalama 24-48 iş saati içinde dönüş yapılır.</p>
       </div>
       <div class="c-item">
-        <small>5651 m. 3 İçerik &amp; Yer Sağlayıcı Künyesi</small>
-        <strong>ICTUS Football (Bireysel Proje)</strong>
-        <p>İçerik Sağlayıcı İletişim: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> · Yer Sağlayıcı (Hosting): Render Services Inc. · Ticari yayına geçildiğinde vergi/MERSİS ve resmi tebligat bilgileri burada yayımlanır.</p>
+        <small>5651 m. 3 &amp; KVKK m. 10 Veri Sorumlusu Künyesi</small>
+        <strong>{html.escape(LEGAL_OWNER_NAME)}</strong>
+        <p>E-Posta: <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> · Yerleşim / Tebligat: {html.escape(LEGAL_OWNER_ADDRESS)} · Barındırma (Hosting): Render Services Inc.</p>
       </div>
     </div>
   </article>

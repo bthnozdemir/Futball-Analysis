@@ -3786,9 +3786,9 @@
         </div>
         <div id="wk-conf-legend" class="wk-conf-legend" role="note">
           <span class="wk-leg-scale">
-            <span class="wk-leg-chip t1"><span id="wk-leg-t1">Güvenli</span><i class="conf-bars"><i class="cb on"></i><i class="cb"></i><i class="cb"></i></i></span>
-            <span class="wk-leg-chip t2"><span id="wk-leg-t2">Güçlü</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb"></i></i></span>
-            <span class="wk-leg-chip t3"><span id="wk-leg-t3">Çok Yüksek</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb on"></i></i></span>
+            <span class="wk-leg-chip t1"><span id="wk-leg-t1">Eşik Üstü</span><i class="conf-bars"><i class="cb on"></i><i class="cb"></i><i class="cb"></i></i></span>
+            <span class="wk-leg-chip t2"><span id="wk-leg-t2">Güçlü Sinyal</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb"></i></i></span>
+            <span class="wk-leg-chip t3"><span id="wk-leg-t3">Yüksek Olasılık</span><i class="conf-bars"><i class="cb on"></i><i class="cb on"></i><i class="cb on"></i></i></span>
           </span>
           <span id="wk-leg-txt" class="wk-leg-txt">Yeşil yananlar o ligin dinamik güven eşiğini aşan geçerli öngörülerdir; yanındaki 3 kutu güven seviyesini gösterir (eşik altı tuttuysa sade ✓).</span>
         </div>
@@ -4018,7 +4018,7 @@
         <div class="wiz-opt-grid">
           <button type="button" id="wiz-risk-bal" class="wiz-opt active" onclick="setWizardRisk('balanced')">
             <div class="wiz-opt-top"><b id="wiz-risk-bal-t">Dengeli</b><span class="wiz-opt-rec" id="wiz-rec-2">Önerilen</span></div>
-            <p id="wiz-risk-bal-d">14+ ve 15/15 ödül verimini maksimize ederken 12+/13+ korumasını dengeler.</p>
+            <p id="wiz-risk-bal-d">14+ ve 15/15 kapsama verimini optimize ederken 12+/13+ korumasını dengeler (yalnızca istatistiksel kombinasyon aracı; sonuç garantisi vermez).</p>
           </button>
           <button type="button" id="wiz-risk-ev" class="wiz-opt" onclick="setWizardRisk('contrarian')">
             <div class="wiz-opt-top"><b id="wiz-risk-ev-t">Sürprizlere Açık</b></div>
@@ -4635,7 +4635,7 @@ function applyStaticI18n() {
   setTxt('#wiz-q3', L('Dağılım stratejiniz hangisi olsun?', 'Choose your distribution strategy'));
   setTxt('#wiz-risk-bal-t', L('Dengeli', 'Balanced'));
   setTxt('#wiz-rec-2', L('Önerilen', 'Recommended'));
-  setTxt('#wiz-risk-bal-d', L('14+ ve 15/15 ödül verimini maksimize ederken 12+/13+ korumasını dengeler.', 'Maximizes 14+ and 15/15 payout yield while protecting 12+/13+ survival.'));
+  setTxt('#wiz-risk-bal-d', L('14+ ve 15/15 kapsama verimini optimize ederken 12+/13+ korumasını dengeler (yalnızca istatistiksel kombinasyon aracı; sonuç garantisi vermez).', 'Optimizes 14+ and 15/15 coverage efficiency while balancing 12+/13+ protection (pure statistical combinatorics; no outcome guarantee).'));
   setTxt('#wiz-risk-ev-t', L('Sürprizlere Açık', 'Open to Upsets'));
   setTxt('#wiz-risk-ev-d', L('Toplumun aşırı yığıldığı favorilerde ayrışarak sürpriz senaryoları daha fazla kapsar.', 'Differentiates from overcrowded public favorites to capture upset scenarios.'));
   setTxt('#wiz-go-txt', L('Planlayıcıyı Hazırla', 'Build Planner'));
@@ -4664,9 +4664,9 @@ function applyStaticI18n() {
   setTxt('#wk-st-fin-lbl', L('Bitti', 'Finished'));
   setTxt('#wk-st-live-lbl', L('Canlı', 'Live'));
   setTxt('#wk-st-val-lbl', L('Yüksek Değerli', 'High Value'));
-  setTxt('#wk-leg-t1', L('Güvenli', 'Solid'));
-  setTxt('#wk-leg-t2', L('Güçlü', 'Strong'));
-  setTxt('#wk-leg-t3', L('Çok Yüksek', 'Peak'));
+  setTxt('#wk-leg-t1', L('Eşik Üstü', 'Above Thr.'));
+  setTxt('#wk-leg-t2', L('Güçlü Sinyal', 'Strong Signal'));
+  setTxt('#wk-leg-t3', L('Yüksek Olasılık', 'High Prob.'));
   const legEl = document.getElementById('wk-leg-txt');
   if (legEl) {
     legEl.innerHTML = L(
@@ -4922,7 +4922,7 @@ function renderHomePage() {
     {
       ico: 'verified', cls: 'good', val: L('5.600+', '5,600+'),
       lbl: L('Kör Test & Dinamik Lig Eşikleri', 'Blind Backtest & Dynamic Tiers'),
-      desc: L('Sıfır veri sızıntısıyla 5.600+ geçmiş maçta test edildi; her ligin kendi yapısına göre 3 kademeli (Güvenli · Güçlü · Çok Yüksek) eşik uygulanır.', 'Verified chronologically across 5,600+ past matches with 3-tier dynamic confidence thresholds tuned separately per league.')
+      desc: L('Sıfır veri sızıntısıyla 5.600+ geçmiş maçta test edildi; her ligin kendi yapısına göre 3 kademeli (Eşik Üstü · Güçlü Sinyal · Yüksek Olasılık) dinamik eşik uygulanır.', 'Verified chronologically across 5,600+ past matches with 3-tier dynamic probability thresholds (Above Thr. · Strong Signal · High Prob.) tuned separately per league.')
     },
     {
       ico: 'forum', cls: 'home', val: L('2D + Lobi', '2D + Lobby'),
@@ -5143,9 +5143,9 @@ function getLegalSections() {
     ['3. Compliance with Turkish Law No. 7258 & Law No. 5651', 'Under Law No. 7258 of the Republic of Turkey, sports betting may only be operated by institutions licensed by the Spor Toto Organization Presidency. Organizing, brokering, advertising or encouraging unlicensed betting is prohibited. ICTUS Football strictly rejects unlicensed betting and contains zero affiliate links, banners or promotional calls-to-action for any betting operator.'],
     ['4. Consumer Protection & Model Transparency (Law No. 6502)', 'In accordance with consumer protection and model transparency principles, ICTUS Football makes zero misleading or guaranteed-result claims. Historical backtest figures reflect strictly past test performance and do not guarantee future match outcomes.'],
     ['5. No Official Affiliation & Intellectual Property', 'ICTUS Football has no official affiliation, sponsorship or endorsement with Spor Toto Organization Presidency, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League, FIFA, UEFA, or any football club, player or commercial brand. All league and team names are referenced strictly for informational purposes.'],
-    ['6. General Audience & Optional 18+ Account Terms', 'Match statistics, expected goals (xG) charts and entertainment simulations on ICTUS Football are open to general football fans as independent sports analytics content. Creating an optional Gmail account and posting in Match Lobbies requires being 18 years of age or older (legal contract and data consent capacity) and accepting our Terms of Use, Community Rules and Privacy Notice.'],
-    ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume full personal responsibility for any decisions made based on this platform. ICTUS Football and its developers accept no liability for any direct or indirect financial or non-financial losses.'],
-    ['8. Privacy, Cross-Border Cloud Infrastructure, Cookies & KVKK / GDPR', 'Public analytics require zero account and zero personal data. If you voluntarily sign in with Google (Gmail), authentication and storage use cloud providers located abroad: Supabase Inc. (AWS), Google LLC (OAuth) and Render Services Inc., protected by HTTPS/TLS and Row Level Security. Real name and email are never shared with other visitors. Match Lobby comments are displayed strictly under your chosen @username, pass automated moderation and are auto-deleted after 48 hours. City/district is completely optional. Full policy: /gizlilik-politikasi.'],
+    ['6. General Audience & Optional 18+ Account Terms', 'Match statistics, expected goals (xG) charts and 2D pitch visuals on ICTUS Football are open to general football fans without registration. Creating an optional Gmail account and posting in Match Lobbies requires being 18 years of age or older (legal contract capacity), accepting our Terms of Use & Community Rules and reviewing our Privacy Notice.'],
+    ['7. Limitation of Liability & Data Accuracy', 'Match schedules, lineups, injury reports and third-party statistical feeds may experience delays or inaccuracies. Users assume personal responsibility for any decisions made based on this platform. Subject to mandatory statutory exceptions (including intent and gross negligence under Turkish Code of Obligations Art. 115), ICTUS Football accepts no liability for losses arising from reliance on statistical simulations.'],
+    ['8. Privacy, KVKK Art. 5/9/11 & Cookies', 'Public analytics require no account; only transient server security logs (IP/headers) are processed for technical protection, and non-essential cookies activate only after explicit opt-in via the Cookie Consent Bar. Optional Gmail accounts are processed under KVKK Art. 5/2-c (contract performance) and Art. 5/2-f (security), while optional city/district data relies strictly on freely given consent (Art. 5/1). International cloud hosting (Supabase/AWS, Google, Render) is governed by KVKK Art. 9 safeguards and HTTPS/TLS + RLS encryption. Full policy & Art. 11 rights: /gizlilik-politikasi.'],
     ['9. Match Lobby Community Rules & Law No. 5651 Hosting Notice', 'Each user bears full personal legal responsibility for messages posted in Match Lobbies. Profanity, hate speech, personal insults, external links, phone/IBAN sharing, commercial spam and any betting/gambling promotion (Law No. 7258) are strictly prohibited and blocked by automated filters. Messages reported by 3 distinct members are hidden automatically, lobbies close 30 minutes after full time and messages auto-purge after 48 hours. Notice-and-takedown requests: bthnson@gmail.com.']
   ] : [
     ['1. Hizmetin Niteliği (Yalnızca Eğlence ve Spor Veri Analizi)', 'ICTUS Football; yalnızca eğlence, bilgilendirme, veri görselleştirme ve matematiksel modelleme amacıyla sunulmuş bağımsız bir futbol veri bilimi platformudur. Bahis veya şans oyunu sitesi değildir. Site üzerinden bahis oynatılmaz, kupon kabul edilmez, ödeme alınmaz; yasal ya da yasa dışı hiçbir bahis sitesine bağlantı, reklam, promosyon kodu veya yönlendirme sunulmaz.'],
@@ -5153,9 +5153,9 @@ function getLegalSections() {
     ['3. 7258 Sayılı Kanun ve 5651 Sayılı Kanun Uyumu', 'Türkiye Cumhuriyeti mevzuatına göre spor müsabakalarına dayalı bahisler yalnızca Spor Toto Teşkilat Başkanlığı tarafından yetkilendirilmiş resmi kurumlarca oynatılabilir. 7258 sayılı Kanun kapsamında yetkisiz bahis oynatmak, aracılık etmek veya reklamını/teşvikini yapmak yasaktır. ICTUS Football bu kapsama girecek hiçbir bağlantı, reklam veya yönlendirme barındırmaz.'],
     ['4. 6502 Sayılı Tüketici Kanunu ve Şeffaflık İlkeleri', 'Sitede gerçeğe aykırı, abartılı veya yanıltıcı kesin sonuç ya da kazanç vaadi yer almaz. Paylaşılan geriye dönük test (backtest) oranları yalnızca geçmiş veri performansını gösterir ve gelecek haftalar için garanti oluşturmaz.'],
     ['5. Bağımsızlık Beyanı ve Fikri Mülkiyet', 'ICTUS Football; Spor Toto Teşkilat Başkanlığı, TFF, Premier League, EFL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Belçika Pro League, FIFA, UEFA veya herhangi bir spor kulübü, yasal bayi ya da ticari marka ile resmi bir ortaklık, temsilcilik veya sponsorluk bağına sahip değildir. Tüm takım ve lig adları yalnızca bilgilendirme amaçlı kullanılmaktadır.'],
-    ['6. Genel İzleyici Kapsamı ve 18+ Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri genel bilgilendirme erişimine açıktır. İsteğe bağlı Google (Gmail) üyeliği oluşturmak, KVKK açık rızası vermek ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca 18 yaşını doldurmuş (reşit) olmak ve Kullanım Koşulları ile Topluluk Kurallarını onaylamak gerekir.'],
-    ['7. Veri Doğruluğu ve Sorumluluk Reddi', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Kullanıcılar site verilerine dayanarak verecekleri tüm kararlardan bizzat sorumludur; oluşabilecek doğrudan veya dolaylı maddi/manevi zararlardan site yönetimi ve geliştiricileri sorumlu tutulamaz.'],
-    ['8. Gizlilik, Yurt Dışı Aktarım (KVKK m. 9), Çerezler ve AdSense', 'Genel maç analizleri üye olmadan tamamen anonim incelenebilir. İsteğe bağlı Google (Gmail) üyeliğinde ad soyad, e-posta ve profil fotoğrafınız yurt dışında yerleşik bulut sağlayıcılar (Supabase Inc., Google LLC, Render Services Inc.) üzerinde HTTPS/TLS ve RLS korumasıyla işlenir; gerçek adınız ve e-postanız diğer ziyaretçilerle kesinlikle paylaşılmaz. Maç lobilerine yazdığınız yorumlar yalnızca seçtiğiniz @kullanici_adi ile görünür, otomatik filtreden geçer ve 48 saat içinde otomatik silinir. Şehir/ilçe alanı tamamen isteğe bağlıdır. Tam metin: /gizlilik-politikasi.'],
+    ['6. Genel İzleyici Kapsamı ve 18+ Üyelik Koşulları', 'ICTUS Football\'da yayımlanan maç istatistikleri, beklenen gol (xG) grafikleri ve 2D saha görselleri üye olmadan incelenebilir. İsteğe bağlı Google (Gmail) üyeliği oluşturmak ve Maç Lobisinde yorum paylaşmak için Türk Medeni Kanunu uyarınca 18 yaşını doldurmuş (reşit) olmak, Kullanım Koşulları ile Topluluk Kurallarını kabul etmek ve KVKK Aydınlatma Metni\'ni incelemek gerekir.'],
+    ['7. Veri Doğruluğu ve Sorumluluk Sınırı (TBK m. 115)', 'Fikstür saatleri, kadro/sakatlık bilgileri ve üçüncü taraf istatistik akışlarında gecikme veya eksiklikler yaşanabilir; resmi veriler için ilgili federasyon açıklamaları esas alınmalıdır. Türk Borçlar Kanunu m. 115 uyarınca kanunen sınırlandırılamayan kast ve ağır kusur halleri saklı kalmak kaydıyla, istatistiksel simülasyon çıktılarının kullanımından doğabilecek zararlardan ICTUS Football sorumlu tutulamaz.'],
+    ['8. Gizlilik, KVKK m. 5/9/11 ve Çerez Yönetimi', 'Genel analizler üye olmadan incelenebilir (yalnızca teknik güvenlik amaçlı geçici sunucu erişim kayıtları işlenir; zorunlu olmayan çerezler Türkiye dahil tüm ziyaretçilerde yalnızca Çerez Tercih Çubuğu onayıyla çalışır). İsteğe bağlı Gmail hesabınız ve @kullanici_adi verileriniz sözleşmenin ifası (KVKK m. 5/2-c) ve sistem güvenliği (m. 5/2-f) kapsamında işlenir; gerçek adınız ve e-postanız diğer ziyaretçilerle paylaşılmaz. İsteğe bağlı şehir/ilçe alanı tamamen özgür iradeye (m. 5/1) bağlıdır. Yurt dışı bulut altyapısı (Supabase/AWS, Google, Render) KVKK m. 9 çerçevesi ile HTTPS/TLS ve RLS korumasıyla işletilir. Tam metin ve m. 11 hakları: /gizlilik-politikasi.'],
     ['9. Maç Lobisi Topluluk Kuralları ve 5651 Yer Sağlayıcı Bildirimi', 'Maç Lobilerinde paylaşılan tüm yorumların hukuki ve cezai sorumluluğu bizzat yazan üyeye aittir. Küfür, hakaret, nefret söylemi, harici bağlantı/reklam, telefon/IBAN paylaşımı ile 7258 sayılı Kanuna aykırı bahis/kupon teşviki kesinlikle yasaktır ve otomatik filtrelerce engellenir. 3 farklı üye tarafından raporlanan mesajlar otomatik gizlenir; lobiler maç bitiminden 30 dk sonra kapanır ve mesajlar 48 saat içinde silinir. Uyar-kaldır bildirimleri: bthnson@gmail.com.']
   ];
 }
@@ -5204,38 +5204,38 @@ function computeAiConfidenceMeta(m) {
     divNote = tip;
   } else if (t1 > 0 && t2 > 0) {
     tier = 'high'; cls = 'high';
-    lbl = maxT >= 3 ? L('Çok Yüksek Güven (Taraf + Gol)', 'Peak Confidence (Side + Goals)') : L('Çift Güven (Taraf + Gol)', 'Dual Confidence (Side + Goals)');
-    shortLbl = maxT >= 3 ? L('Çok Yüksek', 'Peak') : L('Çift Güven', 'Dual');
+    lbl = maxT >= 3 ? L('Yüksek Olasılık (Taraf + Gol)', 'High Probability (Side + Goals)') : L('Çift Sinyal (Taraf + Gol)', 'Dual Signal (Side + Goals)');
+    shortLbl = maxT >= 3 ? L('Yüksek Olasılık', 'High Prob.') : L('Çift Sinyal', 'Dual');
     tip = spConf
       ? L(
-        `Hem Ana Tahmin hem Alt/Üst bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3 ve ${t2}/3).`,
-        `Both Top Pick and O/U exceed this league's dynamic confidence threshold (Tier ${t1}/3 and ${t2}/3).`
+        `Hem Ana Tahmin hem Alt/Üst bu ligin dinamik olasılık eşiğini aştı (Kademe ${t1}/3 ve ${t2}/3).`,
+        `Both Top Pick and O/U exceed this league's dynamic probability threshold (Tier ${t1}/3 and ${t2}/3).`
       )
       : L(
-        `Hem Maç Eğilimi hem Gol Temposu bu ligin dinamik istatistiksel güven eşiğini aştı (Seviye ${t1}/3 ve ${t2}/3).`,
-        `Both Match Lean and Goal Tempo exceed this league's dynamic statistical confidence threshold (Tier ${t1}/3 and ${t2}/3).`
+        `Hem Maç Eğilimi hem Gol Temposu bu ligin dinamik istatistiksel eşiğini aştı (Kademe ${t1}/3 ve ${t2}/3).`,
+        `Both Match Lean and Goal Tempo exceed this league's dynamic statistical threshold (Tier ${t1}/3 and ${t2}/3).`
       );
   } else if (t1 > 0) {
     tier = t1 >= 2 ? 'high' : 'mid'; cls = t1 >= 2 ? 'high' : 'mid';
     lbl = spConf
-      ? (t1 >= 3 ? L('Ana Tahmin · Çok Yüksek Güven', 'Top Pick · Peak Confidence') : (t1 === 2 ? L('Ana Tahmin · Güçlü Güven', 'Top Pick · Strong Confidence') : L('Ana Tahmin Güvenli', 'Top Pick Confident')))
-      : (t1 >= 3 ? L('Maç Eğilimi · Çok Yüksek Güven', 'Match Lean · Peak Confidence') : (t1 === 2 ? L('Maç Eğilimi · Güçlü Güven', 'Match Lean · Strong Confidence') : L('Maç Eğilimi Güvenli', 'Match Lean Confident')));
-    shortLbl = t1 >= 3 ? L('Çok Yüksek', 'Peak') : L('Taraf Güvenli', 'Side Conf.');
+      ? (t1 >= 3 ? L('Ana Tahmin · Yüksek Olasılık', 'Top Pick · High Prob.') : (t1 === 2 ? L('Ana Tahmin · Güçlü Sinyal', 'Top Pick · Strong Signal') : L('Ana Tahmin · Eşik Üstü', 'Top Pick · Above Thr.')))
+      : (t1 >= 3 ? L('Maç Eğilimi · Yüksek Olasılık', 'Match Lean · High Prob.') : (t1 === 2 ? L('Maç Eğilimi · Güçlü Sinyal', 'Match Lean · Strong Signal') : L('Maç Eğilimi · Eşik Üstü', 'Match Lean · Above Thr.')));
+    shortLbl = t1 >= 3 ? L('Yüksek Olasılık', 'High Prob.') : L('Eşik Üstü', 'Above Thr.');
     tip = spConf
       ? L(
-        `Ana Tahmin bu ligin dinamik güven eşiğini aştı (Seviye ${t1}/3); Alt/Üst eşik altında kaldığı için yalnızca bilgilendirme amaçlı.`,
+        `Ana Tahmin bu ligin dinamik olasılık eşiğini aştı (Kademe ${t1}/3); Alt/Üst eşik altında kaldığı için yalnızca bilgilendirme amaçlı.`,
         `Top Pick exceeds this league's dynamic threshold (Tier ${t1}/3); O/U is below threshold (informational only).`
       )
       : L(
-        `Maç Eğilimi bu ligin dinamik istatistiksel güven eşiğini aştı (Seviye ${t1}/3); Gol Temposu eşik altında.`,
+        `Maç Eğilimi bu ligin dinamik istatistiksel eşiğini aştı (Kademe ${t1}/3); Gol Temposu eşik altında.`,
         `Match Lean exceeds this league's dynamic statistical threshold (Tier ${t1}/3); Goal Tempo is below threshold.`
       );
   } else if (t2 > 0) {
     tier = t2 >= 2 ? 'high' : 'mid'; cls = t2 >= 2 ? 'high' : 'mid';
     lbl = spConf
-      ? (t2 >= 3 ? L('Alt / Üst · Çok Yüksek Güven', 'O / U · Peak Confidence') : (t2 === 2 ? L('Alt / Üst · Güçlü Güven', 'O / U · Strong Confidence') : L('Alt / Üst Güvenli', 'O / U Confident')))
-      : (t2 >= 3 ? L('Gol Temposu · Çok Yüksek Güven', 'Goal Tempo · Peak Confidence') : (t2 === 2 ? L('Gol Temposu · Güçlü Güven', 'Goal Tempo · Strong Confidence') : L('Gol Temposu Güvenli', 'Goal Tempo Confident')));
-    shortLbl = t2 >= 3 ? L('Çok Yüksek', 'Peak') : L('Gol Güvenli', 'Goals Conf.');
+      ? (t2 >= 3 ? L('Alt / Üst · Yüksek Olasılık', 'O / U · High Prob.') : (t2 === 2 ? L('Alt / Üst · Güçlü Sinyal', 'O / U · Strong Signal') : L('Alt / Üst · Eşik Üstü', 'O / U · Above Thr.')))
+      : (t2 >= 3 ? L('Gol Temposu · Yüksek Olasılık', 'Goal Tempo · High Prob.') : (t2 === 2 ? L('Gol Temposu · Güçlü Sinyal', 'Goal Tempo · Strong Signal') : L('Gol Temposu · Eşik Üstü', 'Goal Tempo · Above Thr.')));
+    shortLbl = t2 >= 3 ? L('Yüksek Olasılık', 'High Prob.') : L('Eşik Üstü', 'Above Thr.');
     tip = spConf
       ? L(
         `Alt/Üst tahmini bu ligin dinamik güven eşiğini aştı (Seviye ${t2}/3); taraf tahmini eşik altında.`,
@@ -6179,7 +6179,7 @@ function renderLegalGate(declined = false) {
       </label>
       <label id="gate-lbl-age" class="gate-chk ${GATE_CHK_AGE ? 'checked' : ''} ${!GATE_SCROLLED_END ? 'locked' : ''}">
         <input id="gate-inp-age" type="checkbox" ${!GATE_SCROLLED_END ? 'disabled' : ''} ${GATE_CHK_AGE ? 'checked' : ''} onchange="toggleGateCheck('age', this.checked)" />
-        <span><strong>${L('18+ Reşitlik Beyanı & KVKK Aydınlatma:', '18+ Legal Capacity & KVKK Privacy:')}</strong> ${L('18 yaşını doldurduğumu beyan eder; KVKK Aydınlatma Metni\'ni okuyarak isteğe bağlı Gmail üyeliğimde hesap bilgilerimin güvenli bulut altyapısında (Supabase, Google, Render) işlenmesini onaylıyorum.', 'I confirm I am 18 years of age or older, have read the Privacy Notice, and consent to secure cloud processing (Supabase, Google, Render) for my optional Gmail account.')}</span>
+        <span><strong>${L('18+ Reşitlik Beyanı & KVKK Aydınlatma Bilgilendirmesi:', '18+ Legal Capacity & KVKK Privacy Notice:')}</strong> ${L('18 yaşını doldurduğumu beyan eder; KVKK Aydınlatma Metni\'ni okuduğumu ve hesabımın üyelik sözleşmesinin ifası (KVKK m.5/2-c) kapsamında güvenli bulut altyapısında (Supabase, Google, Render) işlenmesi hakkında bilgilendirildiğimi onaylıyorum.', 'I confirm I am 18 years of age or older, have read the Privacy Notice, and acknowledge my account is processed under contract performance (KVKK Art. 5/2-c) on secure cloud infrastructure (Supabase, Google, Render).')}</span>
       </label>
     </div>
     ${errBox}
@@ -9087,9 +9087,9 @@ function getOUConfTier(m) {
 }
 
 function confTierLabel(t) {
-  if (t >= 3) return L('Çok Yüksek Güven', 'Peak Confidence');
-  if (t === 2) return L('Güçlü Güven', 'Strong Confidence');
-  return L('Güvenli', 'Solid Confidence');
+  if (t >= 3) return L('Yüksek Olasılık', 'High Probability');
+  if (t === 2) return L('Güçlü Sinyal', 'Strong Signal');
+  return L('Eşik Üstü', 'Above Threshold');
 }
 
 function isConfidentPrimaryPick(m) {
