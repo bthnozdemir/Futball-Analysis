@@ -236,7 +236,8 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
       <li><strong>Çift Yönlü Lig Güç Grafiği (PageRank &amp; Elo):</strong> Lig içi rakiplerin zorluk derecesi bir ağ modeliyle çözümlenir; güçlü rakiplere karşı deplasmanda alınan performanslar daha yüksek ağırlık taşır.</li>
       <li><strong>6 Fazlı Hibrit Dixon-Coles &amp; Markov Akışı:</strong> Bir maçta ilk golün ardından oyunun açılma eğilimi, kontra atak fazları ve 0-0 kilitlenme riski (Bayesian 0-0 Bağlam Ağı) gerçek maç dakika olaylarına göre kalibre edilir.</li>
       <li><strong>Kadro ve Taktik Katmanı:</strong> Açıklanan sakatlık, cezalı oyuncu, yoğun fikstür dinlenme süresi (dinlenme günü) ve kaleci kurtarış verileri her karşılaşma için modele yansıtılır.</li>
-      <li><strong>2D Stadyum &amp; Canlı Maç Nabzı:</strong> Her karşılaşmanın 5 dakikalık gol temposu, taktik dizilişi ve canlı maç akışı görsel panellerle sunulur.</li>
+      <li><strong>Dinamik Lig Güven Eşikleri:</strong> Her ligin kendi istatistiksel karakterine göre geriye dönük kör testlerle kalibre edilen 3 kademeli (Güvenli, Güçlü, Çok Yüksek) güven eşiği uygulanır; sürpriz olasılık kaymaları ayrıca işaretlenir.</li>
+      <li><strong>2D Stadyum, Canlı Nabız &amp; Maç Lobisi:</strong> Her karşılaşmanın 5 dakikalık tahmini gol temposu, taktik dizilişi, kırmızı kart etkili canlı olasılık nabzı ve otomatik filtreli topluluk lobisi sunulur.</li>
     </ul>
   </article>
 

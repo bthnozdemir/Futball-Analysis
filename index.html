@@ -3783,7 +3783,7 @@
           <span class="wk-ch-time">Saat</span>
           <span class="wk-ch-match">Karşılaşma</span>
           <span class="wk-ch-xg">Beklenen xG</span>
-          <span class="wk-ch-1x2">1 · X · 2</span>
+          <span id="wk-ch-1x2" class="wk-ch-1x2">Ev · Ber · Dep</span>
           <span class="wk-ch-sc wk-ch-metric"><span id="wk-acc-sc" class="wk-ch-acc special-only"></span><span id="wk-acc-sc-sub" class="wk-ch-acc-sub special-only"></span><span id="wk-ch-sc-lbl">AI Skor Tahmini</span></span>
           <span class="wk-ch-p1 wk-ch-metric"><span id="wk-acc-p1" class="wk-ch-acc special-only"></span><span id="wk-acc-p1-sub" class="wk-ch-acc-sub special-only"></span><span id="wk-ch-p1-lbl">Ana Tahmin</span></span>
           <span class="wk-ch-p2 wk-ch-metric"><span id="wk-acc-p2" class="wk-ch-acc special-only"></span><span id="wk-acc-p2-sub" class="wk-ch-acc-sub special-only"></span><span id="wk-ch-p2-lbl">Alt / Üst</span></span>
@@ -4543,6 +4543,7 @@ function applyStaticI18n() {
   setTxt('.wk-ch-time', L('Saat', 'Time'));
   setTxt('.wk-ch-match', L('Karşılaşma', 'Match'));
   setTxt('.wk-ch-xg', L('Beklenen xG', 'Expected xG'));
+  setTxt('#wk-ch-1x2', spMode ? '1 · X · 2' : L('Ev · Ber · Dep', 'H · D · A'));
   setTxt('#wk-ch-sc-lbl', spMode ? L('AI Skor Tahmini', 'AI Score Pick') : L('AI Skor Sim.', 'AI Score Sim'));
   setTxt('#wk-ch-p1-lbl', spMode ? L('Ana Tahmin', 'Top Pick') : L('Maç Eğilimi', 'Match Lean'));
   setTxt('#wk-ch-p2-lbl', spMode ? L('Alt / Üst', 'Over / Under') : L('Gol Temposu', 'Goal Tempo'));
@@ -4893,64 +4894,69 @@ function renderHomePage() {
   const stats = [
     {
       ico: 'public', cls: 'good', val: L('10 Lig', '10 Leagues'),
-      lbl: L('10 Büyük Lig Tek Ekranda', '10 Major Leagues'),
-      desc: L('Haftalık 100+ karşılaşma: Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika.', '100+ weekly fixtures across Super Lig, EPL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium.')
+      lbl: L('10 Büyük Lig · Haftalık 100+ Maç', '10 Major Leagues · 100+ Weekly'),
+      desc: L('Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika tek ekranda otomatik güncellenir.', 'Super Lig, EPL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium synced automatically.')
     },
     {
       ico: 'sports_score', cls: 'home', val: L('%31,6', '31.6%'),
-      lbl: L('İlk 3 Skor Kapsaması', 'Top-3 Score Coverage'),
-      desc: L('Klasik 1-1 medyan eğilimini aşan U4b motoru, geçmiş kör testlerde ilk 3 olası skor kapsamını %29,0 düzeyinden %31,6 düzeyine taşıdı.', 'The hybrid U4b model moved Top-3 score coverage from 29.0% to 31.6% in historical out-of-sample tests.')
+      lbl: L('İlk 3 Skor Kapsaması (+2,6p)', 'Top-3 Score Coverage (+2.6pp)'),
+      desc: L('Klasik 1-1 medyan yaklaşımını (%29,0) aşan U4b hibrit motoru; 2+ fark açılma modeli ve özel 0-0 Bağlam Ağı ile gerçekçi skor dağılımı üretir.', 'Beating classic median baselines (29.0%), the hybrid U4b engine pairs a 2+ margin model with a dedicated 0-0 Context Network.')
     },
     {
-      ico: 'database', cls: 'good', val: L('5.600+', '5,600+'),
-      lbl: L('Geriye Dönük Kör Doğrulama', 'Blind Backtest Dataset'),
-      desc: L('Sıfır veri sızıntısıyla (kronolojik olarak ayrılmış) geçmiş sezon verileri üzerinde test edildi.', 'Verified chronologically with zero data leakage on completed historical seasons.')
+      ico: 'verified', cls: 'good', val: L('5.600+', '5,600+'),
+      lbl: L('Kör Test & Dinamik Lig Eşikleri', 'Blind Backtest & Dynamic Tiers'),
+      desc: L('Sıfır veri sızıntısıyla 5.600+ geçmiş maçta test edildi; her ligin kendi yapısına göre 3 kademeli (Güvenli · Güçlü · Çok Yüksek) eşik uygulanır.', 'Verified chronologically across 5,600+ past matches with 3-tier dynamic confidence thresholds tuned separately per league.')
     },
     {
       ico: 'forum', cls: 'home', val: L('2D + Lobi', '2D + Lobby'),
       lbl: L('Canlı Nabız & Maç Lobisi', 'Live Pulse & Match Lobby'),
-      desc: L('5 dakikalık tahmini gol temposu, kadro eksikleri, kırmızı kart simülasyonu ve her maça özel otomatik moderasyonlu sohbet lobisi.', '5-min projected goal tempo, squad news, red-card impact and an auto-moderated community lobby for every fixture.')
+      desc: L('5 dakikalık tahmini gol temposu, canlı kırmızı kart simülasyonu ve her maça özel otomatik filtreli (@kullanici_adi) topluluk sohbet lobisi.', '5-min projected goal tempo, live red-card simulation and an auto-moderated (@username) community lobby for every match.')
     }
   ];
 
   const steps = [
     {
-      ico: 'monitoring',
-      t: L('Skor Tabelasına Aldanmaz', 'Looks Past the Scoreboard'),
-      b: L('Bir takım 1-0 yenilip 25 şut çektiyse kötü sayılmaz. Net pozisyon kalitesi, korner, topa sahip olma ve pres şiddetiyle gerçek oyun gücü ölçülür.', 'A team that loses 1-0 despite 25 shots is not written off. Expected goals, corners, possession and pressing measure true underlying dominance.')
-    },
-    {
       ico: 'hub',
-      t: L('Güç Zinciri Kurar', 'Solves the League Prestige Graph'),
-      b: L('Son sıradakini yenmekle lideri deplasmanda yenmek aynı değildir. Tüm lig bir ağ gibi çözülüp büyükleri yenenler yukarı, zayıfa puan dağıtanlar aşağı çekilir.', 'Beating a title contender away outweighs beating a bottom side. A bi-directional PageRank graph rewards giant-killers and penalizes fragile upsets.')
+      t: L('Gerçek Oyun Gücü & Lig Ağı', 'True Match Power & League Graph'),
+      b: L('Sadece puan tablosuna veya son skora bakmaz. Beklenen gol (xG), şut kalitesi, pres şiddeti ve çift yönlü Lig Güç Ağı (PageRank + Elo) ile gerçek üstünlüğü ölçer.', 'Looks past raw standings. Expected goals (xG), shot quality, pressing intensity and a bi-directional League Graph (PageRank + Elo) measure real dominance.')
     },
     {
-      ico: 'bolt',
-      t: L('1-0 Sonrası Açılmayı Hesaplar', 'Models Post-Goal Snowball'),
-      b: L('Öne geçince fişi çeken takımlarla geriye düşünce dağılan savunmaları ayırt eder; sıradan 1-1 yerine 2-0 ve 3-1 senaryolarını gerçekçi yakalar.', 'Distinguishes clinical front-runners from defenses that collapse when trailing, capturing realistic 2-0 and 3-1 scorelines.')
+      ico: 'sports_soccer',
+      t: L('0-0 Bağlam Ağı & 6 Fazlı Akış', '0-0 Context Net & 6-Phase Flow'),
+      b: L('Kilitlenmeye aday düşük tempolu maçları ayrı 0-0 Bağlam Ağı ile yakalar; ilk gol sonrası oyunun açılma eğilimini 6 fazlı Markov akışıyla hesaplar.', 'Flags tight, low-tempo stalemates with a dedicated 0-0 Context Network while modeling post-goal momentum shifts across 6 match phases.')
     },
     {
-      ico: 'groups',
-      t: L('Kadro, Kaleci ve Akışı Birleştirir', 'Blends Lineups, GKs & Market Flow'),
-      b: L('Sakat stoperi, cezalı as oyuncuyu, kalecinin kurtarış formunu ve dinamik piyasa olasılık hareketlerini tek modelde birleştirir.', 'Combines starting XI absences, goalkeeper shot-stopping form and dynamic market probability shifts into one model.')
+      ico: 'tune',
+      t: L('Kadro, Kaleci & Dinamik Eşikler', 'Squads, GKs & Dynamic Thresholds'),
+      b: L('Sakat/cezalı eksikleri, kaleci kurtarış formunu ve maç öncesi olasılık kaymalarını (sürpriz sinyali dahil) birleştirir; yalnızca lig eşiğini aşanlara yeşil güven yakar.', 'Blends confirmed absences, goalkeeper form and pre-match probability drift (including upset alerts), lighting green confidence only above each league threshold.')
+    },
+    {
+      ico: 'forum',
+      t: L('2D Canlı Nabız & Maç Lobisi', '2D Live Pulse & Match Lobby'),
+      b: L('Maç oynanırken anlık şut, baskı ve kırmızı kart etkisini olasılıklara yansıtır; her maçta otomatik moderasyonlu canlı sohbet lobisi sunar.', 'Recalculates live match probabilities on real-time pressure, shots and red cards, paired with an auto-moderated live lobby for every match.')
     }
   ];
 
   const cmpRows = [
     [
-      L('Model Kaynağı', 'Forecast Engine'),
-      L('Son 5 maç skoru veya ham puan tablosu', 'Surface-level last-5 results or basic standings'),
-      L('10 ligli U4b istatistik motoru + dinamik piyasa akışı + kadro verisi', '10-league U4b statistical engine + dynamic market flow + squad data')
+      L('Model & Güven Eşiği', 'Engine & Thresholds'),
+      L('Son 5 maç skoru veya her ligde tek sabit eşik', 'Surface-level last-5 form or one static threshold'),
+      L('10 ligli U4b hibrit motor + her lige özel 3 kademeli dinamik güven eşiği ve sürpriz sinyali', '10-league U4b hybrid engine + per-league 3-tier dynamic confidence thresholds and upset signal')
     ],
     [
-      L('Skor Modellemesi', 'Scoreline Model'),
-      L('Tek tip medyan skor eğilimi (1-1 / 1-0)', 'Uniform median scoreline bias (1-1 / 1-0)'),
-      L('2+ fark açılma olasılığını ve 0-0 kilit riskini her maç için ayrı hesaplar', 'Separately models 2+ margin blowouts and 0-0 deadlock risk per fixture')
+      L('Skor & 0-0 Modellemesi', 'Score & 0-0 Modeling'),
+      L('Tek tip medyan skor eğilimi (%29,0 ilk 3 skor)', 'Uniform median scoreline bias (29.0% Top-3)'),
+      L('%31,6 (+2,6p) ilk 3 skor kapsamı, 2+ fark açılma hesabı ve ayrı 0-0 Bağlam Ağı', '31.6% (+2.6pp) Top-3 score coverage, 2+ margin blowout model and dedicated 0-0 Context Network')
+    ],
+    [
+      L('Canlı & Taktik Görsel', 'Live & Tactical Visuals'),
+      L('Yalnızca dakika, skor ve ham istatistik tablosu', 'Plain minute/score ticker and static tables'),
+      L('2D stadyum, 5 dk tahmini gol temposu, 1v1 koridor eşleşmesi ve kırmızı kart canlı simülasyonu', '2D pitch, 5-min projected goal tempo, corridor matchups and live red-card probability recalculation')
     ],
     [
       L('Maç Lobisi & Topluluk', 'Match Lobby & Community'),
       L('Statik skor ekranları veya denetimsiz yorum akışı', 'Static score screens or unmoderated comment feeds'),
-      L('Her maça özel sohbet lobisi: sadece @kullanici_adi görünür, otomatik filtreli, maç bitiminden 30 dk sonra kapanır', 'Dedicated lobby per match: @username only, auto-moderated, closes cleanly 30 min after full time')
+      L('Her maça özel sohbet lobisi: sadece @kullanici_adi görünür, <1 ms otomatik filtreli, maç bitiminden 30 dk sonra kapanır', 'Dedicated lobby per match: @username only, <1 ms auto-filter, closes cleanly 30 min after full time')
     ]
   ];
 
@@ -9525,10 +9531,10 @@ function renderMatchList() {
               <span class="wk-tsub"><span>${resSub}</span></span>
             </div>
             <span class="wk-xg-col">${xgTxt}</span>
-            <div class="wk-1x2" aria-label="1 X 2 yüzdeleri">
-              <span class="wk-pbox ${p1===mx?'fav':''}"><small>1</small><b>${p1}</b></span>
-              <span class="wk-pbox ${px===mx?'fav':''}"><small>X</small><b>${px}</b></span>
-              <span class="wk-pbox ${p2===mx?'fav':''}"><small>2</small><b>${p2}</b></span>
+            <div class="wk-1x2" aria-label="${spModeRow ? '1 X 2 yüzdeleri' : L('Ev Berabere Deplasman olasılıkları', 'Home Draw Away probabilities')}">
+              <span class="wk-pbox ${p1===mx?'fav':''}"><small>${spModeRow ? '1' : L('E', 'H')}</small><b>${p1}</b></span>
+              <span class="wk-pbox ${px===mx?'fav':''}"><small>${spModeRow ? 'X' : L('B', 'D')}</small><b>${px}</b></span>
+              <span class="wk-pbox ${p2===mx?'fav':''}"><small>${spModeRow ? '2' : L('D', 'A')}</small><b>${p2}</b></span>
             </div>
             <div class="mrow-browse-extra">
               ${rowScoreHtml}
