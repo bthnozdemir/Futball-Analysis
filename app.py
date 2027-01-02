@@ -855,7 +855,9 @@ class RenderApp:
         p_o25 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if i + j >= 3)) * 100.0
         p_u25 = 100.0 - p_o25
         p_u35 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if i + j <= 3)) * 100.0
+        p_o35 = 100.0 - p_u35
         p_btts = float(sum(mat[i, j] for i in range(1, max_g) for j in range(1, max_g))) * 100.0
+        p_blowout2 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if abs(i - j) >= 2)) * 100.0
 
         # Hierarchical Side + O/U Coherent Bayes-Lift (alpha=0.40) + 6-Signal Bayesian 0-0 Deadlock Detector
         m6 = mat[:6, :6]
@@ -957,13 +959,88 @@ class RenderApp:
             "predicted_score_prob": pred_score_prob,
             "p00_ctx_pct": round(p00_ctx * 100.0, 1),
             "Over25": round(p_o25, 1),
+            "over35_pct": round(p_o35, 1),
             "btts_pct": round(p_btts, 1),
+            "blowout2_pct": round(p_blowout2, 1),
             "primary_pick": p1_pick,
             "secondary_pick": p2_pick,
             "rec_chips": [p1_pick, p2_pick],
             "score_stretch": score_stretch,
+            "matrix_6x6": [[round(float(m6[i, j]) * 100.0, 1) for j in range(6)] for i in range(6)],
+            "top_scores_list": [{"score": f"{s[1]}-{s[2]}", "prob_pct": round(s[0] * 100.0, 1)} for s in scores[:8]],
             "top_scores_str": " · ".join(f"{s[1]}-{s[2]} (%{s[0]*100:.0f})" for s in scores[:3]),
         }
+
+    @staticmethod
+    def _sync_detail_outputs(m: dict, det: dict, dc_out: dict, new_h_xg: float, new_a_xg: float) -> None:
+        """Keep match_details (match card, finishing_summary, sim_5min matrix/intervals) 100% synced with U4b outputs."""
+        det["predicted_score"] = dc_out["predicted_score"]
+        det["predicted_score_prob"] = dc_out["predicted_score_prob"]
+        det["primary_pick"] = dc_out["primary_pick"]
+        det["secondary_pick"] = dc_out["secondary_pick"]
+        det["rec_chips"] = dc_out["rec_chips"]
+        det["score_stretch"] = dc_out["score_stretch"]
+
+        det_m = det.get("match")
+        if isinstance(det_m, dict):
+            for k in (
+                "P1", "PX", "P2", "Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2",
+                "H_xG", "A_xG", "Over25", "btts_pct", "p00_ctx_pct",
+                "predicted_score", "primary_pick", "secondary_pick", "rec_chips",
+                "dp_total", "dp_fav", "pq_fav", "upset_risk", "top_scores_str",
+                "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
+            ):
+                if k in m:
+                    det_m[k] = m[k]
+
+        fs = det.get("finishing_summary")
+        if isinstance(fs, dict):
+            h_r = round(float(new_h_xg), 2)
+            a_r = round(float(new_a_xg), 2)
+            fs["home_xg"] = h_r
+            fs["away_xg"] = a_r
+            fs["home_fin_xg"] = h_r
+            fs["away_fin_xg"] = a_r
+
+        s5 = det.get("sim_5min")
+        if isinstance(s5, dict):
+            if dc_out.get("top_scores_list"):
+                s5["top_scores"] = dc_out["top_scores_list"]
+            if dc_out.get("matrix_6x6"):
+                s5["matrix_6x6"] = dc_out["matrix_6x6"]
+            mcs = s5.get("mc_summary")
+            if isinstance(mcs, dict):
+                mcs["p1"] = round(float(m.get("Hyb1") or mcs.get("p1") or 33.3), 1)
+                mcs["px"] = round(float(m.get("HybX") or mcs.get("px") or 33.3), 1)
+                mcs["p2"] = round(float(m.get("Hyb2") or mcs.get("p2") or 33.4), 1)
+                mcs["btts_pct"] = dc_out["btts_pct"]
+                mcs["over25_pct"] = dc_out["Over25"]
+                mcs["p00_pct"] = dc_out["p00_ctx_pct"]
+                if "over35_pct" in dc_out:
+                    mcs["over35_pct"] = dc_out["over35_pct"]
+                if "blowout2_pct" in dc_out:
+                    mcs["blowout2_pct"] = dc_out["blowout2_pct"]
+            ivs = s5.get("intervals")
+            if isinstance(ivs, list) and ivs:
+                sum_eh = sum(float(iv.get("exp_h") or 0.0) for iv in ivs)
+                sum_ea = sum(float(iv.get("exp_a") or 0.0) for iv in ivs)
+                if sum_eh > 0.05 and sum_ea > 0.05:
+                    sc_h = float(new_h_xg) / sum_eh
+                    sc_a = float(new_a_xg) / sum_ea
+                    cum_h = 0.0
+                    cum_a = 0.0
+                    for iv in ivs:
+                        eh = max(0.001, float(iv.get("exp_h") or 0.0) * sc_h)
+                        ea = max(0.001, float(iv.get("exp_a") or 0.0) * sc_a)
+                        cum_h += eh
+                        cum_a += ea
+                        iv["exp_h"] = round(eh, 3)
+                        iv["exp_a"] = round(ea, 3)
+                        iv["home_goal_pct"] = round((1.0 - math.exp(-eh)) * 100.0, 1)
+                        iv["away_goal_pct"] = round((1.0 - math.exp(-ea)) * 100.0, 1)
+                        iv["any_goal_pct"] = round((1.0 - math.exp(-(eh + ea))) * 100.0, 1)
+                        iv["cum_xg_h"] = round(cum_h, 2)
+                        iv["cum_xg_a"] = round(cum_a, 2)
 
     def _apply_u4b_to_upcoming_on_boot(self):
         """Upgrade all not-yet-started matches on boot with U4b Champion Engine (never alters finished matches)."""
@@ -998,16 +1075,7 @@ class RenderApp:
                     sm["predicted_score"] = dc_out["predicted_score"]
             det = self.bundle["match_details"].get(m["id"])
             if det:
-                det["predicted_score"] = dc_out["predicted_score"]
-                det["predicted_score_prob"] = dc_out["predicted_score_prob"]
-                det["primary_pick"] = dc_out["primary_pick"]
-                det["secondary_pick"] = dc_out["secondary_pick"]
-                det["rec_chips"] = dc_out["rec_chips"]
-                det["score_stretch"] = dc_out["score_stretch"]
-                if det.get("match"):
-                    det["match"]["H_xG"], det["match"]["A_xG"] = lh, la
-                    det["match"]["Over25"] = dc_out["Over25"]
-                    det["match"]["top_scores_str"] = dc_out["top_scores_str"]
+                self._sync_detail_outputs(m, det, dc_out, lh, la)
 
     def trigger_auto_odds_refresh(self, force: bool = False) -> dict:
         """Adaptive Europe-to-Turkey rate-limited (3h night / 1h work / 15m match) zero-cost U4b drift refresh."""
@@ -1153,9 +1221,13 @@ class RenderApp:
         return out
 
     def _refresh_prematch_drift_unlimited(self) -> int:
-        """Model-First (60% v6 tactical/Elo/PageRank) + Pure Market-Drift (open -> current steam) engine."""
+        """Confirmed-XI First + Model-First (v6 tactical/Elo/PageRank) + Market-Drift (open -> current steam) engine."""
+        # 1) Sync official confirmed XIs & formations FIRST so U4b immediately recalculates with official lineups!
+        xi_synced_items = self._refresh_confirmed_lineups_all_leagues()
+        xi_synced_ids = {item["match_id"] for item in xi_synced_items}
+
         raw_evs = self._fetch_espn_prematch_odds()
-        if not raw_evs:
+        if not raw_evs and not xi_synced_ids:
             self._auto_odds_last_ts = time.time()
             self._auto_odds_last_status = "no_prematch_events"
             return 0
@@ -1171,18 +1243,52 @@ class RenderApp:
                      and _team_match_score(m["away"], e["away"]) >= 78),
                     None,
                 )
-                if not ev:
+                is_xi_fresh = m["id"] in xi_synced_ids
+                if not ev and not is_xi_fresh:
                     continue
+                if not ev:
+                    # Do not alter already-started matches when only lineup metadata synced
+                    dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
+                    if dt_m is not None and dt_m <= now_trt_dt:
+                        continue
 
                 base = self._orig_v6_baselines.get(m["id"])
                 if not base:
                     continue
                 pv = np.clip(np.array(base["P"], dtype=float) / 100.0, 1e-4, 1.0)
                 pv /= pv.sum()
-                p_curr = np.clip(np.array(ev["p_curr"], dtype=float), 1e-4, 1.0)
-                p_curr /= p_curr.sum()
-                p_open = np.clip(np.array(ev["p_open"], dtype=float), 1e-4, 1.0)
-                p_open /= p_open.sum()
+
+                # Apply disciplined confirmed-XI absence adjustment on pure v6 model prior & baseline xG (zero double-count)
+                orig_hx, orig_ax = float(base["xg"][0]), float(base["xg"][1])
+                if m.get("confirmed_xi_synced"):
+                    n_hout = min(3, len(m.get("home_out") or []))
+                    n_aout = min(3, len(m.get("away_out") or []))
+                    if n_hout > 0 or n_aout > 0:
+                        xi_shift = max(-0.24, min(0.24, 0.08 * float(n_aout - n_hout)))
+                        pv_log = np.log(pv)
+                        pv_log[0] += xi_shift
+                        pv_log[2] -= xi_shift
+                        pv_log -= pv_log.max()
+                        pv = np.exp(pv_log)
+                        pv /= pv.sum()
+                        orig_hx *= max(0.90, 1.0 - 0.03 * n_hout)
+                        orig_ax *= max(0.90, 1.0 - 0.03 * n_aout)
+                    new_p1 = round(float(pv[0] * 100.0), 1)
+                    new_px = round(float(pv[1] * 100.0), 1)
+                    m["P1"], m["PX"], m["P2"] = new_p1, new_px, round(100.0 - new_p1 - new_px, 1)
+
+                if ev:
+                    p_curr = np.clip(np.array(ev["p_curr"], dtype=float), 1e-4, 1.0)
+                    p_curr /= p_curr.sum()
+                    p_open = np.clip(np.array(ev["p_open"], dtype=float), 1e-4, 1.0)
+                    p_open /= p_open.sum()
+                else:
+                    p_curr = np.clip(
+                        np.array([float(m.get("Mkt1") or 33.3), float(m.get("MktX") or 33.3), float(m.get("Mkt2") or 33.4)], dtype=float) / 100.0,
+                        1e-4, 1.0,
+                    )
+                    p_curr /= p_curr.sum()
+                    p_open = p_curr.copy()
 
                 # U4b Brier-Optimal Adaptive Trust w(drift): 80% market when calm, rises to 90% on sharp steam!
                 max_shift_pp = float(np.max(np.abs(p_curr - p_open))) * 100.0
@@ -1208,22 +1314,21 @@ class RenderApp:
                 new_h2 = round(100.0 - new_h1 - new_hx, 1)
                 fav_i = int(np.argmax([new_h1, new_hx, new_h2]))
                 open_pct = [float(p_open[0] * 100.0), float(p_open[1] * 100.0), float(p_open[2] * 100.0)]
-                dp_total = round(new_mkt[fav_i] - open_pct[fav_i], 1)
-                step_dp = round(new_mkt[fav_i] - old_mkt[fav_i], 1)
+                dp_total = round(new_mkt[fav_i] - open_pct[fav_i], 1) if ev else float(m.get("dp_total") or 0.0)
+                step_dp = round(new_mkt[fav_i] - old_mkt[fav_i], 1) if ev else float(m.get("dp_fav") or 0.0)
 
                 # U4b Un-Shrunk Consistent xG + Live O2.5 blend (no overshoot!)
-                orig_hx, orig_ax = base["xg"]
                 orig_o25 = float(base.get("o25") or 52.0)
-                if ev.get("po_curr") is not None:
+                if ev and ev.get("po_curr") is not None:
                     tgt_o25 = (1.0 - w_mkt) * orig_o25 + w_mkt * (float(ev["po_curr"]) * 100.0)
                 else:
-                    tgt_o25 = orig_o25 + float(ev.get("d_o25") or 0.0) * 100.0
+                    tgt_o25 = orig_o25 + float((ev or {}).get("d_o25") or 0.0) * 100.0
                 tgt_o25 = max(22.0, min(84.0, tgt_o25))
                 new_h_xg, new_a_xg = self._solve_consistent_lambdas(new_h1, new_h2, tgt_o25, orig_hx, orig_ax)
 
                 dc_out = self._dc_recalc_match_outputs(
                     new_h_xg, new_a_xg, new_h1, new_hx, new_h2,
-                    target_o25_pct=tgt_o25, d_tot=float(ev.get("d_o25") or 0.0) * 2.5,
+                    target_o25_pct=tgt_o25, d_tot=float((ev or {}).get("d_o25") or 0.0) * 2.5,
                     z00_ctx=m.get("z00_ctx"),
                 )
 
@@ -1250,25 +1355,23 @@ class RenderApp:
                 if m.get("is_sportoto") and m.get("sportoto_no"):
                     sm = st_by_no.get(int(m["sportoto_no"]))
                     if sm:
-                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "upset_risk", "p00_ctx_pct", "predicted_score"):
+                        for k in ("P1", "PX", "P2", "Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "upset_risk", "p00_ctx_pct", "predicted_score"):
                             if k in m:
                                 sm[k] = m[k]
 
                 det = self.bundle["match_details"].get(m["id"])
                 if det:
-                    det["predicted_score"] = dc_out["predicted_score"]
-                    det["predicted_score_prob"] = dc_out["predicted_score_prob"]
-                    det["primary_pick"] = dc_out["primary_pick"]
-                    det["secondary_pick"] = dc_out["secondary_pick"]
-                    det["rec_chips"] = dc_out["rec_chips"]
-                    det["score_stretch"] = dc_out["score_stretch"]
-                    det_m = det.get("match")
-                    if det_m:
-                        for k in ("Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "upset_risk", "top_scores_str"):
-                            if k in m:
-                                det_m[k] = m[k]
+                    self._sync_detail_outputs(m, det, dc_out, new_h_xg, new_a_xg)
 
-                if abs(dp_total) >= 1.2:
+                if is_xi_fresh:
+                    movers.append((99.0, {
+                        "type": "xi",
+                        "match_id": m["id"],
+                        "title": f"{m['home']} - {m['away']}",
+                        "badge": f"Resmi 11 + U4b · AI {dc_out['predicted_score']}",
+                        "desc": f"Resmi başlangıç kadroları ve dizilişler doğrulandı; U4b motoru yeni 11'lerle güncellendi ({dc_out['primary_pick']['tr']}, xG {new_h_xg:.2f}-{new_a_xg:.2f}).",
+                    }))
+                elif abs(dp_total) >= 1.2:
                     fav_team = m["home"] if fav_i == 0 else (m["away"] if fav_i == 2 else "Beraberlik")
                     movers.append((abs(dp_total), {
                         "type": "steam" if dp_total > 0 else "drift",
@@ -1284,7 +1387,7 @@ class RenderApp:
             day_lbl = now_trt_dt.strftime("%d.%m")
             full_trt = f"{now_trt_dt.strftime('%d.%m.%Y')} · {hhmm}"
             self._auto_odds_last_trt = full_trt
-            self._auto_odds_last_status = f"ok_{updated_cnt}_matches"
+            self._auto_odds_last_status = f"ok_{updated_cnt}_matches_xi_{len(xi_synced_items)}"
 
             lc = self.bundle["overview"].get("live_changes")
             if isinstance(lc, dict):
@@ -1304,7 +1407,7 @@ class RenderApp:
                     "id": f"auto_{now_trt_dt.strftime('%Y%m%d_%H%M')}",
                     "tab_label": f"{day_lbl} {hhmm} (Oto)",
                     "updated_trt": full_trt,
-                    "headline": f"15 dk Otomatik Model + Piyasa Akışı ({hhmm})",
+                    "headline": f"15 dk Otomatik Kadro + Model Akışı ({hhmm})",
                     "items": items_auto,
                 }
                 revs = lc.get("revisions", [])
@@ -1315,11 +1418,10 @@ class RenderApp:
                 lc["revisions"] = revs[:10]
                 lc["headline"] = rev_auto["headline"]
                 lc["items"] = rev_auto["items"]
-        self._refresh_confirmed_lineups_all_leagues()
         self._rebuild_http_caches(refreshing=False)
         return updated_cnt
 
-    def _refresh_confirmed_lineups_all_leagues(self) -> int:
+    def _refresh_confirmed_lineups_all_leagues(self) -> list[dict]:
         """Auto-sync official confirmed Starting XIs & formations from ESPN across ALL 10 leagues (T-75m..T+95m, 0 TL)."""
         now_trt = datetime.now(TRT_TZ)
         targets: list[tuple[dict, str, str]] = []
@@ -1340,7 +1442,7 @@ class RenderApp:
                 if -95.0 <= mins_to_ko <= 75.0:
                     targets.append((m, lg, m_eid.group(1)))
         if not targets:
-            return 0
+            return []
 
         def _fetch_one(item):
             m, lg, eid = item
@@ -1352,7 +1454,7 @@ class RenderApp:
             except Exception:
                 return m, {}
 
-        synced = 0
+        synced_items: list[dict] = []
         hhmm = now_trt.strftime("%H:%M")
         with ThreadPoolExecutor(max_workers=6) as pool:
             results = list(pool.map(_fetch_one, targets[:16]))
@@ -1396,6 +1498,7 @@ class RenderApp:
                     continue
 
                 note_parts = []
+                att_missing_found = False
                 for side_key, tac_key, t_lbl, out_key in (
                     ("home", "home_tactics", f"Ev ({m['home']})", "home_out"),
                     ("away", "away_tactics", f"Dep ({m['away']})", "away_out"),
@@ -1403,8 +1506,14 @@ class RenderApp:
                     tac = det.get(tac_key)
                     if not isinstance(tac, dict):
                         continue
-                    old_names = [str(p.get("name") or "") for p in (tac.get("xi") or [])]
+                    old_xi = tac.get("xi") or []
+                    old_names = [str(p.get("name") or "") for p in old_xi]
                     old_surnames = {nm.split()[-1].lower(): nm for nm in old_names if nm}
+                    old_att_surnames = {
+                        str(p.get("name") or "").split()[-1].lower()
+                        for p in old_xi
+                        if p.get("slot_line") == "ATT" and p.get("name")
+                    }
                     info = parsed_sides[side_key]
                     off_form = info["formation"] or tac.get("primary_formation") or "4-2-3-1"
                     slot_form = off_form if off_form in FORMATION_SLOTS else (
@@ -1416,6 +1525,8 @@ class RenderApp:
                     new_xi = _build_xi(m[side_key], info["players"], slot_form, att_elo, def_elo)
                     new_surnames = {str(p.get("name") or "").split()[-1].lower() for p in new_xi if p.get("name")}
                     dropped = [orig for sn, orig in old_surnames.items() if sn not in new_surnames]
+                    if any(sn not in new_surnames for sn in old_att_surnames):
+                        att_missing_found = True
                     tac["xi"] = new_xi
                     tac["primary_formation"] = off_form
                     tac["formations_dist"] = [{"formation": off_form, "count": 1, "pct": 100.0}]
@@ -1426,11 +1537,13 @@ class RenderApp:
                     else:
                         note_parts.append(f"{t_lbl} {off_form} [Beklenen 11 ile aynı]")
 
-                # Update 5-back bus context if official formation changed
+                # Update 5-back bus & attacker-absence context if official formation/XI changed
                 if isinstance(m.get("z00_ctx"), dict):
                     ht_f = str((det.get("home_tactics") or {}).get("primary_formation") or "")
                     at_f = str((det.get("away_tactics") or {}).get("primary_formation") or "")
                     m["z00_ctx"]["bus_sum"] = _is_bus_form(ht_f) + _is_bus_form(at_f)
+                    if att_missing_found:
+                        m["z00_ctx"]["missing_att"] = True
 
                 full_note = f"Resmi İlk 11 Doğrulandı ({hhmm}): " + " · ".join(note_parts)
                 m["injury_notes"] = full_note
@@ -1440,8 +1553,8 @@ class RenderApp:
                     det["match"]["confirmed_xi_synced"] = True
                     det["match"]["home_out"] = m.get("home_out", [])
                     det["match"]["away_out"] = m.get("away_out", [])
-                synced += 1
-        return synced
+                synced_items.append({"match_id": m["id"], "home": m["home"], "away": m["away"]})
+        return synced_items
 
     def _load_results_cache(self) -> dict[str, dict]:
         try:
