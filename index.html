@@ -9720,23 +9720,47 @@ function renderHero() {
   const actCodeFin = shFin > saFin ? '1' : (shFin === saFin ? 'X' : '2');
   const totFin = shFin + saFin;
 
+  const mHeroRef = Object.assign({}, m, { primary_pick: pp, secondary_pick: sp });
+  const heroThr = getLeagueConfThr(m.league);
+  const heroLgNm = (LG_META[m.league] && LG_META[m.league].name) || shortLg(m.league);
+  const mkHeroBars = (t) => t > 0
+    ? `<i class="conf-bars" aria-hidden="true">${[1, 2, 3].map(k => `<i class="cb${k <= t ? ' on' : ''}"></i>`).join('')}</i>`
+    : '';
   const fmtHpi = (obj, isPrimary) => {
     if (!obj) return '';
     const pt = formatPickPartsForMode(obj, isPrimary);
-    let stCls = '', mark = '';
+    const tier = isPrimary ? getPrimaryConfTier(mHeroRef) : getOUConfTier(mHeroRef);
+    const sc = String(obj.code || '').toLowerCase();
+    const need = isPrimary
+      ? (obj.kind === 'dc' ? heroThr.dc : heroThr.ms)
+      : ((sc === 'o15' || sc === 'u35') ? heroThr.ou15_35 : heroThr.ou25);
+    const kLbl = isPrimary
+      ? (spHero ? (obj.kind === 'dc' ? L('ÇŞ', 'DC') : 'MS') : L('Maç Eğilimi', 'Match Lean'))
+      : (spHero ? ((sc === 'o15' || sc === 'u35') ? L('1,5 Ü / 3,5 A', '1.5 O / 3.5 U') : L('2,5 A/Ü', '2.5 O/U')) : L('Gol Temposu', 'Goal Tempo'));
+    let stCls = tier > 0 ? `conf-glow conf-t${tier}` : 'conf-dim';
+    let mark = '';
     if (isFin) {
       let ok = false;
       if (isPrimary) {
         ok = obj.kind === 'dc' ? (obj.code && String(obj.code).includes(actCodeFin)) : (obj.code === actCodeFin);
       } else {
-        const sc = String(obj.code || '').toLowerCase();
         ok = sc === 'o15' ? totFin >= 2 : (sc === 'u15' ? totFin <= 1 : (sc === 'o25' ? totFin >= 3 : (sc === 'u25' ? totFin <= 2 : (sc === 'o35' ? totFin >= 4 : (sc === 'u35' ? totFin <= 3 : false)))));
       }
-      stCls = ok ? 'hit' : 'miss';
-      mark = ok ? ' ✓' : ' ✗';
+      if (tier > 0) {
+        stCls = ok ? `conf-glow conf-t${tier}` : 'conf-miss';
+        mark = ok ? ' ✓' : ' ✗';
+      } else {
+        stCls = 'conf-dim';
+        mark = ok ? ' ✓' : '';
+      }
     }
-    const dot = obj.kind === 'ms' ? `<span class="cdot ${obj.code === '2' ? 'a' : 'h'}" style="width:6px;height:6px;border-radius:50%;background:${obj.code === '2' ? 'var(--away)' : 'var(--home)'}"></span>` : '';
-    return `<span class="hpi-tag ${obj.kind ? 'pick-' + obj.kind : ''} ${stCls}">${dot}<b>${pt.lbl}</b>${pt.pct ? `<span>${pt.pct}${mark}</span>` : (mark ? `<span>${mark}</span>` : '')}</span>`;
+    const tip = tier > 0
+      ? L(`${confTierLabel(tier)} · ${heroLgNm} eşiği (${kLbl} ≥ %${need}) aşıldı`, `${confTierLabel(tier)} · ${heroLgNm} threshold (${kLbl} ≥ ${need}%) met`)
+      : L(`Eşik altı (yalnızca bilgi) · ${heroLgNm} dinamik eşiği: ${kLbl} ≥ %${need}`, `Below threshold (info only) · ${heroLgNm} threshold: ${kLbl} ≥ ${need}%`);
+    const kindCls = isPrimary ? `pick-${obj.kind || 'ms'}` : 'pick-ou';
+    const dot = (isPrimary && (obj.kind || 'ms') === 'ms') ? `<span class="cdot ${obj.code === '2' ? 'a' : 'h'}"></span>` : '';
+    const bars = stCls.includes('conf-glow') ? mkHeroBars(tier) : '';
+    return `<span class="wk-chip ${kindCls} ${stCls}" title="${tip}">${dot}<b>${pt.lbl}</b>${pt.pct ? `<span>${pt.pct}${mark}</span>` : (mark ? `<span>${mark}</span>` : '')}${bars}</span>`;
   };
   const picksInline = isAiForecastUnlocked()
     ? ((pp || sp) ? `<div class="hero-picks-inline">${fmtHpi(pp, true)}${fmtHpi(sp, false)}</div>` : '')
