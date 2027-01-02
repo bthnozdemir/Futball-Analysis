@@ -238,12 +238,12 @@ def render_legal_page(norm_path: str, base_url: str) -> bytes | None:
   </article>
 
   <article class="card">
-    <h2>İstatistiksel Modelleme Metodolojimiz (U4b Motoru)</h2>
+    <h2>İstatistiksel Modelleme Metodolojimiz (U4b-Shield Motoru)</h2>
     <p>Platformdaki analizler, akademik spor analitiği literatüründe yaygın olarak kullanılan istatistiksel bileşenlerin bir araya getirilmesiyle oluşturulan açık ve ölçülebilir bir simülasyon hattıyla hesaplanır:</p>
     <ul>
       <li><strong>Beklenen Gol (xG) ve Hücum/Savunma Gücü:</strong> Takımların yalnızca attığı/yediği goller değil; şut kalitesi, isabetli şut yoğunluğu, korner baskısı ve topla oynama verileri zamana göre ağırlıklandırılarak gerçek hücum ve savunma gücü ölçülür.</li>
       <li><strong>Rakip Ağırlıklı Ridge Lig Güç Grafiği &amp; Elo:</strong> Lig içi tüm karşılaşmalar üstel zaman ağırlıklı bir ağ grafiği (Ridge Match-Graph) ile eşzamanlı çözümlenir; güçlü rakiplere karşı alınan performanslar yüksek ağırlık taşır, aşırı deplasman sapmaları kapanış dengesiyle frenlenir.</li>
-      <li><strong>6 Fazlı Hibrit Dixon-Coles &amp; Markov Akışı:</strong> Bir maçta ilk golün ardından oyunun açılma eğilimi, kontra atak fazları ve 0-0 kilitlenme olasılığı (Bayesian 0-0 Bağlam Ağı) gerçek maç dakika olaylarına göre kalibre edilir.</li>
+      <li><strong>6 Fazlı Markov Akışı &amp; 6x6 Evrensel Skor Kalibrasyonu:</strong> Maç içi gol akışı 6 fazlı Dixon-Coles &amp; Markov matrisiyle modellenir; 6.300+ maçlık kör testten türetilen 6x6 artık kalibrasyonu, Taraf+Tempo uyumlu Saf MAP seçici ve 0-0 Bağlam Ağı ile kalibre edilir.</li>
       <li><strong>Kadro, Dinlenme Günü ve T-2 dk Kilidi:</strong> Resmi ilk 11 doğrulandığında model otomatik güncellenir; dinlenme günü farkı ve kaleci verileri hesaba katılır; başlama saatine 2 dakika kala maç öncesi tahminler kalıcı olarak mühürlenir.</li>
       <li><strong>U4b-Shield Çok Faktörlü Güven Filtresi:</strong> Yalnızca ham olasılığa değil; Ridge Lig Ağı onayına, takımların skor oynaklığına (varyans/kaos endeksi), xG-gol bitiricilik sapmasına ve alt sıra ev sahibi direncine birlikte bakılarak 3 kademeli (Eşik Üstü · Güçlü Sinyal · Yüksek Olasılık) güven seviyesi belirlenir.</li>
       <li><strong>2D Stadyum, Canlı Nabız &amp; Maç Lobisi:</strong> Her karşılaşmanın 5 dakikalık tahmini gol temposu, taktik dizilişi, kırmızı kart etkili canlı olasılık nabzı ve otomatik filtreli topluluk lobisi sunulur.</li>

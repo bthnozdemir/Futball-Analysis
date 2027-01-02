@@ -22,8 +22,10 @@ import numpy as np
 
 from u4b_shield import (
     MS_PICK_FLOOR,
+    apply_6x6_score_calibration,
     apply_u4b_hybrid_blend,
     compute_u4b_shield,
+    pick_calibrated_exact_score,
     predict_graph_1x2,
     solve_ridge_match_graph,
 )
@@ -609,6 +611,7 @@ def _u4b_score_outputs(lh: float, la: float, p1_pct: float, px_pct: float, p2_pc
     mat = _hybrid_dc_markov(lh, la, lb, tb, dd, -0.04, 8)
     s12 = max(1e-6, p1_pct + px_pct + p2_pct)
     mat = _ipf_rake(mat, p1_pct / s12, px_pct / s12, p2_pct / s12, o25=tgt_o25 / 100.0, iters=6)
+    mat = apply_6x6_score_calibration(mat, p1_pct, px_pct, p2_pct, target_o25_pct=tgt_o25, blend_strength=1.0)
     mat, p00_ctx = _apply_bayesian_00_context(mat, px_pct, z00_ctx)
 
     p_o15 = float(1.0 - (mat[0, 0] + mat[1, 0] + mat[0, 1])) * 100.0
@@ -618,30 +621,9 @@ def _u4b_score_outputs(lh: float, la: float, p1_pct: float, px_pct: float, p2_pc
     p_btts = float(sum(mat[i, j] for i in range(1, 8) for j in range(1, 8))) * 100.0
 
     m6 = mat[:6, :6]
-    gi, gj = np.indices((6, 6))
-    ctx_flag = bool(z00_ctx and (z00_ctx.get("tired_fav") or z00_ctx.get("euro_sandwich") or z00_ctx.get("missing_att") or int(z00_ctx.get("bus_sum") or 0) >= 1))
-    is_00_pick = (
-        (p00_ctx >= 0.095 and abs(p1_pct - p2_pct) <= 22.0 and p_o25 <= 46.0)
-        or (ctx_flag and p00_ctx >= 0.105 and p_o25 <= 47.5)
-    )
-    if is_00_pick:
-        bi, bj = 0, 0
-    else:
-        sc = np.where(m6 >= 0.032, m6 / (np.maximum(U4B_P_AVG, 1e-4) ** 0.40), 0.0)
-        if p1_pct >= p2_pct + 6.0 and p1_pct >= 40.0:
-            mask = gi > gj
-        elif p2_pct >= p1_pct + 6.0 and p2_pct >= 40.0:
-            mask = gj > gi
-        else:
-            mask = np.ones((6, 6), dtype=bool)
-        if p_o25 >= 58.0:
-            mask = mask & ((gi + gj) >= 3)
-        elif p_o25 <= 44.0:
-            mask = mask & ((gi + gj) <= 2)
-        cand = np.where(mask, sc, 0.0)
-        bi, bj = divmod(int(np.argmax(cand if cand.max() > 0 else (sc if sc.max() > 0 else m6))), 6)
+    bi, bj, top_p = pick_calibrated_exact_score(mat, p1_pct, px_pct, p2_pct, p_o25, p00_ctx, z00_ctx=z00_ctx)
     pred_score = f"{bi}-{bj}"
-    pred_prob = round(float(m6[bi, bj]) * 100.0, 1)
+    pred_prob = round(float(top_p) * 100.0, 1)
 
     # Primary pick: anchored strictly to AI predicted_score side (bi, bj) so Ana Tahmin NEVER contradicts AI Skor!
     # Phase 28: raised MS floor to 62% (eliminates fragile 53-61% naked MS picks -> +8 to +12pp Blind OOS reliability!)
@@ -1121,6 +1103,7 @@ def _fetch_league_season_and_upcoming(lg: str, lg_label: str, euro_map: dict, in
             "z00_ctx": z00_ctx,
             "p00_ctx_pct": u4["p00_ctx_pct"],
             "predicted_score": u4["predicted_score"],
+            "predicted_score_prob": u4["predicted_score_prob"],
             "primary_pick": u4["primary_pick"],
             "secondary_pick": u4["secondary_pick"],
             "rec_chips": u4["rec_chips"],

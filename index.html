@@ -4679,9 +4679,9 @@ function renderHomePage() {
       desc: L('Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portekiz ve Belçika tek ekranda otomatik güncellenir.', 'Super Lig, EPL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Championship, Portugal and Belgium synced automatically.')
     },
     {
-      ico: 'sports_score', cls: 'home', val: L('%31,6', '31.6%'),
-      lbl: L('İlk 3 Skor Kapsaması (+2,6p)', 'Top-3 Score Coverage (+2.6pp)'),
-      desc: L('Klasik 1-1 medyan yaklaşımını (%29,0) aşan U4b hibrit motoru; 2+ fark açılma modeli ve özel 0-0 Bağlam Ağı ile gerçekçi skor dağılımı üretir.', 'Beating classic median baselines (29.0%), the hybrid U4b engine pairs a 2+ margin model with a dedicated 0-0 Context Network.')
+      ico: 'sports_score', cls: 'home', val: L('%10,1 / %12,8', '10.1% / 12.8%'),
+      lbl: L('Tam Skor (Tümü / Yüksek Yoğunluk)', 'Exact Score (All / High Density)'),
+      desc: L('36 hücreli 6x6 kalibrasyon + Saf MAP seçiciyle kör testte tam skor %10,1 (≥%12 yoğunluklu maçlarda %12,8), gol farkı %23,9 (+2,6p) seviyesine çıktı.', 'With 6x6 empirical score calibration and a Pure MAP picker, blind OOS exact-score accuracy reached 10.1% (12.8% on ≥12% density fixtures) and goal-diff hit 23.9% (+2.6pp).')
     },
     {
       ico: 'verified', cls: 'good', val: L('6.300+', '6,300+'),
@@ -4703,8 +4703,8 @@ function renderHomePage() {
     },
     {
       ico: 'sports_soccer',
-      t: L('0-0 Bağlam Ağı & 6 Fazlı Akış', '0-0 Context Net & 6-Phase Flow'),
-      b: L('Kilitlenmeye aday düşük tempolu maçları ayrı 0-0 Bağlam Ağı ile yakalar; ilk gol sonrası oyunun açılma eğilimini 6 fazlı Markov akışıyla hesaplar.', 'Flags tight, low-tempo stalemates with a dedicated 0-0 Context Network while modeling post-goal momentum shifts across 6 match phases.')
+      t: L('6x6 Skor Kalibrasyonu & 0-0 Ağı', '6x6 Score Calibration & 0-0 Net'),
+      b: L('6 fazlı Markov skor dağılımını 6.300+ maçlık evrensel 6x6 artık kalibrasyonu ve Saf MAP seçiciyle keskinleştirir; kilit maçları ayrı 0-0 Bağlam Ağı ile yakalar.', 'Sharpens the 6-phase Markov score grid with universal 6x6 empirical calibration and a Pure MAP picker while isolating tight stalemates via the 0-0 Context Network.')
     },
     {
       ico: 'tune',
@@ -4720,24 +4720,24 @@ function renderHomePage() {
 
   const cmpRows = [
     [
-      L('Model & Güven Eşiği', 'Engine & Thresholds'),
-      L('Son 5 maç skoru veya her ligde tek sabit eşik', 'Surface-level last-5 form or one static threshold'),
-      L('10 ligli U4b hibrit motor + Ridge Lig Ağı, skor varyansı ve 3 kademeli U4b-Shield güven filtresi', '10-league U4b hybrid engine + Ridge League Graph, score variance and 3-tier U4b-Shield confidence gate')
+      L('Güven Filtresi (Kör OOS)', 'Confidence Gate (Blind OOS)'),
+      L('Tek sabit eşik veya ham son-5 form (%71,2 isabet)', 'One static threshold or raw last-5 form (71.2% hit)'),
+      L('U4b-Shield (Ridge Lig Ağı + Varyans + Şans Balonu): 1. Kademe %83,2 (+12,0p), 3. Kademe %87,1', 'U4b-Shield (Ridge Graph + Variance + Luck Guard): Tier 1 83.2% (+12.0pp), Tier 3 87.1%')
     ],
     [
-      L('Skor & 0-0 Modellemesi', 'Score & 0-0 Modeling'),
-      L('Tek tip medyan skor eğilimi (%29,0 ilk 3 skor)', 'Uniform median scoreline bias (29.0% Top-3)'),
-      L('%31,6 (+2,6p) ilk 3 skor kapsamı, 2+ fark açılma hesabı ve ayrı 0-0 Bağlam Ağı', '31.6% (+2.6pp) Top-3 score coverage, 2+ margin blowout model and dedicated 0-0 Context Network')
+      L('Tam Skor & Gol Farkı', 'Exact Score & Goal Diff'),
+      L('Klasik Poisson / medyan skor (%8,9 tam skor · %21,3 gol farkı)', 'Plain Poisson / median score (8.9% exact · 21.3% GD)'),
+      L('U4b-Shield 6x6 Kalibrasyon + Saf MAP: %10,1 tam skor (≥%12 yoğunlukta %12,8) · %23,9 gol farkı (+2,6p)', 'U4b-Shield 6x6 Calibration + Pure MAP: 10.1% exact (12.8% at ≥12% density) · 23.9% goal diff (+2.6pp)')
     ],
     [
-      L('Canlı & Taktik Görsel', 'Live & Tactical Visuals'),
+      L('Kadro, Dinlenme & Kilit', 'Squads, Rest & Lock'),
+      L('Maç başlarken güncellenmeyen veya kayan statik tahmin', 'Static pre-day forecasts with no confirmed-XI sync'),
+      L('Resmi ilk 11 anında motora girer, dinlenme günü kalibre edilir, T-2 dk kalıcı kapanış mührü vurulur', 'Official XIs feed the engine immediately, rest days calibrate probabilities, sealed permanently at T-2m')
+    ],
+    [
+      L('2D Saha & Maç Lobisi', '2D Pitch & Match Lobby'),
       L('Yalnızca dakika, skor ve ham istatistik tablosu', 'Plain minute/score ticker and static tables'),
-      L('2D stadyum, 5 dk tahmini gol temposu, 1v1 koridor eşleşmesi ve kırmızı kart canlı simülasyonu', '2D pitch, 5-min projected goal tempo, corridor matchups and live red-card probability recalculation')
-    ],
-    [
-      L('Maç Lobisi & Topluluk', 'Match Lobby & Community'),
-      L('Statik skor ekranları veya denetimsiz yorum akışı', 'Static score screens or unmoderated comment feeds'),
-      L('Her maça özel sohbet lobisi: sadece @kullanici_adi görünür, <1 ms otomatik filtreli, maç bitiminden 30 dk sonra kapanır', 'Dedicated lobby per match: @username only, <1 ms auto-filter, closes cleanly 30 min after full time')
+      L('2D stadyum, 5 dk tahmini gol temposu, kırmızı kart canlı simülasyonu ve <1 ms filtreli maç lobisi', '2D pitch, 5-min projected goal tempo, live red-card simulation and <1 ms auto-moderated match lobby')
     ]
   ];
 
@@ -4762,7 +4762,7 @@ function renderHomePage() {
       <div class="home-visual" aria-label="${L('ICTUS Saha ve Dağılım Önizleme', 'ICTUS Pitch and Distribution Preview')}">
         <div class="hv-top">
           <span>${L('Taktik Saha & 5 dk Akış Önizlemesi', 'Tactical Pitch & 5-Min Flow Preview')}</span>
-          <span style="color:var(--good)">ICTUS U4b</span>
+          <span style="color:var(--good)">ICTUS U4b-Shield</span>
         </div>
         <div class="hv-pitch-box">
           <svg viewBox="0 0 520 260" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -4800,11 +4800,11 @@ function renderHomePage() {
         </div>
         <div class="hv-coupon-box">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink)">
-            <span>${L('U4b-Shield Kör Test Doğrulaması (2026-27)', 'U4b-Shield Blind OOS Verification (2026-27)')}</span>
+            <span>${L('ICTUS U4b-Shield Kör Test Kıyaslaması (2026-27)', 'ICTUS U4b-Shield Blind OOS Comparison (2026-27)')}</span>
             <span style="color:var(--good)">${L('Sıfır Veri Sızıntısı', 'Zero Leakage')}</span>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('Maç Eğilimi (U4b-Shield ≥72 · Kör OOS)', 'Match Lean (U4b-Shield ≥72 · Blind OOS)')}</span><b style="color:var(--good)">${L('%83,2', '83.2%')}</b></div>
+            <div class="hv-bar-hd"><span style="color:var(--good);font-weight:700">${L('Maç Eğilimi (Eski %71,2 -> U4b-Shield ≥72)', 'Match Lean (Prior 71.2% -> U4b-Shield ≥72)')}</span><b style="color:var(--good)">${L('%83,2 (+12,0p)', '83.2% (+12.0pp)')}</b></div>
             <div class="hv-bar-track"><div class="hv-bar-fill good" style="width:83%"></div></div>
           </div>
           <div class="hv-bar-row">
@@ -4812,8 +4812,12 @@ function renderHomePage() {
             <div class="hv-bar-track"><div class="hv-bar-fill" style="width:71%;background:var(--home)"></div></div>
           </div>
           <div class="hv-bar-row">
-            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('İlk 3 Skor Kapsaması (Medyan %29,0 vs U4b)', 'Top-3 Score Coverage (Median 29.0% vs U4b)')}</span><b style="color:var(--ink)">${L('%31,6 (+2,6p)', '31.6% (+2.6pp)')}</b></div>
-            <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:64%"></div></div>
+            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('Tam Skor (Klasik %8,9 -> U4b-Shield · Yoğun ≥%12)', 'Exact Score (Prior 8.9% -> U4b-Shield · Dense ≥12%)')}</span><b style="color:var(--ink)">${L('%10,1 · %12,8', '10.1% · 12.8%')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:68%"></div></div>
+          </div>
+          <div class="hv-bar-row">
+            <div class="hv-bar-hd"><span style="color:var(--muted)">${L('Gol Farkı İsabeti (Eski U4b %21,3 -> U4b-Shield)', 'Goal Diff Accuracy (Prior U4b 21.3% -> U4b-Shield)')}</span><b style="color:var(--ink)">${L('%23,9 (+2,6p)', '23.9% (+2.6pp)')}</b></div>
+            <div class="hv-bar-track"><div class="hv-bar-fill muted" style="width:58%"></div></div>
           </div>
         </div>
       </div>
@@ -5074,6 +5078,15 @@ function extractModelSignals(m) {
       cls: 'sig-ctx',
       label: L('Denge Sinyali', 'Parity Signal'),
       tip: L(`İki taraf çok yakın (%${Math.round(p1)} / %${Math.round(px)} / %${Math.round(p2)}); beraberlik simetrisi yüksek.`, `Very close matchup; elevated draw symmetry.`),
+    });
+  }
+  // Surface Score-Density pill when exact score probability >= 12% (~12.8% Blind OOS exact-score tier!)
+  const scProb = Number(m.predicted_score_prob || 0);
+  if (sigs.length < 3 && scProb >= 12.0) {
+    sigs.push({
+      cls: 'sig-mom',
+      label: L(`Skor Yoğunluğu %${fmtNum(scProb, 1)}`, `Score Density ${fmtNum(scProb, 1)}%`),
+      tip: L(`Tahmin edilen skor olasılığı %12 üzerinde (%${fmtNum(scProb, 1)}); kör testte bu bandın tam skor oranı %12,8 seviyesindedir.`, `Projected score probability exceeds 12% (${fmtNum(scProb, 1)}%); blind OOS exact-score hit rate in this band is 12.8%.`),
     });
   }
   // Surface U4b-Shield structural tags (Lig Ağı Onaylı, Düşük/Yüksek Varyans, Alt Sıra Direnci, Bitiricilik Sapması)

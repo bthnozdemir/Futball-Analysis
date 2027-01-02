@@ -37,7 +37,13 @@ from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, rend
 import api_football_client as af_client
 from lobby_moderation import moderate_message as _mod_lobby_msg, normalize_word as _mod_norm_word, validate_username as _mod_validate_uname
 from special_ui import build_special_ui_payload
-from u4b_shield import MS_PICK_FLOOR, apply_u4b_hybrid_blend, compute_u4b_shield
+from u4b_shield import (
+    MS_PICK_FLOOR,
+    apply_6x6_score_calibration,
+    apply_u4b_hybrid_blend,
+    compute_u4b_shield,
+    pick_calibrated_exact_score,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
@@ -857,6 +863,7 @@ class RenderApp:
         s12 = max(1e-6, p1_pct + px_pct + p2_pct)
         o25_tgt = (target_o25_pct / 100.0) if (target_o25_pct is not None and 12.0 <= target_o25_pct <= 90.0) else None
         mat = cls._ipf_rake_matrix(mat, p1_pct / s12, px_pct / s12, p2_pct / s12, o25=o25_tgt, iters=6)
+        mat = apply_6x6_score_calibration(mat, p1_pct, px_pct, p2_pct, target_o25_pct=target_o25_pct, blend_strength=1.0)
         mat, p00_ctx = cls._apply_bayesian_00_context(mat, px_pct, z00_ctx)
         max_g = 8
 
@@ -868,34 +875,9 @@ class RenderApp:
         p_btts = float(sum(mat[i, j] for i in range(1, max_g) for j in range(1, max_g))) * 100.0
         p_blowout2 = float(sum(mat[i, j] for i in range(max_g) for j in range(max_g) if abs(i - j) >= 2)) * 100.0
 
-        # Hierarchical Side + O/U Coherent Bayes-Lift (alpha=0.40) + 6-Signal Bayesian 0-0 Deadlock Detector
+        # Phase 29 Calibrated Pure MAP inside Side + Tempo Coherent Mask + 6-Signal Bayesian 0-0 Lock Detector
         m6 = mat[:6, :6]
-        gi, gj = np.indices((6, 6))
-        ctx_flag = bool(z00_ctx and (z00_ctx.get("tired_fav") or z00_ctx.get("euro_sandwich") or z00_ctx.get("missing_att") or int(z00_ctx.get("bus_sum") or 0) >= 1))
-        is_00_pick = (
-            (p00_ctx >= 0.095 and abs(p1_pct - p2_pct) <= 22.0 and p_o25 <= 46.0)
-            or (ctx_flag and p00_ctx >= 0.105 and p_o25 <= 47.5)
-        )
-        if is_00_pick:
-            bi, bj = 0, 0
-            top_p = float(p00_ctx)
-        else:
-            sc = np.where(m6 >= 0.032, m6 / (np.maximum(cls._U4B_P_AVG, 1e-4) ** 0.40), 0.0)
-            if p1_pct >= p2_pct + 6.0 and p1_pct >= 40.0:
-                mask = gi > gj
-            elif p2_pct >= p1_pct + 6.0 and p2_pct >= 40.0:
-                mask = gj > gi
-            else:
-                mask = np.ones((6, 6), dtype=bool)
-            if p_o25 >= 58.0:
-                mask = mask & ((gi + gj) >= 3)
-            elif p_o25 <= 44.0:
-                mask = mask & ((gi + gj) <= 2)
-            cand = np.where(mask, sc, 0.0)
-            if cand.max() <= 0:
-                cand = sc if sc.max() > 0 else m6
-            bi, bj = divmod(int(np.argmax(cand)), 6)
-            top_p = float(m6[bi, bj])
+        bi, bj, top_p = pick_calibrated_exact_score(mat, p1_pct, px_pct, p2_pct, p_o25, p00_ctx, z00_ctx=z00_ctx)
 
         scores = sorted(((float(m6[i, j]), i, j) for i in range(6) for j in range(6)), reverse=True)
         pred_score = f"{bi}-{bj}"
@@ -1000,7 +982,7 @@ class RenderApp:
             for k in (
                 "P1", "PX", "P2", "Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2",
                 "H_xG", "A_xG", "Over25", "btts_pct", "p00_ctx_pct",
-                "predicted_score", "primary_pick", "secondary_pick", "rec_chips",
+                "predicted_score", "predicted_score_prob", "primary_pick", "secondary_pick", "rec_chips",
                 "dp_total", "dp_fav", "pq_fav", "upset_risk", "top_scores_str",
                 "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
                 "prematch_locked", "prematch_locked_at",
@@ -1347,6 +1329,7 @@ class RenderApp:
             m["btts_pct"] = dc_out["btts_pct"]
             m["p00_ctx_pct"] = dc_out["p00_ctx_pct"]
             m["predicted_score"] = dc_out["predicted_score"]
+            m["predicted_score_prob"] = dc_out["predicted_score_prob"]
             m["primary_pick"] = dc_out["primary_pick"]
             m["secondary_pick"] = dc_out["secondary_pick"]
             m["rec_chips"] = dc_out["rec_chips"]
@@ -1640,6 +1623,7 @@ class RenderApp:
                 if isinstance(m.get("z00_ctx"), dict):
                     m["z00_ctx"]["p00_ctx_pct"] = dc_out["p00_ctx_pct"]
                 m["predicted_score"] = dc_out["predicted_score"]
+                m["predicted_score_prob"] = dc_out["predicted_score_prob"]
                 m["primary_pick"] = dc_out["primary_pick"]
                 m["secondary_pick"] = dc_out["secondary_pick"]
                 m["rec_chips"] = dc_out["rec_chips"]
