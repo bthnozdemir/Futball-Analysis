@@ -4640,12 +4640,12 @@ function renderHouseAds() {
         </div>
         <div>
           <div class="ad-rect-title">${L('Veriyle Oku, Skorla Gör.', 'Read the Match Through Data.')}</div>
-          <div class="ad-rect-desc" style="margin-top:4px">${L('10 Avrupa ligi ve 5.600+ maçlık kör sezon testiyle kalibre edilen U4b olasılık simülasyon motoru.', 'U4b probability simulation engine calibrated on 10 leagues and 5,600+ blind matches.')}</div>
+          <div class="ad-rect-desc" style="margin-top:4px">${L('10 Avrupa ligi ve 6.300+ maçlık kör sezon testiyle kalibre edilen U4b-Shield olasılık simülasyon motoru.', 'U4b-Shield probability simulation engine calibrated on 10 leagues and 6,300+ blind matches.')}</div>
         </div>
         <div class="ad-rect-kpis">
           <div class="ad-rect-k"><b>10 Lig</b><span>${L('Avrupa', 'Europe')}</span></div>
           <div class="ad-rect-k"><b>100+</b><span>${L('Haftalık Maç', 'Weekly')}</span></div>
-          <div class="ad-rect-k"><b>5.600+</b><span>${L('Kör Test', 'Backtest')}</span></div>
+          <div class="ad-rect-k"><b>6.300+</b><span>${L('Kör Test', 'Backtest')}</span></div>
         </div>
         <button class="ad-sky-cta" onclick="openWeeklyMatches()">${L('Haftanın Maçları', 'Weekly Matches')} <span class="ms" style="font-size:14px">arrow_forward</span></button>
       </div>`;
@@ -4744,7 +4744,7 @@ function renderHomePage() {
   root.innerHTML = `
     <section class="home-hero">
       <div class="home-hero-copy">
-        <span class="home-eyebrow"><span class="ms" style="font-size:15px">verified</span>${L('10 Lig · 5.600+ Maçlık Kör Test · ICTUS U4b', '10 Leagues · 5,600+ Match Blind Test · ICTUS U4b')}</span>
+        <span class="home-eyebrow"><span class="ms" style="font-size:15px">verified</span>${L('10 Lig · 6.300+ Maçlık Kör Test · ICTUS U4b-Shield', '10 Leagues · 6,300+ Match Blind Test · ICTUS U4b-Shield')}</span>
         <h1 class="home-h1">${L('Futbolu skor tabelasıyla değil, gerçek oyun gücüyle oku.', 'Read football by true match power, not just the scoreboard.')}</h1>
         <p class="home-lead">${L('ICTUS; maç içi veri, kadro kalitesi, güç ağı ve dinamik olasılık hareketlerini istatistiksel modelle birleştirir, 2D stadyumda 5 dakikalık tahmini maç akışını simüle eder ve her maç için canlı sohbet lobisi sunar.', 'ICTUS combines match telemetry, starting XI strength, league network ratings and dynamic probability shifts in a statistical engine, simulates 5-minute match tempo on a 2D pitch and hosts a live lobby for every match.')}</p>
         <div class="home-cta-row">
@@ -5876,8 +5876,8 @@ function renderLegalGate(declined = false) {
   // STAGE 1: NOT SIGNED IN -> CLEAN GMAIL LOGIN SCREEN
   if (!CURRENT_USER) {
     const pts = [
-      ['analytics', L('10 lig, 100+ haftalık maç ve 5.600+ maçlık kör testle kalibre edilmiş istatistiksel analiz platformu.', 'Statistical analytics across 10 leagues and 100+ weekly fixtures calibrated on 5,600+ blind matches.')],
-      ['person', L('Üye olmadan tüm analizlere anonim erişebilirsin; isteğe bağlı Gmail profili ile tercihlerini güvenle saklayabilirsin.', 'Browse all analytics anonymously without signing in; optionally sign in with Gmail to save preferences securely.')],
+      ['analytics', L('10 lig, 100+ haftalık maç ve 6.300+ maçlık kör testle kalibre edilmiş U4b-Shield istatistiksel analiz platformu.', 'U4b-Shield statistical analytics across 10 leagues and 100+ weekly fixtures calibrated on 6,300+ blind matches.')],
+      ['person', L('Genel istatistikleri ve 2D maç simülasyonlarını üye olmadan inceleyebilir; ücretsiz Gmail girişi ile AI skor öngörülerine ve maç lobisine erişebilirsin.', 'Browse general stats and 2D simulations without signing in; sign in free with Gmail to unlock AI score projections and match lobbies.')],
       ['shield', L('Bağımsız futbol veri bilimi ve eğlence platformudur; bahis oynatmaz, aracılık etmez, sonuç garantisi vermez.', 'Independent football data science and entertainment platform; no wagering, referrals or guaranteed outcomes.')]
     ];
     card.innerHTML = `
