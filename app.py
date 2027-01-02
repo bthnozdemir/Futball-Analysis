@@ -6,6 +6,7 @@ Requires ONLY Python stdlib + numpy (~40 MB RAM, <0.3s cold start).
 from __future__ import annotations
 
 import gzip
+import hashlib
 import itertools
 import json
 import math
@@ -15,6 +16,7 @@ import threading
 import time
 import unicodedata
 import urllib.request
+import uuid
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -470,6 +472,11 @@ class RenderApp:
         self._special_access_lock = threading.Lock()
         self._special_access_emails: set[str] = self._load_special_access_emails()
         self._special_db_cache: dict[str, tuple[bool, float]] = {}
+        self._lobby_lock = threading.Lock()
+        self._lobby_store_path = BASE_DIR / "lobby_store_cache.json"
+        self._lobby_store: dict = self._load_lobby_store()
+        self._lobby_rate: dict[str, tuple[float, str, float]] = {}
+        self._lobby_last_purge_ts: float = 0.0
         self._odds_lock = threading.Lock()
         self._auto_odds_running: bool = False
         self._auto_odds_last_ts: float = 0.0
@@ -2429,8 +2436,8 @@ class RenderApp:
         )
         return code in (200, 204)
 
-    def _verify_supabase_jwt(self, auth_header: str) -> tuple[str | None, str, int]:
-        """Server-side fail-closed Supabase JWT verification returning verified lowercase user email."""
+    def _verify_supabase_user(self, auth_header: str) -> tuple[dict | None, str, int]:
+        """Server-side fail-closed Supabase JWT verification returning user id, email, username & token."""
         sb_url, sb_key = self._resolve_supabase_env()
         if not (sb_url and sb_key):
             return None, "auth_not_configured", 503
@@ -2446,12 +2453,543 @@ class RenderApp:
             )
             with urllib.request.urlopen(req, timeout=6) as resp:
                 u = json.loads(resp.read().decode("utf-8"))
+            uid = str(u.get("id") or "").strip()
             email = str(u.get("email") or "").strip().lower()
-            if not email:
+            if not (uid and email):
                 return None, "invalid_user", 401
-            return email, "", 200
+            meta = u.get("user_metadata") if isinstance(u.get("user_metadata"), dict) else {}
+            uname = str(meta.get("username") or "").strip().lower()
+            return {"id": uid, "email": email, "username": uname, "token": tok}, "", 200
         except Exception:
             return None, "auth_verify_failed", 401
+
+    def _verify_supabase_jwt(self, auth_header: str) -> tuple[str | None, str, int]:
+        """Server-side fail-closed Supabase JWT verification returning verified lowercase user email."""
+        u, err, code = self._verify_supabase_user(auth_header)
+        if not u:
+            return None, err, code
+        return u["email"], "", 200
+
+    # =========================================================================
+    # ZERO-ADMIN AUTO-MODERATED PER-MATCH LOBBY FORUM
+    # Opens before kickoff -> Closes 30 min after FT -> Auto-purges after 48h
+    # =========================================================================
+    _LOBBY_POST_GRACE_SEC = 30 * 60       # 30 minutes after match finish
+    _LOBBY_MSG_TTL_AFTER_CLOSE = 48 * 3600 # 48 hours after lobby closes -> DB purge
+    _LOBBY_MAX_PER_MATCH = 150
+    _LOBBY_RATE_LIMIT_SEC = 15.0
+    _LOBBY_REPORT_HIDE_THRESHOLD = 3
+
+    _LOBBY_TR_TRANS = str.maketrans({
+        "ç": "c", "Ç": "c", "ğ": "g", "Ğ": "g", "ı": "i", "İ": "i", "I": "i",
+        "ö": "o", "Ö": "o", "ş": "s", "Ş": "s", "ü": "u", "Ü": "u",
+        "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t",
+        "@": "a", "$": "s", "!": "i",
+    })
+    _LOBBY_SAFE_WORDS = frozenset({
+        "sikinti", "sikintili", "sikintisi", "kasimpasa", "malatya", "malatyaspor",
+        "amsterdam", "arsenal", "assist", "asist", "classic", "klasik", "pass", "pas",
+        "class", "kass", "basaksehir", "goztepe", "fenerbahce", "galatasaray", "besiktas",
+        "trabzonspor", "konyaspor", "kayserispor", "samsunspor", "antalyaspor", "alanyaspor",
+        "eyupspor", "sivasspor", "rizespor", "bodrumspor", "hatayspor", "adana", "sakatlik",
+        "sakat", "sikistirdi", "sikisti", "sikisma", "sikisik", "baskisi", "baski",
+    })
+    _LOBBY_PROFANITY_EXACT = frozenset({
+        "amk", "aq", "amq", "mk", "mq", "oc", "oç", "sg", "siktir", "sik", "sikerim", "sikeyim",
+        "sikeym", "siktigim", "sikis", "sikim", "sikti", "siktin", "sikiyim", "amcik", "amcig",
+        "amina", "aminakoyim", "aminakoyayim", "amini", "orosbu", "orospu", "orospucocugu",
+        "pic", "pıc", "piç", "yarrak", "yarak", "yarrag", "tasak", "tassak", "got", "gotu",
+        "gotun", "gotune", "gotveren", "gavat", "ibne", "ipne", "kahpe", "kaltak", "kevase",
+        "pezevenk", "puşt", "pust", "serefsiz", "haysiyetsiz", "namussuz", "gerizekali",
+        "salak", "aptal", "dangalak", "mal", "embesil", "beyinsiz", "kufur", "fuck", "fucker",
+        "fucking", "shit", "bitch", "bastard", "asshole", "dick", "cock", "pussy", "cunt",
+        "whore", "slut", "nigger", "faggot", "retard", "motherfucker", "stfu", "wtf",
+    })
+    _LOBBY_PROFANITY_SUBS = (
+        "orospu", "orosbu", "siktir", "sikerim", "sikeyim", "siktim", "sikis", "amcik",
+        "aminakoy", "yarrak", "tassak", "pezevenk", "gotveren", "serefsiz", "kahpe",
+        "motherfuck", "fuck", "asshole", "bitch", "nigger", "faggot", "cunt",
+    )
+    _LOBBY_GAMBLING_SUBS = (
+        "bahis", "iddaa", "iddia", "kuponsat", "kuponver", "bankokupon", "garantikupon",
+        "vipgrup", "vipkanal", "sikelimac", "sikevar", "denemebonus", "freespin", "casino",
+        "rulet", "canlibahis", "1xbet", "betwon", "holiganbet", "sahabet", "meritking",
+        "grandpasha", "matadorbet", "marsbahis", "nesine", "bilyoner", "misli", "tuttur",
+        "oley", "betting", "tipster", "fixedmatch", "telegramgrup", "whatsappgrup",
+    )
+    _LOBBY_RESERVED_USERS = frozenset({
+        "admin", "administrator", "moderator", "mod", "ictus", "ictusfootball", "ictus_admin",
+        "destek", "support", "resmi", "official", "sistem", "system", "root", "kurucu",
+        "yonetici", "yetkili", "bot", "staff", "help",
+    })
+
+    @classmethod
+    def _norm_lobby_word(cls, w: str) -> str:
+        t = unicodedata.normalize("NFKD", str(w or "")).translate(cls._LOBBY_TR_TRANS).lower()
+        t = re.sub(r"[^a-z]", "", t)
+        t = re.sub(r"(.)\1{2,}", r"\1\1", t)
+        return t
+
+    @classmethod
+    def _validate_lobby_username(cls, raw: str) -> tuple[str | None, str]:
+        u = str(raw or "").strip().lower()
+        if not re.match(r"^[a-z0-9_]{3,20}$", u):
+            return None, "Kullanıcı adı 3-20 karakter olmalı ve yalnızca küçük harf, rakam veya alt çizgi (_) içermelidir."
+        if u.startswith("_") or u.endswith("_") or "__" in u:
+            return None, "Kullanıcı adı alt çizgi ile başlayıp bitemez veya çift alt çizgi içeremez."
+        compact = cls._norm_lobby_word(u)
+        if u in cls._LOBBY_RESERVED_USERS or compact in cls._LOBBY_RESERVED_USERS or "admin" in compact or "ictus" in compact:
+            return None, "Bu kullanıcı adı sistem tarafından ayrılmıştır, lütfen farklı bir ad seçin."
+        if any(sub in compact for sub in cls._LOBBY_PROFANITY_SUBS) or compact in cls._LOBBY_PROFANITY_EXACT:
+            return None, "Uygunsuz ifade içeren kullanıcı adı kullanılamaz."
+        if any(sub in compact for sub in cls._LOBBY_GAMBLING_SUBS):
+            return None, "Bahis veya reklam çağrışımı içeren kullanıcı adı kullanılamaz."
+        return u, ""
+
+    @classmethod
+    def _moderate_lobby_message(cls, raw: str) -> tuple[str | None, str]:
+        txt = re.sub(r"\s+", " ", str(raw or "").strip())
+        if len(txt) < 2:
+            return None, "Mesaj en az 2 karakter olmalıdır."
+        if len(txt) > 240:
+            return None, "Mesaj en fazla 240 karakter olabilir."
+        low = txt.lower()
+        # 1. Block URLs, social handles, phone numbers & IBANs (anti-spam & 5651/7258 protection)
+        if re.search(r"(https?://|www\.|\b[a-z0-9\-]{2,}\.(com|net|org|xyz|io|me|tr|bet|win|site|club|tv|gg)\b|t\.me/|wa\.me/|telegram|whatsapp|instagram|discord\.gg)", low):
+            return None, "Bağlantı, sosyal medya yönlendirmesi veya iletişim bilgisi paylaşmak yasaktır."
+        if re.search(r"(\+?\d[\d\s\-]{8,}\d|tr\d{2}\s?\d{4})", low):
+            return None, "Telefon numarası veya IBAN paylaşmak yasaktır."
+        # 2. Block ALL-CAPS shouting spam
+        letters = [ch for ch in txt if ch.isalpha()]
+        if len(letters) >= 14:
+            upper_ratio = sum(1 for ch in letters if ch.isupper()) / len(letters)
+            if upper_ratio > 0.78:
+                return None, "Lütfen tamamı büyük harften oluşan mesajlar göndermeyin."
+        # 3. Token-level & collapsed evasion-resistant profanity / 7258 gambling filter
+        raw_tokens = re.findall(r"[A-Za-zÇĞİÖŞÜçğıöşü0-9@$!]+", txt)
+        norm_tokens = [cls._norm_lobby_word(tok) for tok in raw_tokens]
+        norm_tokens = [t for t in norm_tokens if t]
+        # Collapse single-letter split evasion (e.g. "a m k", "s.i.k")
+        collapsed_full = "".join(norm_tokens)
+        if any(sub in collapsed_full for sub in cls._LOBBY_GAMBLING_SUBS):
+            return None, "Bahis, kupon satışı veya promosyon içerikli mesajlara izin verilmez."
+        for tok in norm_tokens:
+            if tok in cls._LOBBY_SAFE_WORDS:
+                continue
+            tok1 = re.sub(r"(.)\1+", r"\1", tok)
+            if tok in cls._LOBBY_PROFANITY_EXACT or tok1 in cls._LOBBY_PROFANITY_EXACT:
+                return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
+            if any(sub in tok for sub in cls._LOBBY_PROFANITY_SUBS):
+                return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
+        # Check short split-letter evasions like "a m k", "o c", "s i k"
+        if re.search(r"(?:^|\s)[aA]\s*[\.\-_]?\s*[mM]\s*[\.\-_]?\s*[kKqQ](?:\s|$)", txt):
+            return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
+        if re.search(r"(?:^|\s)[sS]\s*[\.\-_]?\s*[iİı1!]\s*[\.\-_]?\s*[kK](?:\s|$)", txt):
+            return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
+        return txt, ""
+
+    def _load_lobby_store(self) -> dict:
+        try:
+            if self._lobby_store_path.exists():
+                d = json.loads(self._lobby_store_path.read_text(encoding="utf-8"))
+                if isinstance(d, dict):
+                    d.setdefault("messages", {})
+                    d.setdefault("finished_ts", {})
+                    d.setdefault("usernames", {})
+                    return d
+        except Exception:
+            pass
+        return {"messages": {}, "finished_ts": {}, "usernames": {}}
+
+    def _save_lobby_store_locked(self):
+        try:
+            tmp = self._lobby_store_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self._lobby_store, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, self._lobby_store_path)
+        except Exception:
+            pass
+
+    def _resolve_lobby_match(self, raw_match_id: str) -> dict:
+        """Resolve canonical match_id, current state ('pre'/'in'/'post'), and exact 30-min post-match close window."""
+        mid = re.sub(r"[^A-Za-z0-9_\-:]", "", str(raw_match_id or "").strip())[:64]
+        now_ts = time.time()
+        canon_id = mid
+        state = "pre"
+        kickoff_ts = None
+        label = ""
+
+        # Check live feed cache first (most current state)
+        live_match = None
+        with self._live_lock:
+            l_matches = (self._live_cache or {}).get("matches") or []
+        for lm in l_matches:
+            if str(lm.get("match_id") or "") == mid or str(lm.get("detail_id") or "") == mid:
+                live_match = lm
+                break
+
+        # Check main fixture bundle
+        bm = None
+        for m in self.bundle.get("matches", []):
+            if str(m.get("id") or "") == mid or (live_match and str(m.get("id") or "") == str(live_match.get("detail_id") or "")):
+                bm = m
+                break
+
+        if bm and bm.get("id"):
+            canon_id = str(bm["id"])
+            label = f"{bm.get('home', '')} - {bm.get('away', '')}"
+            di = str(bm.get("date_iso") or "")
+            kt = str(bm.get("kickoff_trt") or "")
+            if di and kt and ":" in kt:
+                try:
+                    dt_k = datetime.strptime(f"{di} {kt[:5]}", "%Y-%m-%d %H:%M").replace(tzinfo=TRT_TZ)
+                    kickoff_ts = dt_k.timestamp()
+                except Exception:
+                    pass
+            fs = bm.get("final_score")
+            if isinstance(fs, dict) and fs.get("state") == "post":
+                state = "post"
+
+        if live_match:
+            if not bm and live_match.get("detail_id"):
+                canon_id = str(live_match["detail_id"])
+            elif not bm and live_match.get("match_id"):
+                canon_id = str(live_match["match_id"])
+            if not label:
+                label = f"{live_match.get('home', '')} - {live_match.get('away', '')}"
+            st_l = str(live_match.get("state") or "")
+            if st_l in ("pre", "in", "post"):
+                state = st_l
+            if live_match.get("kickoff_ts"):
+                try:
+                    kickoff_ts = float(live_match["kickoff_ts"])
+                except Exception:
+                    pass
+
+        tr_res = self._tracked_results.get(canon_id) or self._tracked_results.get(mid)
+        if isinstance(tr_res, dict) and tr_res.get("state") == "post":
+            state = "post"
+
+        # Determine exact finished_at timestamp (first observed post time, or kickoff + 115 min fallback)
+        finished_ts = None
+        if state == "post":
+            with self._lobby_lock:
+                rec_ts = self._lobby_store.get("finished_ts", {}).get(canon_id)
+                if rec_ts:
+                    finished_ts = float(rec_ts)
+                else:
+                    # If match started > 115 min ago, anchor to kickoff + 115 min so old matches are immediately closed
+                    if kickoff_ts and (now_ts - kickoff_ts) > 125 * 60:
+                        finished_ts = kickoff_ts + 115 * 60
+                    else:
+                        finished_ts = now_ts
+                    self._lobby_store.setdefault("finished_ts", {})[canon_id] = finished_ts
+                    self._save_lobby_store_locked()
+
+        closes_at_ts = (finished_ts + self._LOBBY_POST_GRACE_SEC) if finished_ts else None
+        is_open = True if state in ("pre", "in") else bool(closes_at_ts and now_ts < closes_at_ts)
+        closes_in_sec = max(0, int(closes_at_ts - now_ts)) if (closes_at_ts and now_ts < closes_at_ts) else (0 if state == "post" else None)
+        # Purge deadline: 48h after close (or kickoff + 72h for upcoming matches, refreshed on post)
+        if closes_at_ts:
+            expires_at_ts = closes_at_ts + self._LOBBY_MSG_TTL_AFTER_CLOSE
+        elif kickoff_ts:
+            expires_at_ts = max(now_ts + 48 * 3600, kickoff_ts + 72 * 3600)
+        else:
+            expires_at_ts = now_ts + 72 * 3600
+
+        return {
+            "match_id": canon_id,
+            "label": label,
+            "state": state,
+            "is_open": is_open,
+            "closes_at_ts": closes_at_ts,
+            "closes_in_sec": closes_in_sec,
+            "expires_at_iso": datetime.fromtimestamp(expires_at_ts, tz=timezone.utc).isoformat(),
+            "expires_at_ts": expires_at_ts,
+        }
+
+    def _purge_expired_lobby_messages(self, bearer_token: str = "", force: bool = False):
+        """Auto-purge expired messages (>48h post-close) from both local cache and Supabase DB to keep storage tiny."""
+        now_ts = time.time()
+        if not force and (now_ts - self._lobby_last_purge_ts) < 600:
+            return
+        self._lobby_last_purge_ts = now_ts
+        with self._lobby_lock:
+            changed = False
+            msgs_map = self._lobby_store.get("messages", {})
+            for mid in list(msgs_map.keys()):
+                kept = [x for x in (msgs_map.get(mid) or []) if float(x.get("expires_at_ts") or 0) > now_ts]
+                if len(kept) != len(msgs_map.get(mid) or []):
+                    changed = True
+                if kept:
+                    msgs_map[mid] = kept[-self._LOBBY_MAX_PER_MATCH:]
+                else:
+                    msgs_map.pop(mid, None)
+                    changed = True
+            # Also prune very old finished_ts markers (>14 days)
+            fts = self._lobby_store.get("finished_ts", {})
+            for mid in list(fts.keys()):
+                if (now_ts - float(fts.get(mid) or 0)) > 14 * 86400:
+                    fts.pop(mid, None)
+                    changed = True
+            if changed:
+                self._save_lobby_store_locked()
+        if bearer_token:
+            try:
+                self._sb_rest_request("POST", "rpc/purge_expired_match_chat", bearer_token, {})
+            except Exception:
+                pass
+
+    def _sb_lobby_read(self, match_id: str, bearer_token: str = "") -> tuple[list[dict] | None, bool]:
+        sb_url, sb_key = self._resolve_supabase_env()
+        if not (sb_url and sb_key):
+            return None, False
+        now_iso = datetime.now(timezone.utc).isoformat()
+        qs = (
+            f"match_chat_messages?select=id,match_id,user_id,username,body,report_count,is_hidden,created_at,expires_at"
+            f"&match_id=eq.{quote(match_id, safe='')}"
+            f"&is_hidden=eq.false"
+            f"&expires_at=gt.{quote(now_iso, safe='')}"
+            f"&order=created_at.desc&limit={self._LOBBY_MAX_PER_MATCH}"
+        )
+        hdrs = {
+            "apikey": sb_key,
+            "Authorization": f"Bearer {bearer_token or sb_key}",
+            "Accept": "application/json",
+            "User-Agent": "ICTUSFootball/1.0",
+        }
+        try:
+            req = urllib.request.Request(f"{sb_url}/rest/v1/{qs}", headers=hdrs, method="GET")
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                rows = json.loads(resp.read().decode("utf-8"))
+                if isinstance(rows, list):
+                    return list(reversed(rows)), True
+        except Exception:
+            pass
+        return None, False
+
+    def get_lobby_messages(self, raw_match_id: str, auth_header: str = "") -> tuple[dict, int]:
+        self._purge_expired_lobby_messages()
+        win = self._resolve_lobby_match(raw_match_id)
+        mid = win["match_id"]
+        caller_uid = ""
+        caller_is_admin = False
+        bearer_tok = ""
+        if auth_header and auth_header.lower().startswith("bearer "):
+            u, _, _ = self._verify_supabase_user(auth_header)
+            if u:
+                caller_uid = u["id"]
+                caller_is_admin = (u["email"] == ADMIN_EMAIL)
+                bearer_tok = u["token"]
+
+        sb_rows, sb_ok = self._sb_lobby_read(mid, bearer_tok)
+        now_ts = time.time()
+        out_msgs = []
+        if sb_ok and sb_rows is not None:
+            for r in sb_rows:
+                uid_r = str(r.get("user_id") or "")
+                out_msgs.append({
+                    "id": str(r.get("id") or ""),
+                    "username": str(r.get("username") or "uye"),
+                    "text": str(r.get("body") or ""),
+                    "created_at": str(r.get("created_at") or ""),
+                    "report_count": int(r.get("report_count") or 0),
+                    "is_mine": bool(caller_uid and uid_r == caller_uid),
+                    "can_delete": bool(caller_is_admin or (caller_uid and uid_r == caller_uid)),
+                })
+            storage = "supabase"
+        else:
+            with self._lobby_lock:
+                raw_list = list(self._lobby_store.get("messages", {}).get(mid) or [])
+            for r in raw_list:
+                if r.get("is_hidden") or float(r.get("expires_at_ts") or 0) <= now_ts:
+                    continue
+                uid_r = str(r.get("user_id") or "")
+                out_msgs.append({
+                    "id": str(r.get("id") or ""),
+                    "username": str(r.get("username") or "uye"),
+                    "text": str(r.get("body") or ""),
+                    "created_at": str(r.get("created_at") or ""),
+                    "report_count": len(r.get("reporters") or []),
+                    "is_mine": bool(caller_uid and uid_r == caller_uid),
+                    "can_delete": bool(caller_is_admin or (caller_uid and uid_r == caller_uid)),
+                })
+            storage = "cache"
+
+        return {
+            "ok": True,
+            "match_id": mid,
+            "label": win["label"],
+            "state": win["state"],
+            "is_open": win["is_open"],
+            "closes_in_sec": win["closes_in_sec"],
+            "ttl_hours": 48,
+            "storage": storage,
+            "messages": out_msgs,
+        }, 200
+
+    def post_lobby_message(self, raw_match_id: str, body: dict, auth_header: str) -> tuple[dict, int]:
+        u, err, code = self._verify_supabase_user(auth_header)
+        if not u:
+            return {"ok": False, "error": "Yorum yazmak için ücretsiz Gmail hesabınızla giriş yapmalısınız.", "code": err}, code
+
+        win = self._resolve_lobby_match(raw_match_id)
+        if not win["is_open"]:
+            return {
+                "ok": False,
+                "error": "Bu maçın lobisi maç bitiminden 30 dakika sonra otomatik olarak kapandı.",
+                "code": "lobby_closed",
+            }, 403
+
+        # Resolve username (prefer verified metadata -> request fallback validated cleanly)
+        req_uname = str(body.get("username") or u.get("username") or "").strip().lower()
+        uname, u_err = self._validate_lobby_username(req_uname)
+        if not uname:
+            return {"ok": False, "error": u_err or "Yorum yazmak için geçerli bir kullanıcı adı belirlemelisiniz.", "code": "username_required"}, 400
+
+        clean_txt, mod_err = self._moderate_lobby_message(str(body.get("text") or ""))
+        if not clean_txt:
+            return {"ok": False, "error": mod_err, "code": "moderated"}, 400
+
+        # Rate limit & duplicate suppression (zero-admin anti-flood)
+        now_ts = time.time()
+        norm_hash = hashlib.sha1(self._norm_lobby_word(clean_txt).encode("utf-8")).hexdigest()[:16]
+        with self._lobby_lock:
+            prev = self._lobby_rate.get(u["id"])
+            if prev:
+                last_ts, last_hash, last_dup_ts = prev
+                rem = self._LOBBY_RATE_LIMIT_SEC - (now_ts - last_ts)
+                if rem > 0 and u["email"] != ADMIN_EMAIL:
+                    return {
+                        "ok": False,
+                        "error": f"Spam koruması: Yeni mesaj için {int(math.ceil(rem))} saniye bekleyin.",
+                        "code": "rate_limited",
+                        "retry_after": int(math.ceil(rem)),
+                    }, 429
+                if norm_hash == last_hash and (now_ts - last_dup_ts) < 300 and u["email"] != ADMIN_EMAIL:
+                    return {"ok": False, "error": "Aynı mesajı art arda gönderemezsiniz.", "code": "duplicate"}, 429
+            self._lobby_rate[u["id"]] = (now_ts, norm_hash, now_ts)
+
+        msg_id = str(uuid.uuid4())
+        now_iso = datetime.now(timezone.utc).isoformat()
+        mid = win["match_id"]
+        sb_payload = {
+            "id": msg_id,
+            "match_id": mid,
+            "user_id": u["id"],
+            "username": uname,
+            "body": clean_txt,
+            "expires_at": win["expires_at_iso"],
+        }
+        sb_code, _ = self._sb_rest_request("POST", "match_chat_messages", u["token"], sb_payload)
+        if sb_code not in (200, 201):
+            with self._lobby_lock:
+                arr = self._lobby_store.setdefault("messages", {}).setdefault(mid, [])
+                arr.append({
+                    "id": msg_id,
+                    "match_id": mid,
+                    "user_id": u["id"],
+                    "username": uname,
+                    "body": clean_txt,
+                    "created_at": now_iso,
+                    "expires_at_ts": win["expires_at_ts"],
+                    "reporters": [],
+                    "is_hidden": False,
+                })
+                if len(arr) > self._LOBBY_MAX_PER_MATCH:
+                    del arr[:-self._LOBBY_MAX_PER_MATCH]
+                self._save_lobby_store_locked()
+
+        self._purge_expired_lobby_messages(u["token"])
+        return {
+            "ok": True,
+            "message": {
+                "id": msg_id,
+                "username": uname,
+                "text": clean_txt,
+                "created_at": now_iso,
+                "report_count": 0,
+                "is_mine": True,
+                "can_delete": True,
+            },
+        }, 201
+
+    def report_lobby_message(self, raw_match_id: str, body: dict, auth_header: str) -> tuple[dict, int]:
+        u, err, code = self._verify_supabase_user(auth_header)
+        if not u:
+            return {"ok": False, "error": "Raporlamak için giriş yapmalısınız.", "code": err}, code
+        msg_id = str(body.get("message_id") or "").strip()[:64]
+        if not msg_id:
+            return {"ok": False, "error": "Geçersiz mesaj."}, 400
+        win = self._resolve_lobby_match(raw_match_id)
+        mid = win["match_id"]
+        # Try Supabase RPC first (atomic deduplicated report + auto-hide at 3 reports)
+        sb_code, sb_res = self._sb_rest_request("POST", "rpc/report_match_chat_message", u["token"], {"p_message_id": msg_id})
+        if sb_code in (200, 204):
+            return {"ok": True, "auto_hidden": bool(isinstance(sb_res, dict) and sb_res.get("hidden"))}, 200
+        # Fallback local cache
+        with self._lobby_lock:
+            arr = self._lobby_store.get("messages", {}).get(mid) or []
+            for r in arr:
+                if str(r.get("id")) == msg_id:
+                    reps = set(r.get("reporters") or [])
+                    reps.add(u["id"])
+                    r["reporters"] = list(reps)
+                    if len(reps) >= self._LOBBY_REPORT_HIDE_THRESHOLD:
+                        r["is_hidden"] = True
+                    self._save_lobby_store_locked()
+                    return {"ok": True, "auto_hidden": bool(r.get("is_hidden"))}, 200
+        return {"ok": True, "auto_hidden": False}, 200
+
+    def delete_lobby_message(self, raw_match_id: str, body: dict, auth_header: str) -> tuple[dict, int]:
+        u, err, code = self._verify_supabase_user(auth_header)
+        if not u:
+            return {"ok": False, "error": "Yetkisiz işlem.", "code": err}, code
+        msg_id = str(body.get("message_id") or "").strip()[:64]
+        if not msg_id:
+            return {"ok": False, "error": "Geçersiz mesaj."}, 400
+        win = self._resolve_lobby_match(raw_match_id)
+        mid = win["match_id"]
+        sb_code, _ = self._sb_rest_request("DELETE", f"match_chat_messages?id=eq.{quote(msg_id, safe='')}", u["token"])
+        with self._lobby_lock:
+            arr = self._lobby_store.get("messages", {}).get(mid) or []
+            new_arr = []
+            for r in arr:
+                if str(r.get("id")) == msg_id and (u["email"] == ADMIN_EMAIL or str(r.get("user_id")) == u["id"]):
+                    continue
+                new_arr.append(r)
+            if len(new_arr) != len(arr):
+                self._lobby_store["messages"][mid] = new_arr
+                self._save_lobby_store_locked()
+        return {"ok": True, "sb_status": sb_code}, 200
+
+    def validate_profile_username(self, body: dict, auth_header: str) -> tuple[dict, int]:
+        u, err, code = self._verify_supabase_user(auth_header)
+        if not u:
+            return {"ok": False, "error": "Önce giriş yapmalısınız.", "code": err}, code
+        uname, u_err = self._validate_lobby_username(str(body.get("username") or ""))
+        if not uname:
+            return {"ok": False, "error": u_err}, 400
+        # Check uniqueness in Supabase user_profiles if column exists + local registry
+        sb_code, sb_rows = self._sb_rest_request(
+            "GET",
+            f"user_profiles?select=user_id,username&username=ilike.{quote(uname, safe='')}&limit=2",
+            u["token"],
+        )
+        if sb_code == 200 and isinstance(sb_rows, list):
+            for row in sb_rows:
+                if str(row.get("user_id") or "") != u["id"]:
+                    return {"ok": False, "error": "Bu kullanıcı adı zaten alınmış, lütfen farklı bir ad deneyin."}, 409
+        with self._lobby_lock:
+            reg = self._lobby_store.setdefault("usernames", {})
+            owner = reg.get(uname)
+            if owner and owner != u["id"]:
+                return {"ok": False, "error": "Bu kullanıcı adı zaten alınmış, lütfen farklı bir ad deneyin."}, 409
+            # Remove old alias owned by this user
+            for k in [k for k, v in reg.items() if v == u["id"] and k != uname]:
+                reg.pop(k, None)
+            reg[uname] = u["id"]
+            self._save_lobby_store_locked()
+        return {"ok": True, "username": uname}, 200
 
     def get_special_bundle(self, auth_header: str) -> tuple[dict, int]:
         """Strictly fail-closed endpoint serving the 15-match weekly list ONLY to Admin or approved friends."""
@@ -2753,6 +3291,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_bytes(raw, gz, "application/json; charset=utf-8")
             else:
                 self._json({"ok": False, "stats": {}}, 400)
+        elif path.startswith("/api/lobby/"):
+            mid = path.split("/api/lobby/", 1)[1].strip("/").split("/")[0]
+            res, code = APP.get_lobby_messages(mid, self.headers.get("Authorization", ""))
+            self._json(res, status=code)
         else:
             static_exts = (".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".json", ".map", ".woff", ".woff2", ".webp", ".txt", ".xml", ".mp4")
             if norm_path.startswith("/api/") or norm_path.startswith("/static/") or norm_path.endswith(static_exts):
@@ -2808,6 +3350,23 @@ class Handler(BaseHTTPRequestHandler):
             self._json(res, status=code)
         elif path == "/api/admin/force_refresh":
             res, code = APP.admin_force_refresh(self.headers.get("Authorization", ""))
+            self._json(res, status=code)
+        elif path == "/api/profile/username":
+            res, code = APP.validate_profile_username(body, self.headers.get("Authorization", ""))
+            self._json(res, status=code)
+        elif path.startswith("/api/lobby/"):
+            parts = path.split("/api/lobby/", 1)[1].strip("/").split("/")
+            mid = parts[0] if len(parts) >= 1 else ""
+            act = parts[1] if len(parts) >= 2 else "message"
+            auth_h = self.headers.get("Authorization", "")
+            if act == "message":
+                res, code = APP.post_lobby_message(mid, body, auth_h)
+            elif act == "report":
+                res, code = APP.report_lobby_message(mid, body, auth_h)
+            elif act == "delete":
+                res, code = APP.delete_lobby_message(mid, body, auth_h)
+            else:
+                res, code = {"error": "not found"}, 404
             self._json(res, status=code)
         else:
             self._json({"error": "not found"}, 404)
