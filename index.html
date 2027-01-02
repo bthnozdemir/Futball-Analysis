@@ -535,6 +535,42 @@
   .legal-sec h4 { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
   .legal-sec p { font-size: var(--t-12); color: var(--muted); line-height: 1.55; }
 
+  /* KVKK / GDPR / Google AdSense Consent Mode v2 Cookie Banner */
+  .cookie-banner {
+    position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%);
+    width: min(780px, calc(100vw - 28px)); z-index: 68;
+    background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(12px);
+    border: 1px solid var(--line-strong); border-radius: var(--r-panel);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+    padding: 12px 16px; display: none; align-items: center; justify-content: space-between; gap: 14px;
+    animation: fadeIn .22s var(--ease);
+  }
+  .cookie-banner.show { display: flex; }
+  .cb-copy { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
+  .cb-ico {
+    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+    background: var(--home-soft); color: var(--home);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cb-ico .ms { font-size: 18px; }
+  .cb-txt { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .cb-txt strong { font-size: 12.5px; color: var(--ink); font-weight: 700; }
+  .cb-txt a { color: var(--home); font-weight: 600; text-decoration: underline; }
+  .cb-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .cb-btn {
+    height: 34px; padding: 0 13px; border-radius: var(--r-btn);
+    font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: all .15s var(--ease);
+  }
+  .cb-btn.reject {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+  }
+  .cb-btn.reject:hover { background: var(--surface-subtle); border-color: var(--ink); }
+  .cb-btn.accept {
+    background: var(--ink); color: #FFFFFF; border: 1px solid var(--ink);
+  }
+  .cb-btn.accept:hover { background: #1E293B; }
+
   /* ===== 6. MAIN WORKSPACE ===== */
   main {
     min-height: calc(100vh - 90px);
@@ -2352,6 +2388,49 @@
   .live-right-markets {
     flex: 1 1 0; min-height: 0; overflow-y: auto;
   }
+  .live-post-ad-wrap {
+    flex: 1 1 0; min-height: 0; overflow-y: auto;
+    padding: 12px; display: none; flex-direction: column; gap: 10px;
+    background: var(--surface);
+  }
+  .live-post-status {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 11px; border-radius: var(--r-cell);
+    background: var(--surface-subtle); border: 1px solid var(--line);
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+  }
+  .live-post-status b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .live-post-ad-card {
+    flex: 1 1 auto; min-height: 210px;
+    border-radius: var(--r-panel); padding: 14px;
+    background: linear-gradient(155deg, #F8FAFC 0%, #EEF2FF 100%);
+    border: 1px solid var(--line-strong);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .live-post-ad-card .ad-tag {
+    background: rgba(15, 23, 42, 0.08); color: var(--ink); border: 1px solid rgba(15, 23, 42, 0.12);
+  }
+  .live-post-ad-title {
+    font-size: 15.5px; font-weight: 800; color: var(--ink); line-height: 1.28; letter-spacing: -0.015em;
+  }
+  .live-post-ad-desc {
+    font-size: 12px; color: var(--muted); line-height: 1.48;
+  }
+  .live-post-ad-pills {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .live-post-ad-pill {
+    font-size: 11px; font-weight: 700; color: var(--ink);
+    background: #FFFFFF; border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 9px;
+  }
+  .live-post-ad-cta {
+    width: 100%; height: 34px; border-radius: var(--r-btn); border: none;
+    background: var(--ink); color: #FFFFFF; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; transition: background .15s var(--ease);
+  }
+  .live-post-ad-cta:hover { background: var(--home); }
   .live-right-ad-dock {
     flex: 0 0 auto; padding: 10px 12px;
     border-top: 1px solid var(--line); background: var(--surface-subtle);
@@ -2818,6 +2897,13 @@
     .site-footer .sf-ver { display: none; }
     .site-footer .sf-links-wrap { margin: 0 auto; gap: 8px; flex-shrink: 0; }
     .site-footer .sf-link { font-size: 10.5px; padding: 1px 2px; }
+    .cookie-banner {
+      left: 10px; right: 10px; width: auto; transform: none;
+      bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      flex-direction: column; align-items: stretch; gap: 10px; padding: 12px;
+    }
+    .cb-actions { width: 100%; }
+    .cb-btn { flex: 1; justify-content: center; text-align: center; height: 36px; }
     .hdr-right { gap: 4px; }
     .lang-seg .seg-btn { height: 26px; padding: 0 6px; min-width: 28px; }
     .hdr-upd-pre { display: none; }
@@ -3623,7 +3709,7 @@
         <!-- 5-MINUTE GOAL TEMPO CHART + DOCKED PLAYER INSPECTOR BELOW PITCH (NEVER COVERS PITCH!) -->
         <div class="panel tempo-panel">
           <div class="panel-hd">
-            <span class="panel-title">Gol Temposu (5 dk · dilime tıkla)</span>
+            <span class="panel-title">Tahmini Gol Temposu (5 dk · dilime tıkla)</span>
             <div class="chart-legend">
               <span class="plbl"><span class="pdot h"></span><span id="leg-h">Ev</span></span>
               <span class="plbl"><span class="pdot a"></span><span id="leg-a">Dep</span></span>
@@ -3966,7 +4052,7 @@
 
       <!-- RIGHT COLUMN: SCROLLING LIVE MARKETS TOP + ALWAYS-VISIBLE PINNED BOTTOM-RIGHT SPONSOR DOCK -->
       <aside class="panel right-panel live-right-panel">
-        <div class="live-right-markets scroll-y">
+        <div id="live-right-markets" class="live-right-markets scroll-y">
           <div class="rsec">
             <div class="rsec-hd">
               <span id="live-r1-title" class="rsec-title">Canlı 1X2 ve Çifte Şans</span>
@@ -4000,6 +4086,8 @@
           </div>
         </div>
 
+        <div id="live-post-ad-wrap" class="live-post-ad-wrap scroll-y" style="display:none" aria-label="Sponsor"></div>
+
         <div class="live-right-ad-dock">
           <div id="live-ad-rect" class="ad-rect-wrap" aria-label="Sponsor"></div>
         </div>
@@ -4031,10 +4119,14 @@
     <a id="sf-priv-lnk" class="sf-link" href="/gizlilik-politikasi">Gizlilik &amp; KVKK</a>
     <a id="sf-terms-lnk" class="sf-link" href="/kullanim-kosullari">Kullanım Koşulları</a>
     <a id="sf-contact-lnk" class="sf-link" href="/iletisim">İletişim</a>
+    <button id="sf-cookie-btn" class="sf-link" onclick="openCookieBanner()">Çerez Ayarları</button>
     <button id="sf-legal-btn" class="sf-link" onclick="openLegalModal()">Yasal Özet</button>
     <span class="sf-ver">· 28 · 1903</span>
   </div>
 </footer>
+
+<!-- KVKK / GDPR / ADSENSE COOKIE CONSENT BANNER -->
+<div id="cookie-banner" class="cookie-banner" role="dialog" aria-modal="false" aria-live="polite" aria-label="Çerez Tercihleri"></div>
 
 <!-- UNIFIED MODAL (MAÇ ÖZETİ / KADRO / SON GÜNCELLEME) -->
 <div id="info-modal" class="overlay-mask" onclick="if(event.target.id==='info-modal') closeInfoModal()">
@@ -4298,7 +4390,7 @@ function applyStaticI18n() {
     pmBtns[1].textContent = L('Ev', 'Home');
     pmBtns[2].textContent = L('Dep', 'Away');
   }
-  setTxt('.tempo-panel .panel-title', L('Gol Temposu (5 dk · dilime tıkla)', 'Goal Tempo (5-min · click bar)'));
+  setTxt('.tempo-panel .panel-title', L('Tahmini Gol Temposu (5 dk · dilime tıkla)', 'Projected Goal Tempo (5-min · click bar)'));
   setTxt('#lbl-weekly-insight', spMode ? L('Haftanın Piyasa İçgörüsü', 'Weekly Market Insight') : L('Maç İstatistik Özeti', 'Match Analytics Summary'));
   const rTitles = document.querySelectorAll('.right-panel .rsec-title');
   if (rTitles.length >= 3) {
@@ -4381,7 +4473,91 @@ function applyStaticI18n() {
   setTxt('#sf-priv-lnk', L('Gizlilik & KVKK', 'Privacy & Cookies'));
   setTxt('#sf-terms-lnk', L('Kullanım Koşulları', 'Terms of Use'));
   setTxt('#sf-contact-lnk', L('İletişim', 'Contact'));
+  setTxt('#sf-cookie-btn', L('Çerez Ayarları', 'Cookie Settings'));
   setTxt('#sf-legal-btn', L('Yasal Özet', 'Legal Summary'));
+  if (typeof renderCookieBanner === 'function') renderCookieBanner();
+}
+
+/* ===== KVKK / GDPR / GOOGLE ADSENSE COOKIE CONSENT MANAGER ===== */
+const COOKIE_CONSENT_KEY = 'ictus_cookie_consent_v1';
+function getStoredCookieConsent() {
+  try {
+    const raw = localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    return (obj && (obj.status === 'accepted' || obj.status === 'rejected')) ? obj : null;
+  } catch (_) { return null; }
+}
+function applyCookieConsentMode(consent) {
+  window.ICTUS_COOKIE_CONSENT = consent;
+  document.documentElement.dataset.cookieConsent = consent ? consent.status : 'undecided';
+  const granted = Boolean(consent && consent.ads);
+  if (typeof window.gtag === 'function') {
+    try {
+      window.gtag('consent', 'update', {
+        ad_storage: granted ? 'granted' : 'denied',
+        ad_user_data: granted ? 'granted' : 'denied',
+        ad_personalization: granted ? 'granted' : 'denied',
+        analytics_storage: granted ? 'granted' : 'denied',
+      });
+    } catch (_) {}
+  }
+}
+function renderCookieBanner() {
+  const el = document.getElementById('cookie-banner');
+  if (!el) return;
+  const cur = getStoredCookieConsent();
+  const statusHint = cur
+    ? ` <span style="font-weight:700;color:${cur.ads ? 'var(--good)' : 'var(--muted)'}">(${cur.ads ? L('Mevcut: Tümü Açık', 'Current: All Allowed') : L('Mevcut: Yalnızca Zorunlu', 'Current: Essential Only')})</span>`
+    : '';
+  el.innerHTML = `
+    <div class="cb-copy">
+      <span class="cb-ico"><span class="ms">cookie</span></span>
+      <div class="cb-txt">
+        <strong>${L('Çerez Tercihleriniz', 'Your Cookie Preferences')}${statusHint}</strong>
+        <span>${L(
+          'Oturum güvenliği için zorunlu çerezleri; site performansı ve reklam deneyimi için isteğe bağlı çerezleri kullanıyoruz. Dilediğiniz zaman alt menüden değiştirebilirsiniz.',
+          'We use essential cookies for security and optional cookies for analytics and ads. You can change your choice anytime from the footer.'
+        )} <a href="/gizlilik-politikasi">${L('Gizlilik & Çerez Politikası', 'Privacy & Cookie Policy')}</a></span>
+      </div>
+    </div>
+    <div class="cb-actions">
+      <button type="button" class="cb-btn reject" onclick="setCookieConsent(false)">${L('Yalnızca Zorunlu', 'Essential Only')}</button>
+      <button type="button" class="cb-btn accept" onclick="setCookieConsent(true)">${L('Tümüne İzin Ver', 'Accept All')}</button>
+    </div>`;
+}
+function openCookieBanner() {
+  renderCookieBanner();
+  const el = document.getElementById('cookie-banner');
+  if (el) el.classList.add('show');
+}
+function setCookieConsent(accepted) {
+  const payload = {
+    v: 1,
+    essential: true,
+    analytics: Boolean(accepted),
+    ads: Boolean(accepted),
+    status: accepted ? 'accepted' : 'rejected',
+    updated_at: new Date().toISOString(),
+  };
+  try { localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(payload)); } catch (_) {}
+  applyCookieConsentMode(payload);
+  const el = document.getElementById('cookie-banner');
+  if (el) el.classList.remove('show');
+  if (typeof showSimpleToast === 'function') {
+    showSimpleToast(accepted
+      ? L('Çerez tercihleriniz kaydedildi: Tüm çerezlere izin verildi.', 'Cookie preferences saved: All cookies allowed.')
+      : L('Çerez tercihleriniz kaydedildi: Yalnızca zorunlu çerezler aktif.', 'Cookie preferences saved: Essential cookies only.'));
+  }
+}
+function initCookieConsent() {
+  const stored = getStoredCookieConsent();
+  applyCookieConsentMode(stored);
+  renderCookieBanner();
+  if (!stored) {
+    const el = document.getElementById('cookie-banner');
+    if (el) el.classList.add('show');
+  }
 }
 
 /* ===== IAB SELF-PROMO HOUSE ADS (NON-DISMISSIBLE ACROSS ALL 4 PAGES & MOBILE) ===== */
@@ -5470,7 +5646,7 @@ function openInfoModal(kind) {
       </div>
 
       <div class="msum-sec">
-        <div class="msum-sec-hd"><span class="msum-sec-title">15 Dakikalık Gol Temposu</span><span class="rsec-sub">Dilim başı gol ihtimali</span></div>
+        <div class="msum-sec-hd"><span class="msum-sec-title">${L('15 Dakikalık Tahmini Gol Temposu', '15-Min Projected Goal Tempo')}</span><span class="rsec-sub">${L('Dilim başı beklenen gol ihtimali', 'Projected goal probability per slice')}</span></div>
         <div class="msum-spark">
           ${quarters.map(q => `
             <div class="msum-qcol">
@@ -8127,6 +8303,7 @@ async function init() {
   if (bTr) bTr.classList.toggle('active', LANG === 'tr');
   if (bEn) bEn.classList.toggle('active', LANG === 'en');
   applyStaticI18n();
+  initCookieConsent();
   renderHomePage();
   const initRt = parseRoute(window.location.pathname);
   if (initRt.view === 'sportoto' || initRt.view === 'plans') {
@@ -9204,6 +9381,12 @@ function renderHero() {
   `;
   document.getElementById('leg-h').textContent = m.home;
   document.getElementById('leg-a').textContent = m.away;
+  const tempoTitleEl = document.querySelector('.tempo-panel .panel-title');
+  if (tempoTitleEl) {
+    tempoTitleEl.textContent = isFin
+      ? L('Maç Öncesi Tahmini Gol Temposu (5 dk · dilime tıkla)', 'Pre-Match Projected Goal Tempo (5-min · click bar)')
+      : L('Tahmini Gol Temposu (5 dk · dilime tıkla)', 'Projected Goal Tempo (5-min · click bar)');
+  }
   renderProbBar();
 }
 
@@ -13794,6 +13977,48 @@ function renderLivePage() {
         ? L(`Karşılaşma ${m.kickoff_hhmm} itibarıyla başlayacak · goller ve kartlar burada canlı akacak`, `Kickoff at ${m.kickoff_hhmm} · goals and cards will appear here live`)
         : L('Henüz gol veya kart yok · Maç canlı takip ediliyor', 'No goals or cards yet · Tracking live')
     }</div>`;
+  }
+
+  // RIGHT PANEL: FOR FINISHED MATCHES REPLACE 100% DEGENERATE LIVE MARKETS WITH CLEAN SPONSOR / ADSENSE SLOT
+  const liveMarketsEl = document.getElementById('live-right-markets');
+  const livePostAdEl = document.getElementById('live-post-ad-wrap');
+  const isPostMatch = m.state === 'post';
+  if (liveMarketsEl) liveMarketsEl.style.display = isPostMatch ? 'none' : '';
+  if (livePostAdEl) {
+    if (isPostMatch) {
+      livePostAdEl.style.display = 'flex';
+      const detailIdEsc = String(m.detail_id || m.match_id || '').replace(/'/g, '');
+      const openAnalysisAct = bmMatch
+        ? `openMatchDetail('${detailIdEsc}')`
+        : 'openWeeklyMatches()';
+      livePostAdEl.innerHTML = `
+        <div class="live-post-status">
+          <span>${L('Maç Tamamlandı · Canlı Dağılım Kapalı', 'Full Time · Live Markets Closed')}</span>
+          <b>${m.score_h} – ${m.score_a}</b>
+        </div>
+        <div class="live-post-ad-card">
+          <div class="ad-rect-top">
+            <div class="ad-sky-brand"><span class="ad-hex" style="background:var(--ink);color:#FFFFFF">${AD_HEX_SVG}</span><span class="ad-sky-bname" style="color:var(--ink)">ICTUS</span></div>
+            <span class="ad-tag">${L('SPONSOR', 'SPONSOR')} · 300×250</span>
+          </div>
+          <div>
+            <div class="live-post-ad-title">${L('Sıradaki Maçların 2D Taktik Analizini Keşfet', 'Explore 2D Tactical Previews for Upcoming Matches')}</div>
+            <div class="live-post-ad-desc" style="margin-top:6px">${L('Avrupa\'nın 10 büyük liginde beklenen gol (xG), koridor baskısı, kadro eksikleri ve 5 dakikalık tahmini gol temposu seni bekliyor.', 'Expected goals (xG), corridor matchups, confirmed absences and 5-minute projected goal tempo across 10 European leagues.')}</div>
+          </div>
+          <div class="live-post-ad-pills">
+            <span class="live-post-ad-pill">${L('2D Stadyum', '2D Stadium')}</span>
+            <span class="live-post-ad-pill">${L('Tahmini Gol Temposu', 'Projected Tempo')}</span>
+            <span class="live-post-ad-pill">${L('Ücretsiz Üyelik', 'Free Account')}</span>
+          </div>
+          <button type="button" class="live-post-ad-cta" onclick="${openAnalysisAct}">
+            ${bmMatch ? L('Bu Maçın 2D Analizini Aç', 'Open 2D Match Analysis') : L('Haftanın Maçlarına Git', 'Browse Weekly Matches')}
+            <span class="ms" style="font-size:15px">arrow_forward</span>
+          </button>
+        </div>`;
+      return;
+    } else {
+      livePostAdEl.style.display = 'none';
+    }
   }
 
   // RIGHT PANEL: ALL LIVE DISTRIBUTIONS WITH 5-MIN DIRECTIONAL DELTAS (Two-Mode language compliant!)
