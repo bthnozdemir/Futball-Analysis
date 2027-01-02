@@ -34,6 +34,7 @@ from auto_update_leagues import (
     _set_sportoto_pending_if_finished,
 )
 from legal_pages import build_ads_txt, build_robots_txt, build_sitemap_xml, render_legal_page
+from lobby_moderation import moderate_message as _mod_lobby_msg, normalize_word as _mod_norm_word, validate_username as _mod_validate_uname
 
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_EMAIL = "bthnson@gmail.com"
@@ -2480,113 +2481,17 @@ class RenderApp:
     _LOBBY_RATE_LIMIT_SEC = 15.0
     _LOBBY_REPORT_HIDE_THRESHOLD = 3
 
-    _LOBBY_TR_TRANS = str.maketrans({
-        "ç": "c", "Ç": "c", "ğ": "g", "Ğ": "g", "ı": "i", "İ": "i", "I": "i",
-        "ö": "o", "Ö": "o", "ş": "s", "Ş": "s", "ü": "u", "Ü": "u",
-        "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t",
-        "@": "a", "$": "s", "!": "i",
-    })
-    _LOBBY_SAFE_WORDS = frozenset({
-        "sikinti", "sikintili", "sikintisi", "kasimpasa", "malatya", "malatyaspor",
-        "amsterdam", "arsenal", "assist", "asist", "classic", "klasik", "pass", "pas",
-        "class", "kass", "basaksehir", "goztepe", "fenerbahce", "galatasaray", "besiktas",
-        "trabzonspor", "konyaspor", "kayserispor", "samsunspor", "antalyaspor", "alanyaspor",
-        "eyupspor", "sivasspor", "rizespor", "bodrumspor", "hatayspor", "adana", "sakatlik",
-        "sakat", "sikistirdi", "sikisti", "sikisma", "sikisik", "baskisi", "baski",
-    })
-    _LOBBY_PROFANITY_EXACT = frozenset({
-        "amk", "aq", "amq", "mk", "mq", "oc", "oç", "sg", "siktir", "sik", "sikerim", "sikeyim",
-        "sikeym", "siktigim", "sikis", "sikim", "sikti", "siktin", "sikiyim", "amcik", "amcig",
-        "amina", "aminakoyim", "aminakoyayim", "amini", "orosbu", "orospu", "orospucocugu",
-        "pic", "pıc", "piç", "yarrak", "yarak", "yarrag", "tasak", "tassak", "got", "gotu",
-        "gotun", "gotune", "gotveren", "gavat", "ibne", "ipne", "kahpe", "kaltak", "kevase",
-        "pezevenk", "puşt", "pust", "serefsiz", "haysiyetsiz", "namussuz", "gerizekali",
-        "salak", "aptal", "dangalak", "mal", "embesil", "beyinsiz", "kufur", "fuck", "fucker",
-        "fucking", "shit", "bitch", "bastard", "asshole", "dick", "cock", "pussy", "cunt",
-        "whore", "slut", "nigger", "faggot", "retard", "motherfucker", "stfu", "wtf",
-    })
-    _LOBBY_PROFANITY_SUBS = (
-        "orospu", "orosbu", "siktir", "sikerim", "sikeyim", "siktim", "sikis", "amcik",
-        "aminakoy", "yarrak", "tassak", "pezevenk", "gotveren", "serefsiz", "kahpe",
-        "motherfuck", "fuck", "asshole", "bitch", "nigger", "faggot", "cunt",
-    )
-    _LOBBY_GAMBLING_SUBS = (
-        "bahis", "iddaa", "iddia", "kuponsat", "kuponver", "bankokupon", "garantikupon",
-        "vipgrup", "vipkanal", "sikelimac", "sikevar", "denemebonus", "freespin", "casino",
-        "rulet", "canlibahis", "1xbet", "betwon", "holiganbet", "sahabet", "meritking",
-        "grandpasha", "matadorbet", "marsbahis", "nesine", "bilyoner", "misli", "tuttur",
-        "oley", "betting", "tipster", "fixedmatch", "telegramgrup", "whatsappgrup",
-    )
-    _LOBBY_RESERVED_USERS = frozenset({
-        "admin", "administrator", "moderator", "mod", "ictus", "ictusfootball", "ictus_admin",
-        "destek", "support", "resmi", "official", "sistem", "system", "root", "kurucu",
-        "yonetici", "yetkili", "bot", "staff", "help",
-    })
-
     @classmethod
     def _norm_lobby_word(cls, w: str) -> str:
-        t = unicodedata.normalize("NFKD", str(w or "")).translate(cls._LOBBY_TR_TRANS).lower()
-        t = re.sub(r"[^a-z]", "", t)
-        t = re.sub(r"(.)\1{2,}", r"\1\1", t)
-        return t
+        return _mod_norm_word(w)
 
     @classmethod
     def _validate_lobby_username(cls, raw: str) -> tuple[str | None, str]:
-        u = str(raw or "").strip().lower()
-        if not re.match(r"^[a-z0-9_]{3,20}$", u):
-            return None, "Kullanıcı adı 3-20 karakter olmalı ve yalnızca küçük harf, rakam veya alt çizgi (_) içermelidir."
-        if u.startswith("_") or u.endswith("_") or "__" in u:
-            return None, "Kullanıcı adı alt çizgi ile başlayıp bitemez veya çift alt çizgi içeremez."
-        compact = cls._norm_lobby_word(u)
-        if u in cls._LOBBY_RESERVED_USERS or compact in cls._LOBBY_RESERVED_USERS or "admin" in compact or "ictus" in compact:
-            return None, "Bu kullanıcı adı sistem tarafından ayrılmıştır, lütfen farklı bir ad seçin."
-        if any(sub in compact for sub in cls._LOBBY_PROFANITY_SUBS) or compact in cls._LOBBY_PROFANITY_EXACT:
-            return None, "Uygunsuz ifade içeren kullanıcı adı kullanılamaz."
-        if any(sub in compact for sub in cls._LOBBY_GAMBLING_SUBS):
-            return None, "Bahis veya reklam çağrışımı içeren kullanıcı adı kullanılamaz."
-        return u, ""
+        return _mod_validate_uname(raw)
 
     @classmethod
     def _moderate_lobby_message(cls, raw: str) -> tuple[str | None, str]:
-        txt = re.sub(r"\s+", " ", str(raw or "").strip())
-        if len(txt) < 2:
-            return None, "Mesaj en az 2 karakter olmalıdır."
-        if len(txt) > 240:
-            return None, "Mesaj en fazla 240 karakter olabilir."
-        low = txt.lower()
-        # 1. Block URLs, social handles, phone numbers & IBANs (anti-spam & 5651/7258 protection)
-        if re.search(r"(https?://|www\.|\b[a-z0-9\-]{2,}\.(com|net|org|xyz|io|me|tr|bet|win|site|club|tv|gg)\b|t\.me/|wa\.me/|telegram|whatsapp|instagram|discord\.gg)", low):
-            return None, "Bağlantı, sosyal medya yönlendirmesi veya iletişim bilgisi paylaşmak yasaktır."
-        if re.search(r"(\+?\d[\d\s\-]{8,}\d|tr\d{2}\s?\d{4})", low):
-            return None, "Telefon numarası veya IBAN paylaşmak yasaktır."
-        # 2. Block ALL-CAPS shouting spam
-        letters = [ch for ch in txt if ch.isalpha()]
-        if len(letters) >= 14:
-            upper_ratio = sum(1 for ch in letters if ch.isupper()) / len(letters)
-            if upper_ratio > 0.78:
-                return None, "Lütfen tamamı büyük harften oluşan mesajlar göndermeyin."
-        # 3. Token-level & collapsed evasion-resistant profanity / 7258 gambling filter
-        raw_tokens = re.findall(r"[A-Za-zÇĞİÖŞÜçğıöşü0-9@$!]+", txt)
-        norm_tokens = [cls._norm_lobby_word(tok) for tok in raw_tokens]
-        norm_tokens = [t for t in norm_tokens if t]
-        # Collapse single-letter split evasion (e.g. "a m k", "s.i.k")
-        collapsed_full = "".join(norm_tokens)
-        if any(sub in collapsed_full for sub in cls._LOBBY_GAMBLING_SUBS):
-            return None, "Bahis, kupon satışı veya promosyon içerikli mesajlara izin verilmez."
-        for tok in norm_tokens:
-            if tok in cls._LOBBY_SAFE_WORDS:
-                continue
-            tok1 = re.sub(r"(.)\1+", r"\1", tok)
-            if tok in cls._LOBBY_PROFANITY_EXACT or tok1 in cls._LOBBY_PROFANITY_EXACT:
-                return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
-            if any(sub in tok for sub in cls._LOBBY_PROFANITY_SUBS):
-                return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
-        # Check short split-letter evasions like "a m k", "o c", "s i k"
-        if re.search(r"(?:^|\s)[aA]\s*[\.\-_]?\s*[mM]\s*[\.\-_]?\s*[kKqQ](?:\s|$)", txt):
-            return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
-        if re.search(r"(?:^|\s)[sS]\s*[\.\-_]?\s*[iİı1!]\s*[\.\-_]?\s*[kK](?:\s|$)", txt):
-            return None, "Mesajınız topluluk kurallarına aykırı ifade içerdiği için engellendi."
-        return txt, ""
+        return _mod_lobby_msg(raw)
 
     def _load_lobby_store(self) -> dict:
         try:
