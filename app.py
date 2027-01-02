@@ -485,6 +485,10 @@ class RenderApp:
         self._auto_odds_last_ts: float = 0.0
         self._auto_odds_last_trt: str | None = None
         self._auto_odds_last_status: str = "ready_15m_unlimited"
+        self._prematch_lock_min: float = 2.0  # Unconditional server-clock freeze 2 minutes before kickoff
+        self._prematch_locks_path = BASE_DIR / "prematch_locks_cache.json"
+        self._prematch_locks: dict[str, dict] = {}
+        self._prematch_locks_cloud_ok: bool = False
         self._orig_v6_baselines: dict[str, dict] = {
             m["id"]: {
                 "P": (float(m.get("P1") or 33.3), float(m.get("PX") or 33.3), float(m.get("P2") or 33.4)),
@@ -494,6 +498,7 @@ class RenderApp:
             }
             for m in self.bundle.get("matches", [])
         }
+        self._load_and_hydrate_prematch_locks()
         self._apply_u4b_to_upcoming_on_boot()
         self._maybe_rollover_sportoto_week(rebuild_cache=False)
         self._static_assets: dict[str, tuple[str, bytes, bytes | None]] = {}
@@ -542,6 +547,9 @@ class RenderApp:
         is_ref = (self._auto_odds_last_trt is None or self._auto_odds_running) if refreshing is None else bool(refreshing)
         pub_ov["server_refreshing"] = is_ref
         pub_ov["server_updated_trt"] = str(self._auto_odds_last_trt or "")
+        pub_ov["prematch_lock_min"] = int(round(self._prematch_lock_min))
+        pub_ov["prematch_locks_count"] = sum(1 for v in self._prematch_locks.values() if isinstance(v, dict) and v.get("locked"))
+        pub_ov["prematch_locks_cloud"] = bool(self._prematch_locks_cloud_ok)
         m_raw = json.dumps({"matches": pub_matches}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         m_gz = gzip.compress(m_raw, compresslevel=6)
         ov_raw = json.dumps(pub_ov, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -989,6 +997,7 @@ class RenderApp:
                 "predicted_score", "primary_pick", "secondary_pick", "rec_chips",
                 "dp_total", "dp_fav", "pq_fav", "upset_risk", "top_scores_str",
                 "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
+                "prematch_locked", "prematch_locked_at",
             ):
                 if k in m:
                     det_m[k] = m[k]
@@ -1042,14 +1051,252 @@ class RenderApp:
                         iv["cum_xg_h"] = round(cum_h, 2)
                         iv["cum_xg_a"] = round(cum_a, 2)
 
-    def _apply_u4b_to_upcoming_on_boot(self):
-        """Upgrade all not-yet-started matches on boot with U4b Champion Engine (never alters finished matches)."""
+    def _resolve_supabase_service_key(self) -> str:
+        """Server-only Supabase service_role key used strictly for tamper-proof backend writes (NEVER sent to clients)."""
+        return os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+
+    def _build_prematch_lock_snapshot(self, m: dict, det: dict | None, locked: bool, locked_at: str) -> dict:
+        s5 = det.get("sim_5min") if isinstance(det, dict) else None
+        mcs = s5.get("mc_summary") if isinstance(s5, dict) else None
+        snap = {
+            "match_id": str(m.get("id") or ""),
+            "kickoff_utc": str(m.get("kickoff_utc") or ""),
+            "locked": bool(locked),
+            "locked_at": locked_at,
+            "P1": m.get("P1"), "PX": m.get("PX"), "P2": m.get("P2"),
+            "Mkt1": m.get("Mkt1"), "MktX": m.get("MktX"), "Mkt2": m.get("Mkt2"),
+            "Hyb1": m.get("Hyb1"), "HybX": m.get("HybX"), "Hyb2": m.get("Hyb2"),
+            "H_xG": m.get("H_xG"), "A_xG": m.get("A_xG"),
+            "Over25": m.get("Over25"), "btts_pct": m.get("btts_pct"), "p00_ctx_pct": m.get("p00_ctx_pct"),
+            "predicted_score": m.get("predicted_score"),
+            "predicted_score_prob": det.get("predicted_score_prob") if isinstance(det, dict) else None,
+            "primary_pick": m.get("primary_pick"),
+            "secondary_pick": m.get("secondary_pick"),
+            "rec_chips": m.get("rec_chips"),
+            "score_stretch": det.get("score_stretch") if isinstance(det, dict) else None,
+            "top_scores_str": m.get("top_scores_str"),
+            "dp_total": m.get("dp_total"), "dp_fav": m.get("dp_fav"),
+            "pq_fav": m.get("pq_fav"), "upset_risk": bool(m.get("upset_risk")),
+            "confirmed_xi_synced": bool(m.get("confirmed_xi_synced")),
+            "home_out": list(m.get("home_out") or []),
+            "away_out": list(m.get("away_out") or []),
+            "injury_notes": m.get("injury_notes"),
+        }
+        if isinstance(s5, dict):
+            if s5.get("top_scores"):
+                snap["top_scores_list"] = s5["top_scores"]
+            if s5.get("matrix_6x6"):
+                snap["matrix_6x6"] = s5["matrix_6x6"]
+        if isinstance(mcs, dict):
+            if "over35_pct" in mcs:
+                snap["over35_pct"] = mcs["over35_pct"]
+            if "blowout2_pct" in mcs:
+                snap["blowout2_pct"] = mcs["blowout2_pct"]
+        return snap
+
+    def _apply_prematch_lock_snapshot(self, m: dict, det: dict | None, snap: dict, st_by_no: dict) -> None:
+        if not isinstance(snap, dict):
+            return
+        for k in (
+            "P1", "PX", "P2", "Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2",
+            "H_xG", "A_xG", "Over25", "btts_pct", "p00_ctx_pct",
+            "predicted_score", "primary_pick", "secondary_pick", "rec_chips",
+            "top_scores_str", "dp_total", "dp_fav", "pq_fav", "upset_risk",
+            "confirmed_xi_synced", "home_out", "away_out", "injury_notes",
+        ):
+            if k in snap and snap[k] is not None:
+                m[k] = snap[k]
+        if snap.get("locked"):
+            m["prematch_locked"] = True
+            m["prematch_locked_at"] = str(snap.get("locked_at") or "")
+        if isinstance(m.get("z00_ctx"), dict) and snap.get("p00_ctx_pct") is not None:
+            m["z00_ctx"]["p00_ctx_pct"] = snap["p00_ctx_pct"]
+        if m.get("is_sportoto") and m.get("sportoto_no"):
+            sm = st_by_no.get(int(m["sportoto_no"]))
+            if sm:
+                for k in ("P1", "PX", "P2", "Mkt1", "MktX", "Mkt2", "Hyb1", "HybX", "Hyb2", "H_xG", "A_xG", "Over25", "dp_total", "dp_fav", "pq_fav", "upset_risk", "p00_ctx_pct", "predicted_score"):
+                    if k in m:
+                        sm[k] = m[k]
+        if isinstance(det, dict) and snap.get("predicted_score") and snap.get("primary_pick") and snap.get("secondary_pick"):
+            dc_like = {
+                "predicted_score": snap["predicted_score"],
+                "predicted_score_prob": snap.get("predicted_score_prob") or det.get("predicted_score_prob") or 10.0,
+                "p00_ctx_pct": snap.get("p00_ctx_pct") if snap.get("p00_ctx_pct") is not None else float(m.get("p00_ctx_pct") or 6.0),
+                "Over25": snap.get("Over25") if snap.get("Over25") is not None else float(m.get("Over25") or 52.0),
+                "btts_pct": snap.get("btts_pct") if snap.get("btts_pct") is not None else float(m.get("btts_pct") or 50.0),
+                "primary_pick": snap["primary_pick"],
+                "secondary_pick": snap["secondary_pick"],
+                "rec_chips": snap.get("rec_chips") or [snap["primary_pick"], snap["secondary_pick"]],
+                "score_stretch": snap.get("score_stretch") or det.get("score_stretch") or {},
+                "top_scores_list": snap.get("top_scores_list"),
+                "matrix_6x6": snap.get("matrix_6x6"),
+            }
+            if snap.get("over35_pct") is not None:
+                dc_like["over35_pct"] = snap["over35_pct"]
+            if snap.get("blowout2_pct") is not None:
+                dc_like["blowout2_pct"] = snap["blowout2_pct"]
+            self._sync_detail_outputs(
+                m, det, dc_like,
+                float(m.get("H_xG") or 1.25), float(m.get("A_xG") or 1.15),
+            )
+
+    def _save_prematch_locks_local(self) -> None:
+        try:
+            # Keep last 300 locks so file stays tiny
+            items = list(self._prematch_locks.items())[-300:]
+            raw = json.dumps(dict(items), ensure_ascii=False, separators=(",", ":"))
+            self._prematch_locks_path.write_text(raw, encoding="utf-8")
+        except Exception:
+            pass
+
+    def _persist_prematch_locks_batch(self, snaps: list[dict]) -> None:
+        """Persist closing snapshots to local JSON + Supabase prematch_locks (if SUPABASE_SERVICE_ROLE_KEY is set)."""
+        if not snaps:
+            return
+        to_push: list[dict] = []
+        with self._odds_lock:
+            for snap in snaps:
+                mid = str(snap.get("match_id") or "")
+                if not mid:
+                    continue
+                prev = self._prematch_locks.get(mid)
+                if isinstance(prev, dict) and prev.get("locked"):
+                    continue  # Permanently immutable once sealed!
+                self._prematch_locks[mid] = snap
+                to_push.append(snap)
+            if to_push:
+                self._save_prematch_locks_local()
+        if not to_push:
+            return
+        sb_url, _ = self._resolve_supabase_env()
+        svc_key = self._resolve_supabase_service_key()
+        if not (sb_url and svc_key):
+            return
+        rows = [
+            {
+                "match_id": s["match_id"],
+                "kickoff_utc": s.get("kickoff_utc") or "",
+                "locked": bool(s.get("locked")),
+                "locked_at": s.get("locked_at") or "",
+                "snapshot": s,
+            }
+            for s in to_push
+        ]
+        try:
+            req = urllib.request.Request(
+                f"{sb_url}/rest/v1/prematch_locks?on_conflict=match_id",
+                data=json.dumps(rows, ensure_ascii=False).encode("utf-8"),
+                headers={
+                    "apikey": svc_key,
+                    "Authorization": f"Bearer {svc_key}",
+                    "Content-Type": "application/json",
+                    "Prefer": "resolution=merge-duplicates,return=minimal",
+                    "User-Agent": "ICTUSFootball/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                if int(resp.status) in (200, 201, 204):
+                    self._prematch_locks_cloud_ok = True
+        except Exception:
+            pass
+
+    def _load_and_hydrate_prematch_locks(self) -> None:
+        """On boot, restore locked/closing pre-match snapshots from local cache + Supabase so restarts NEVER rollback."""
+        loaded: dict[str, dict] = {}
+        try:
+            if self._prematch_locks_path.exists():
+                data = json.loads(self._prematch_locks_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    loaded.update({str(k): v for k, v in data.items() if isinstance(v, dict)})
+        except Exception:
+            pass
+        sb_url, sb_anon = self._resolve_supabase_env()
+        sb_read_key = self._resolve_supabase_service_key() or sb_anon
+        if sb_url and sb_read_key:
+            try:
+                req = urllib.request.Request(
+                    f"{sb_url}/rest/v1/prematch_locks?select=match_id,locked,locked_at,snapshot&order=updated_at.desc&limit=300",
+                    headers={
+                        "apikey": sb_read_key,
+                        "Authorization": f"Bearer {sb_read_key}",
+                        "Accept": "application/json",
+                        "User-Agent": "ICTUSFootball/1.0",
+                    },
+                    method="GET",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    if int(resp.status) == 200:
+                        rows = json.loads(resp.read().decode("utf-8"))
+                        if isinstance(rows, list):
+                            self._prematch_locks_cloud_ok = True
+                            for row in rows:
+                                mid = str((row or {}).get("match_id") or "")
+                                snap = (row or {}).get("snapshot")
+                                if mid and isinstance(snap, dict):
+                                    snap["locked"] = bool(row.get("locked") or snap.get("locked"))
+                                    if row.get("locked_at"):
+                                        snap["locked_at"] = str(row["locked_at"])
+                                    loaded[mid] = snap
+            except Exception:
+                pass
+        self._prematch_locks = loaded
         now_trt = datetime.now(TRT_TZ)
         st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
         for m in self.bundle.get("matches", []):
+            mid = str(m.get("id") or "")
+            det = self.bundle["match_details"].get(mid)
             dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
-            if dt_m is not None and dt_m <= now_trt:
-                continue  # Keep already-started / finished matches frozen!
+            mins_to_ko = ((dt_m - now_trt).total_seconds() / 60.0) if dt_m is not None else 9999.0
+            snap = loaded.get(mid)
+            if isinstance(snap, dict):
+                if mins_to_ko <= self._prematch_lock_min:
+                    snap["locked"] = True
+                self._apply_prematch_lock_snapshot(m, det, snap, st_by_no)
+                m["_hydrated_from_lock"] = True
+            elif mins_to_ko <= self._prematch_lock_min:
+                m["prematch_locked"] = True
+                if isinstance(det, dict) and isinstance(det.get("match"), dict):
+                    det["match"]["prematch_locked"] = True
+
+    def _seal_due_prematch_locks(self) -> int:
+        """Immediately seal any match that has crossed T-2m into immutable closing lock (called from live poll too)."""
+        now_trt = datetime.now(TRT_TZ)
+        locked_at = now_trt.strftime("%d.%m.%Y %H:%M")
+        sealed: list[dict] = []
+        with self._odds_lock:
+            for m in self.bundle.get("matches", []):
+                if m.get("prematch_locked"):
+                    continue
+                dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
+                if dt_m is None:
+                    continue
+                mins_to_ko = (dt_m - now_trt).total_seconds() / 60.0
+                if mins_to_ko <= self._prematch_lock_min:
+                    m["prematch_locked"] = True
+                    m["prematch_locked_at"] = locked_at
+                    det = self.bundle["match_details"].get(m["id"])
+                    if isinstance(det, dict) and isinstance(det.get("match"), dict):
+                        det["match"]["prematch_locked"] = True
+                        det["match"]["prematch_locked_at"] = locked_at
+                    # Only write a fresh lock if kickoff is recent (<= 4h ago) so ancient finished bundle matches don't spam DB
+                    if mins_to_ko >= -240.0 and not (self._prematch_locks.get(m["id"]) or {}).get("locked"):
+                        sealed.append(self._build_prematch_lock_snapshot(m, det, True, locked_at))
+        if sealed:
+            self._persist_prematch_locks_batch(sealed)
+        return len(sealed)
+
+    def _apply_u4b_to_upcoming_on_boot(self):
+        """Upgrade all unlocked future (>T-2m) matches on boot with U4b Champion Engine (never alters locked/started matches)."""
+        now_trt = datetime.now(TRT_TZ)
+        st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
+        for m in self.bundle.get("matches", []):
+            if m.get("prematch_locked") or m.get("_hydrated_from_lock"):
+                continue  # Preserve locked or recently-hydrated closing snapshots!
+            dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
+            if dt_m is not None and (dt_m - now_trt).total_seconds() <= self._prematch_lock_min * 60.0:
+                m["prematch_locked"] = True
+                continue  # Keep matches inside T-2m or already started frozen!
             lh, la = self._solve_consistent_lambdas(
                 float(m.get("Hyb1") or 33.3), float(m.get("Hyb2") or 33.4),
                 float(m.get("Over25") or 52.0), float(m.get("H_xG") or 1.25), float(m.get("A_xG") or 1.15),
@@ -1134,6 +1381,7 @@ class RenderApp:
 
         out: list[dict] = []
         seen_ev_ids: set[str] = set()
+        now_trt_fetch = datetime.now(TRT_TZ)
 
         def _one(spec: tuple[str, str]) -> list[dict]:
             lg, qs = spec
@@ -1154,6 +1402,9 @@ class RenderApp:
                 state = str((comp.get("status") or {}).get("type", {}).get("state") or "pre")
                 if state != "pre":
                     continue  # Freeze pre-match predictions once kickoff begins!
+                ev_dt = self._to_trt_dt(str(ev.get("date") or ""))
+                if ev_dt is not None and (ev_dt - now_trt_fetch).total_seconds() <= self._prematch_lock_min * 60.0:
+                    continue  # Unconditional T-2m server-clock freeze regardless of ESPN state lag!
                 odds_list = comp.get("odds") or []
                 if not odds_list:
                     continue
@@ -1228,15 +1479,34 @@ class RenderApp:
 
         raw_evs = self._fetch_espn_prematch_odds()
         if not raw_evs and not xi_synced_ids:
+            self._seal_due_prematch_locks()
             self._auto_odds_last_ts = time.time()
             self._auto_odds_last_status = "no_prematch_events"
             return 0
         updated_cnt = 0
         movers: list[tuple[float, dict]] = []
         now_trt_dt = datetime.now(TRT_TZ)
+        locked_at_str = now_trt_dt.strftime("%d.%m.%Y %H:%M")
+        pending_lock_snaps: list[dict] = []
         with self._odds_lock:
             st_by_no = {int(x["no"]): x for x in self.bundle["overview"]["sportoto"].get("matches", [])}
             for m in self.bundle["matches"]:
+                if m.get("prematch_locked"):
+                    continue
+                dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
+                mins_to_ko = ((dt_m - now_trt_dt).total_seconds() / 60.0) if dt_m is not None else 9999.0
+                if mins_to_ko <= self._prematch_lock_min:
+                    # Unconditional T-2m hard freeze (even if ESPN state lags after kickoff!)
+                    m["prematch_locked"] = True
+                    m["prematch_locked_at"] = locked_at_str
+                    det_lk = self.bundle["match_details"].get(m["id"])
+                    if isinstance(det_lk, dict) and isinstance(det_lk.get("match"), dict):
+                        det_lk["match"]["prematch_locked"] = True
+                        det_lk["match"]["prematch_locked_at"] = locked_at_str
+                    if mins_to_ko >= -240.0 and not (self._prematch_locks.get(m["id"]) or {}).get("locked"):
+                        pending_lock_snaps.append(self._build_prematch_lock_snapshot(m, det_lk, True, locked_at_str))
+                    continue
+
                 ev = next(
                     (e for e in raw_evs
                      if _team_match_score(m["home"], e["home"]) >= 78
@@ -1246,11 +1516,6 @@ class RenderApp:
                 is_xi_fresh = m["id"] in xi_synced_ids
                 if not ev and not is_xi_fresh:
                     continue
-                if not ev:
-                    # Do not alter already-started matches when only lineup metadata synced
-                    dt_m = self._to_trt_dt(str(m.get("kickoff_utc") or ""))
-                    if dt_m is not None and dt_m <= now_trt_dt:
-                        continue
 
                 base = self._orig_v6_baselines.get(m["id"])
                 if not base:
@@ -1362,6 +1627,9 @@ class RenderApp:
                 det = self.bundle["match_details"].get(m["id"])
                 if det:
                     self._sync_detail_outputs(m, det, dc_out, new_h_xg, new_a_xg)
+                if mins_to_ko <= 90.0:
+                    # Rolling pre-lock persistence in the final 90 min (XI + closing steam) so cold restarts never revert to morning bundle
+                    pending_lock_snaps.append(self._build_prematch_lock_snapshot(m, det, False, locked_at_str))
 
                 if is_xi_fresh:
                     movers.append((99.0, {
@@ -1418,16 +1686,18 @@ class RenderApp:
                 lc["revisions"] = revs[:10]
                 lc["headline"] = rev_auto["headline"]
                 lc["items"] = rev_auto["items"]
+        if pending_lock_snaps:
+            self._persist_prematch_locks_batch(pending_lock_snaps)
         self._rebuild_http_caches(refreshing=False)
         return updated_cnt
 
     def _refresh_confirmed_lineups_all_leagues(self) -> list[dict]:
-        """Auto-sync official confirmed Starting XIs & formations from ESPN across ALL 10 leagues (T-75m..T+95m, 0 TL)."""
+        """Auto-sync official confirmed Starting XIs & formations from ESPN across ALL 10 leagues (T-75m..T-2m, 0 TL)."""
         now_trt = datetime.now(TRT_TZ)
         targets: list[tuple[dict, str, str]] = []
         with self._odds_lock:
             for m in self.bundle.get("matches", []):
-                if m.get("confirmed_xi_synced"):
+                if m.get("confirmed_xi_synced") or m.get("prematch_locked"):
                     continue
                 lg = str(m.get("league") or "")
                 if lg not in LIVE_LEAGUES:
@@ -1439,7 +1709,7 @@ class RenderApp:
                 if dt_m is None:
                     continue
                 mins_to_ko = (dt_m - now_trt).total_seconds() / 60.0
-                if -95.0 <= mins_to_ko <= 75.0:
+                if self._prematch_lock_min <= mins_to_ko <= 75.0:
                     targets.append((m, lg, m_eid.group(1)))
         if not targets:
             return []
@@ -1929,6 +2199,7 @@ class RenderApp:
             fc_now["d5_btts"] = round(fc_now["btts"] - fc_prev["btts"], 1)
 
         results_dirty = False
+        self._seal_due_prematch_locks()
         # 1) Tracked bundle matches: capture live/finished results for Haftanın Maçları rail, and show 48h finished + today matches in Live view
         for m in self.bundle["matches"]:
             ev = next(

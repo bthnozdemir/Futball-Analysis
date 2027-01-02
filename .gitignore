@@ -6,3 +6,4 @@ live_results_cache.json
 admin_save_lock.json
 special_access.json
 lobby_store_cache.json
+prematch_locks_cache.json
